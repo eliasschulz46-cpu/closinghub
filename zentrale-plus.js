@@ -1,4 +1,4 @@
-/* ===== ClosingHub Zentrale-Plus =====
+/* ===== Salesplace Zentrale-Plus =====
    Menü in Kategorien, rote Zähler, Live-Aktualisierung alle 4 Sekunden, globale Suche,
    KI-Mitteilungen (automatische Analyse) und Affiliate-Programm.
    Einbinden: in zentrale.html vor </body>, NACH zentrale-news.js:  <script src="zentrale-plus.js"></script>
@@ -93,7 +93,7 @@
     LAYOUT.forEach(([g,ids])=>{ const items=ids.map(navItem).filter(Boolean); items.forEach(n=>used.add(n[0])); html+=group(g,items); });
     html+=group('Weitere', NAV.filter(n=>n.length>1&&!used.has(n[0])));
     $('side').innerHTML=html;
-    document.title=(total?`(${total>99?'99+':total}) `:'')+'Zentrale · ClosingHub';
+    document.title=(total?`(${total>99?'99+':total}) `:'')+'Zentrale · Salesplace';
   };
 
   /* ---------- Live-Anzeige ---------- */
@@ -262,7 +262,7 @@
   const AF = window.AF = { d:undefined, sel:null, edit:null, err:0, pre:null };
   function afNeu(){ const seen=LS.get('zp_aff_seen', Date.now()-864e5); return ((AF.d&&AF.d.anmeldungen)||[]).filter(a=>new Date(a.created_at).getTime()>seen).length; }
   async function afLoad(){ try{ const r=await RPC('affiliate_admin'); if(r&&r.ok){ AF.d=r; AF.err=0; } else { AF.d={}; AF.err=1; } }catch(e){ AF.d={}; AF.err=1; } if(route()==='affiliate') render(); else drawNav(); }
-  const SITE='https://www.getclosinghub.com/?ref=';
+  const SITE='https://www.salesplace.de/?ref=';
   const slug = s => String(s||'').toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g,'').replace(/ß/g,'ss').replace(/[^a-z0-9]+/g,'').slice(0,20);
   const num = v => (+v||0).toLocaleString('de-DE');
   const abo = a => ({plus:'Plus',premium:'Premium',dayone:'Day One',basic:'Basic'}[a]||a||'–');
@@ -336,7 +336,7 @@
   }
   PAGES.affiliate = function(){
     if(AF.d===undefined){ AF.d=null; afLoad(); }
-    const head=`<div class="row between" style="align-items:flex-start;gap:12px;flex-wrap:wrap"><div><h1 class="h1">Affiliate-Programm</h1><p class="sub" style="max-width:760px">Jeder Affiliate bekommt einen eigenen Link (<b>getclosinghub.com/?ref=CODE</b>). Wer sich darüber auf der Warteliste einträgt, wird automatisch zugeordnet. Provision: 25 % im ersten Jahr, danach dauerhaft 10 % (pro Affiliate änderbar).</p></div>
+    const head=`<div class="row between" style="align-items:flex-start;gap:12px;flex-wrap:wrap"><div><h1 class="h1">Affiliate-Programm</h1><p class="sub" style="max-width:760px">Jeder Affiliate bekommt einen eigenen Link (<b>salesplace.de/?ref=CODE</b>). Wer sich darüber auf der Warteliste einträgt, wird automatisch zugeordnet. Provision: 25 % im ersten Jahr, danach dauerhaft 10 % (pro Affiliate änderbar).</p></div>
       <button class="btn gold-b" onclick="ZP.afEdit(0)">+ Affiliate anlegen</button></div>`;
     if(AF.d===null) return head+'<p class="muted">Lade …</p>';
     if(AF.err && !(AF.d.affiliates)) return head+'<div class="card empty">Fehlt noch: Führe einmal <b>closinghub-zentrale-plus.sql</b> in Supabase aus. Danach erscheint hier die Übersicht.</div>';

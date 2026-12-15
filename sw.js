@@ -1,11 +1,11 @@
-/* ClosingHub – Service Worker nur für Mitteilungen aufs Handy (kein Zwischenspeicher) */
+/* Salesplace – Service Worker nur für Mitteilungen aufs Handy (kein Zwischenspeicher) */
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 
 self.addEventListener('push', e => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch (err) { d = { body: e.data ? e.data.text() : '' }; }
-  const title = d.title || 'ClosingHub';
+  const title = d.title || 'Salesplace';
   const opt = {
     body: d.body || '',
     icon: '/icon-192.png',

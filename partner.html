@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Partnerportal – ClosingHub</title>
+<title>Partnerportal – Salesplace</title>
 <meta name="robots" content="noindex">
 <link rel="stylesheet" href="assets/fonts/fonts.css">
 <style>
@@ -84,7 +84,7 @@ textarea.in{resize:vertical}
 </head>
 <body>
 <header class="top"><div class="wrap">
-  <a class="logo" href="/" aria-label="ClosingHub Startseite"><span class="l1">closing</span><span class="l2">HUB</span></a>
+  <a class="logo" href="/" aria-label="Salesplace Startseite"><span class="l1">sales</span><span class="l2">PLACE</span></a>
   <div class="row"><span class="tag">Partnerportal</span><button class="btn sm" id="out" style="display:none" onclick="logout()">Abmelden</button></div>
 </div></header>
 <main><div class="wrap" id="main"></div></main>
@@ -139,7 +139,7 @@ async function checkInvite(){
 }
 function authView(){
   if(authMode==='welcome'&&INVITE) return `<div class="auth"><h1>Willkommen${INVITE.name?', '+esc(INVITE.name):''}</h1>
-    <p class="sub">Du bist als Partner von ClosingHub eingeladen. Wähle jetzt ein Passwort, dann bist du direkt in deinem Partnerportal.</p>
+    <p class="sub">Du bist als Partner von Salesplace eingeladen. Wähle jetzt ein Passwort, dann bist du direkt in deinem Partnerportal.</p>
     <div class="card"><form onsubmit="doWelcome(event)">
         <label class="f">Deine E-Mail-Adresse<input class="in" id="w-mail" type="email" required value="${esc(INVITE.email)}" ${INVITE.email?'readonly style="background:var(--tint);color:var(--ink-2)"':''} autocomplete="username"></label>
         <label class="f" style="margin-top:10px">Passwort wählen (mindestens 8 Zeichen)<input class="in" id="w-pw" type="password" required minlength="8" autocomplete="new-password"></label>
@@ -156,7 +156,7 @@ function authView(){
         <button class="btn go" id="a-btn" style="width:100%;margin-top:14px">Anmelden</button>
       </form>
       ${MSG?`<div class="note ${MSG[0]}">${esc(MSG[1])}</div>`:''}
-      <p class="muted" style="margin-top:12px">Zugang gibt es nur über eine persönliche Einladung von ClosingHub. Passwort vergessen? Schreib an <a href="mailto:support@getclosinghub.com">support@getclosinghub.com</a>.</p></div></div>`;
+      <p class="muted" style="margin-top:12px">Zugang gibt es nur über eine persönliche Einladung von Salesplace. Passwort vergessen? Schreib an <a href="mailto:support@salesplace.de">support@salesplace.de</a>.</p></div></div>`;
 }
 function authFail(e){ const m=String(e.message||'');
   MSG=['bad',/invalid login/i.test(m)?'E-Mail oder Passwort falsch.':/not confirmed/i.test(m)?'Bitte bestätige zuerst den Link in der E-Mail, die wir dir geschickt haben.':m]; render(); }
@@ -188,7 +188,7 @@ async function load(){
   let rows=[]; if(pid){ try{ rows=await api(`partners?select=id,status,profile,draft,draft_at,themenbereich,leistungen,ausbilder&id=eq.${pid}&limit=1`); }catch(e){ rows=await api(`partners?select=id,status,profile,draft,draft_at&id=eq.${pid}&limit=1`); } }
   ME=rows&&rows[0]||null;
   if(!ME){ const kt=await api('rpc/konto_typ',{method:'POST',body:{}}).catch(()=>null);
-    if(kt&&!kt.admin&&(kt.mitglied||kt.auftraggeber)){ keep(null); ME=null; GUESTS=[]; render._loaded=false; MSG=['bad',kt.mitglied?'Dieses Konto ist ein Mitgliedskonto. Mitglieder melden sich in der App an: getclosinghub.com/app':'Dieses Konto ist ein Auftraggeberkonto. Auftraggeber melden sich im Auftraggeber-Portal an.']; throw new Error('Kein Zugang'); } }
+    if(kt&&!kt.admin&&(kt.mitglied||kt.auftraggeber)){ keep(null); ME=null; GUESTS=[]; render._loaded=false; MSG=['bad',kt.mitglied?'Dieses Konto ist ein Mitgliedskonto. Mitglieder melden sich in der App an: salesplace.de/app':'Dieses Konto ist ein Auftraggeberkonto. Auftraggeber melden sich im Auftraggeber-Portal an.']; throw new Error('Kein Zugang'); } }
   GUESTS=ME&&ME.status==='aktiv'?(await api('partner_guests?select=*&order=slot.asc').catch(()=>[]))||[]:[];
   KONTAKT=undefined; MSGS=undefined;
   if(ME&&ME.status==='aktiv'){
@@ -206,24 +206,24 @@ async function load(){
 function fld(k,l,ph,v){ return `<label class="f">${l}<input class="in" data-f="${k}" value="${esc(v||'')}" placeholder="${esc(ph||'')}"></label>`; }
 function portal(){
   if(!ME) return `<h1>Kein Partnerzugang</h1><p class="sub">Mit diesem Konto ist kein Partnerplatz verknüpft. Nutze bitte die E-Mail-Adresse, an die deine Einladung ging, oder öffne den Link aus der Einladung noch einmal.</p>`;
-  if(ME.status==='beendet') return `<h1>Partnerschaft beendet</h1><p class="sub">Deine Partnerschaft mit ClosingHub ist beendet. Dein Partnerprofil ist nicht mehr sichtbar. Bei Fragen schreib an <a href="mailto:support@getclosinghub.com">support@getclosinghub.com</a>.</p>`;
+  if(ME.status==='beendet') return `<h1>Partnerschaft beendet</h1><p class="sub">Deine Partnerschaft mit Salesplace ist beendet. Dein Partnerprofil ist nicht mehr sichtbar. Bei Fragen schreib an <a href="mailto:support@salesplace.de">support@salesplace.de</a>.</p>`;
   const p=ME.draft||ME.profile||{}, k=p.k||[], d=p.deal||[];
   const sec=(id,html)=>`<section class="sec ${TAB===id?'on':''}" data-sec="${id}">${html}</section>`;
   const send=`<div class="row" style="margin-top:16px"><button class="btn go" onclick="sendProfile(this)">Änderung zur Freigabe senden</button><span class="muted">Profil und Angebote werden zusammen gesendet.</span></div>`;
-  return `<h1>Hallo ${esc((ME.profile&&ME.profile.n)||p.n||'')}</h1><p class="sub">Dein Partnerbereich bei ClosingHub.</p>
+  return `<h1>Hallo ${esc((ME.profile&&ME.profile.n)||p.n||'')}</h1><p class="sub">Dein Partnerbereich bei Salesplace.</p>
   <div class="card" style="margin-top:10px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;border-color:var(--seal,#087A4B)"><div style="min-width:0;flex:1"><b>Dein Konto in der App</b><p class="muted" style="margin-top:2px">Als Partner bekommst du ein Premium-Konto mit Partner-Design und dem Abzeichen „Partner“. Gleiches Login wie hier – kein neues Passwort nötig.</p></div><button class="btn go" onclick="partnerApp(this)">Zur App →</button></div>
   <div class="nav" id="nav">${navHtml()}</div>
   ${sec('empfehlung',`<div class="card"><div class="row" style="justify-content:space-between"><div style="min-width:0;flex:1"><b>Dein Empfehlungslink</b><p class="muted" style="overflow-wrap:anywhere">${myLink()}</p></div><button class="btn sm go" onclick="copyMyLink()">Link kopieren</button></div>
-    <p class="muted" style="margin-top:6px">Wer sich innerhalb von 30 Tagen nach dem Klick auf deinen Link bei ClosingHub anmeldet, wird dir zugeordnet. Hat jemand die Links mehrerer Partner angeklickt, zählt der zuletzt angeklickte. Neue Mitglieder sparen über deinen Link 10&nbsp;% auf ihr erstes Jahr (den ersten Jahresbeitrag oder die ersten 12 Monatsbeiträge), danach gilt der normale Preis. Der Rabatt ist nicht mit anderen Rabatten oder Aktionen kombinierbar. Teile den Link in Storys, Reels oder Nachrichten und kennzeichne solche Beiträge als Werbung (zum Beispiel mit „Anzeige“).</p>
+    <p class="muted" style="margin-top:6px">Wer sich innerhalb von 30 Tagen nach dem Klick auf deinen Link bei Salesplace anmeldet, wird dir zugeordnet. Hat jemand die Links mehrerer Partner angeklickt, zählt der zuletzt angeklickte. Neue Mitglieder sparen über deinen Link 10&nbsp;% auf ihr erstes Jahr (den ersten Jahresbeitrag oder die ersten 12 Monatsbeiträge), danach gilt der normale Preis. Der Rabatt ist nicht mit anderen Rabatten oder Aktionen kombinierbar. Teile den Link in Storys, Reels oder Nachrichten und kennzeichne solche Beiträge als Werbung (zum Beispiel mit „Anzeige“).</p>
     <div class="grid" style="margin-top:12px;gap:10px">
       <div class="note ok" style="margin:0"><b>25&nbsp;% Provision</b><br>auf die Zahlungen für die ersten 12 Monate einer Mitgliedschaft</div>
       <div class="note ok" style="margin:0"><b>10&nbsp;% Provision</b><br>auf alle weiteren Zahlungen, solange das Mitglied bleibt</div>
     </div>
     ${STAT?`<div class="row" style="margin-top:12px;gap:8px"><span class="pill ok">${+STAT.geworben||0} geworbene Mitglieder</span>${+STAT.warteliste?`<span class="pill wait">${+STAT.warteliste} auf der Warteliste</span>`:''}<span class="muted">Aus Datenschutzgründen siehst du nur Anzahl und Beträge, keine Namen.</span></div>`:''}
     <p class="muted" style="margin-top:8px;font-size:12px">Grundlage ist der gezahlte Nettobetrag ohne Umsatzsteuer, im ersten Jahr nach Abzug des Rabatts. Provision gibt es auf die Mitgliedsbeiträge für Plus und Premium, nicht auf andere Leistungen wie Kurse oder Events. Keine Provision gibt es für dein eigenes Konto, deine Gäste und die kostenlose Zeit von Day-One-Mitgliedern. Abgerechnet wird monatlich bis zum 10. für Zahlungen, die mindestens 30 Tage zurückliegen. Du bekommst dafür eine Gutschrift, die deine Rechnung ersetzt. Einwände gegen eine Abrechnung bitte innerhalb von 8 Wochen. Was nach einem Vertragsende gilt, regelt § 10 deines Kooperationsvertrags. Beträge und Gutschriften siehst du hier, sobald die ersten Mitgliedschaften bezahlt werden.</p></div>`)}
-  ${ME.themenbereich?`<div class="card" style="margin-top:10px"><b>Dein Hoheitsbereich: ${esc(ME.themenbereich)}</b><p class="muted" style="margin-top:2px">In diesem Bereich gibt es auf ClosingHub keinen anderen Partner. Deine eigenen Angebote müssen in diesem Bereich liegen.</p>${(ME.leistungen||[]).length?`<div class="chips">${ME.leistungen.map(l=>`<span class="chip">${esc(l)}</span>`).join('')}</div>`:''}</div>`:''}
+  ${ME.themenbereich?`<div class="card" style="margin-top:10px"><b>Dein Hoheitsbereich: ${esc(ME.themenbereich)}</b><p class="muted" style="margin-top:2px">In diesem Bereich gibt es auf Salesplace keinen anderen Partner. Deine eigenen Angebote müssen in diesem Bereich liegen.</p>${(ME.leistungen||[]).length?`<div class="chips">${ME.leistungen.map(l=>`<span class="chip">${esc(l)}</span>`).join('')}</div>`:''}</div>`:''}
   ${sec('profil',`${ME.draft?`<div class="note wait">Deine letzte Änderung wartet auf Freigabe. Du kannst sie hier weiter anpassen und erneut senden.</div>`:(ME.profile&&ME.profile.s?`<div class="note ok">Dein Profil ist live in der App.</div>`:`<div class="note wait">Dein Profil ist noch nicht ausgefüllt. Trag deine Angaben ein und sende sie zur Freigabe.</div>`)}
-  <div class="card"><h2>Dein Profil</h2><p class="muted">Pflicht sind nur dein Name und wofür du Partner bist. Leere Felder erscheinen im Profil nicht. Änderungen prüft ClosingHub kurz, danach sind sie in der App sichtbar.</p>
+  <div class="card"><h2>Dein Profil</h2><p class="muted">Pflicht sind nur dein Name und wofür du Partner bist. Leere Felder erscheinen im Profil nicht. Änderungen prüft Salesplace kurz, danach sind sie in der App sichtbar.</p>
     <div class="row" style="margin:14px 0"><img class="photo" id="p-img" src="${esc(p.img||'')}" alt="" style="${p.img?'':'visibility:hidden'}">
       <label class="btn sm" style="cursor:pointer">Foto auswählen<input type="file" accept="image/*" style="display:none" onchange="pickPhoto(this)"></label><input type="hidden" data-f="img" value="${esc(p.img||'')}"></div>
     <div class="grid">
@@ -237,7 +237,7 @@ function portal(){
     <label class="f" style="margin-top:12px">Kurze Vorstellung in ein bis zwei Sätzen<textarea class="in" data-f="bio" rows="3" maxlength="300">${esc(p.bio||'')}</textarea></label>
     <label class="row muted" style="margin-top:12px"><input type="checkbox" data-f="fem" ${p.fem?'checked':''}> Im Profil „Partnerin“ statt „Partner“ schreiben</label>
     ${send}</div>`)}
-  ${sec('angebote',`<div class="card"><h2>Deine Angebote für Member</h2><p class="muted">Lege deine Angebote mit Titel und Preis an, ausschließlich in deinem Themenbereich${ME.themenbereich?' („'+esc(ME.themenbereich)+'“)':''}. Sie erscheinen in deinem Partnerprofil unter „Partner &amp; Live“, sobald ClosingHub die Änderung freigegeben hat. Für Coachings, Ausbildungen, Programme und Pläne gilt die Vermittlungsprovision aus deinem Vertrag.</p>
+  ${sec('angebote',`<div class="card"><h2>Deine Angebote für Member</h2><p class="muted">Lege deine Angebote mit Titel und Preis an, ausschließlich in deinem Themenbereich${ME.themenbereich?' („'+esc(ME.themenbereich)+'“)':''}. Sie erscheinen in deinem Partnerprofil unter „Partner &amp; Live“, sobald Salesplace die Änderung freigegeben hat. Für Coachings, Ausbildungen, Programme und Pläne gilt die Vermittlungsprovision aus deinem Vertrag.</p>
     <div id="offers">${offersHtml((p.offers||[]).slice(0,MAXO))}</div>
     ${send}</div>`)}
   ${sec('postfach',`<div class="card" id="postfach">${postfachHtml()}</div>`)}
@@ -252,12 +252,12 @@ async function partnerApp(b){
   b.disabled=true; b.textContent='Einen Moment …';
   try{
     const j=await api('rpc/partner_app_konto',{method:'POST',body:{}});
-    if(!j||!j.ok){ b.disabled=false; b.textContent='Zur App →'; return toast(j&&j.grund==='gesperrt'?'Dein App-Konto ist gesperrt. Schreib uns an support@getclosinghub.com.':'Das hat nicht geklappt. Versuch es gleich nochmal.'); }
+    if(!j||!j.ok){ b.disabled=false; b.textContent='Zur App →'; return toast(j&&j.grund==='gesperrt'?'Dein App-Konto ist gesperrt. Schreib uns an support@salesplace.de.':'Das hat nicht geklappt. Versuch es gleich nochmal.'); }
     const mail=(SESSION&&SESSION.email)||'';
     location.href='/app?partnerlogin='+encodeURIComponent(mail)+'#login';
   }catch(e){ b.disabled=false; b.textContent='Zur App →'; toast('Das hat nicht geklappt. Versuch es gleich nochmal.'); }
 }
-const myLink=()=>'https://www.getclosinghub.com/?partner='+ME.id;
+const myLink=()=>'https://www.salesplace.de/?partner='+ME.id;
 async function copyMyLink(){ try{ await navigator.clipboard.writeText(myLink()); toast('Empfehlungslink kopiert'); }catch(e){ prompt('Dein Empfehlungslink:',myLink()); } }
 /* ===== Reiter ===== */
 const kontaktFehlt=()=>KONTAKT!==undefined&&!['strasse','plz','ort','land','tel','mail'].every(x=>(KONTAKT||{})[x]);
@@ -285,11 +285,11 @@ function readOffers(){ return [...document.querySelectorAll('#offers .offer')].m
 function addOffer(){ const l=readOffers(); if(l.length>=MAXO) return; l.push({t:'',pr:''}); $('offers').innerHTML=offersHtml(l); const f=document.querySelectorAll('#offers [data-o="t"]'); f[f.length-1].focus(); }
 function delOffer(i){ const l=readOffers(); if(l[i]&&l[i].t&&!confirm('Dieses Angebot entfernen?')) return; l.splice(i,1); $('offers').innerHTML=offersHtml(l); }
 
-/* ===== Kontaktdaten (nur für ClosingHub, nicht im Profil) ===== */
+/* ===== Kontaktdaten (nur für Salesplace, nicht im Profil) ===== */
 function kontaktHtml(){
   if(KONTAKT===undefined) return `<h2>Kontaktdaten</h2><div class="note wait">Dieser Bereich wird gerade eingerichtet und ist in Kürze verfügbar.</div>`;
   const c=KONTAKT||{}, f=(k,l,ph,v,type)=>`<label class="f">${l}<input class="in" data-c="${k}" type="${type||'text'}" value="${esc(v||'')}" placeholder="${esc(ph||'')}"></label>`;
-  return `<h2>Kontaktdaten</h2><p class="muted">Diese Angaben sieht nur ClosingHub, zum Beispiel für Vertrag, Gutschrift und Auszahlung deiner Provision. Sie erscheinen nicht in deinem Profil.</p>
+  return `<h2>Kontaktdaten</h2><p class="muted">Diese Angaben sieht nur Salesplace, zum Beispiel für Vertrag, Gutschrift und Auszahlung deiner Provision. Sie erscheinen nicht in deinem Profil.</p>
     ${kontaktFehlt()?`<div class="note wait">Bitte trag deine vollständigen Kontaktdaten ein.</div>`:''}
     <div class="grid" style="margin-top:14px">
       ${f('firma','Firma (optional)','Musterfirma GmbH',c.firma)}${f('strasse','Straße und Hausnummer','Musterstraße 12',c.strasse)}
@@ -395,10 +395,10 @@ async function callSet(id,st,b){
   catch(e){ toast('Das hat nicht geklappt'); b.disabled=false; }
 }
 
-/* ===== Freigaben: Beiträge über ClosingHub und Ersatzvideos ===== */
+/* ===== Freigaben: Beiträge über Salesplace und Ersatzvideos ===== */
 const FR_ST={eingereicht:['wait','wartet auf Freigabe'],freigegeben:['ok','freigegeben'],freigegeben_frist:['ok','freigegeben (Frist abgelaufen)'],aenderung:['','Änderung gewünscht']};
 function freiHtml(){
-  const head=`<h2>Freigaben</h2><p class="muted">Beiträge, in denen du ClosingHub bewirbst, reichst du hier vor dem Posten ein. ClosingHub gibt sie innerhalb von 2 Werktagen frei oder nennt Änderungswünsche. Kommt in dieser Zeit keine Antwort, gilt der Beitrag als freigegeben. Kannst du einen Vortrag nicht live halten, lädst du hier dein Ersatzvideo hoch, spätestens 7 Tage vor dem Termin.</p>`;
+  const head=`<h2>Freigaben</h2><p class="muted">Beiträge, in denen du Salesplace bewirbst, reichst du hier vor dem Posten ein. Salesplace gibt sie innerhalb von 2 Werktagen frei oder nennt Änderungswünsche. Kommt in dieser Zeit keine Antwort, gilt der Beitrag als freigegeben. Kannst du einen Vortrag nicht live halten, lädst du hier dein Ersatzvideo hoch, spätestens 7 Tage vor dem Termin.</p>`;
   if(FREI===undefined) return head+`<div class="note wait">Dieser Bereich wird gerade eingerichtet und ist in Kürze verfügbar.</div>`;
   return head+`<div class="tabs" style="margin-top:14px"><button type="button" class="btn ${FR_ART==='beitrag'?'on':''}" onclick="FR_ART='beitrag';$('freigaben').innerHTML=freiHtml()">Beitrag einreichen</button><button type="button" class="btn ${FR_ART==='ersatzvideo'?'on':''}" onclick="FR_ART='ersatzvideo';$('freigaben').innerHTML=freiHtml()">Ersatzvideo hochladen</button></div>
     ${FR_ART==='beitrag'?`<label class="f">Worum geht es? (z. B. Reel zum Start)<input class="in" id="fr-t" maxlength="120"></label>
@@ -411,7 +411,7 @@ function freiHtml(){
     <div class="row" style="margin-top:14px"><button class="btn go" onclick="sendFrei(this)">${FR_ART==='beitrag'?'Zur Freigabe einreichen':'Ersatzvideo einreichen'}</button></div>
     <h2 style="font-size:17px;margin-top:22px">Bisher eingereicht</h2>
     ${FREI.length?FREI.map(x=>{ const st=FR_ST[x.status]||['',x.status]; return `<div class="lst"><span style="min-width:0;flex:1"><b>${x.art==='ersatzvideo'?'🎬 Ersatzvideo':'📣 Beitrag'}: ${esc(x.titel)}</b>${x.termin?` <span class="muted">· Termin ${deDate(x.termin)}</span>`:''}${x.zu_spaet?' <span class="pill wait">weniger als 7 Tage vorher</span>':''}
-      ${x.status==='eingereicht'?`<br><span class="muted">Antwort bis ${dt(x.frist_bis)}</span>`:''}${x.antwort?`<br><span class="muted">ClosingHub: ${esc(x.antwort)}</span>`:''}</span><span class="pill ${st[0]}">${st[1]}</span></div>`; }).join(''):'<p class="muted">Noch nichts eingereicht.</p>'}`;
+      ${x.status==='eingereicht'?`<br><span class="muted">Antwort bis ${dt(x.frist_bis)}</span>`:''}${x.antwort?`<br><span class="muted">Salesplace: ${esc(x.antwort)}</span>`:''}</span><span class="pill ${st[0]}">${st[1]}</span></div>`; }).join(''):'<p class="muted">Noch nichts eingereicht.</p>'}`;
 }
 let FR_ART='beitrag';
 async function sendFrei(b){
@@ -435,7 +435,7 @@ function anfrageOptionen(){
   return o;
 }
 function meldHtml(){
-  const head=`<h2>Meldungen</h2><p class="muted">Kommt ein Kunde über ClosingHub zu dir (Anfrage über dein Profil, ClosingHub-Link oder gebuchter Partner-Call) und bucht ein Coaching, eine Ausbildung, ein Programm oder einen Plan, meldest du das hier innerhalb von 7 Tagen nach Zahlungseingang. Darauf fallen 10&nbsp;% Vermittlungsprovision vom Nettobetrag an, für alle Buchungen dieses Kunden innerhalb von 12 Monaten. Namen und Rechnungen deiner Kunden schickst du nicht mit. War jemand schon vorher dein Kontakt, meldest du das innerhalb von 14 Tagen nach der Anfrage als Bestandskontakt. Dann fällt keine Provision an.</p>`;
+  const head=`<h2>Meldungen</h2><p class="muted">Kommt ein Kunde über Salesplace zu dir (Anfrage über dein Profil, Salesplace-Link oder gebuchter Partner-Call) und bucht ein Coaching, eine Ausbildung, ein Programm oder einen Plan, meldest du das hier innerhalb von 7 Tagen nach Zahlungseingang. Darauf fallen 10&nbsp;% Vermittlungsprovision vom Nettobetrag an, für alle Buchungen dieses Kunden innerhalb von 12 Monaten. Namen und Rechnungen deiner Kunden schickst du nicht mit. War jemand schon vorher dein Kontakt, meldest du das innerhalb von 14 Tagen nach der Anfrage als Bestandskontakt. Dann fällt keine Provision an.</p>`;
   if(MELD===undefined) return head+`<div class="note wait">Dieser Bereich wird gerade eingerichtet und ist in Kürze verfügbar.</div>`;
   const opts=anfrageOptionen(), sel=`<label class="f">Anfrage-Nummer${opts.length?'':' (steht im Postfach bei der Anfrage)'}${opts.length?`<select class="in" id="m-nr">${opts.map(([v,l])=>`<option value="${esc(v)}">${esc(l)}</option>`).join('')}</select>`:`<input class="in" id="m-nr" maxlength="40" placeholder="A-…">`}</label>`;
   const ST={neu:['wait','eingegangen'],geprueft:['ok','geprüft']};
@@ -482,10 +482,10 @@ function pickPhoto(inp){
 async function sendProfile(b){
   const p=readProfile(); if(!p.n||!p.s) return toast('Bitte Name und „Wofür du Partner bist“ ausfüllen');
   b.disabled=true;
-  try{ const j=await api('rpc/partner_vorschlag',{method:'POST',body:{p}}); if(!j||!j.ok) throw new Error('Senden nicht möglich'); ME.draft=p; render(); toast('Gesendet. ClosingHub prüft deine Änderung.'); }
+  try{ const j=await api('rpc/partner_vorschlag',{method:'POST',body:{p}}); if(!j||!j.ok) throw new Error('Senden nicht möglich'); ME.draft=p; render(); toast('Gesendet. Salesplace prüft deine Änderung.'); }
   catch(e){ toast('Das hat nicht geklappt: '+e.message); b.disabled=false; }
 }
-const guestLink=t=>'https://www.getclosinghub.com/?gast='+t;
+const guestLink=t=>'https://www.salesplace.de/?gast='+t;
 const deDate=d=>{ const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(d||''); return m?`${m[3]}.${m[2]}.${m[1]}`:''; };
 function guestRow(slot){
   const g=GUESTS.find(x=>x.slot===slot)||{}, st=g.free_until?`kostenlos bis ${deDate(g.free_until)}`:(g.status||'frei');
@@ -504,8 +504,8 @@ async function invite(slot,how){
   GUESTS=GUESTS.filter(x=>x.slot!==slot).concat(g); const link=guestLink(g.token), keepP=readProfile(); ME._edit=keepP; render();
   if(how==='copy'){ try{ await navigator.clipboard.writeText(link); toast('Einladungslink kopiert'); }catch(e){ prompt('Einladungslink:',link); } return; }
   const me=(ME.profile&&ME.profile.n)||'Ich';
-  const body=`Hallo ${name},\n\nich bin offizieller Partner von ClosingHub und lade dich als meinen Gast ein. Damit bekommst du die Plus-Mitgliedschaft kostenlos, solange meine Partnerschaft besteht.\n\nDein persönlicher Link:\n${link}\n\nÜber den Link trägst du dich mit deiner E-Mail-Adresse ein. Dein Gast-Platz ist dann für dich vorgemerkt.\n\nViele Grüße\n${me}`;
-  location.href='mailto:'+encodeURIComponent(email)+'?subject='+encodeURIComponent('Deine Einladung zu ClosingHub')+'&body='+encodeURIComponent(body);
+  const body=`Hallo ${name},\n\nich bin offizieller Partner von Salesplace und lade dich als meinen Gast ein. Damit bekommst du die Plus-Mitgliedschaft kostenlos, solange meine Partnerschaft besteht.\n\nDein persönlicher Link:\n${link}\n\nÜber den Link trägst du dich mit deiner E-Mail-Adresse ein. Dein Gast-Platz ist dann für dich vorgemerkt.\n\nViele Grüße\n${me}`;
+  location.href='mailto:'+encodeURIComponent(email)+'?subject='+encodeURIComponent('Deine Einladung zu Salesplace')+'&body='+encodeURIComponent(body);
 }
 async function removeGuest(slot){
   if(!confirm('Diesen Gast wirklich entfernen? Der Einladungslink wird damit ungültig.')) return;

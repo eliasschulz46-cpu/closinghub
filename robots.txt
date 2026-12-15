@@ -21,4 +21,4 @@ Allow: /
 User-agent: Google-Extended
 Allow: /
 
-Sitemap: https://www.getclosinghub.com/sitemap.xml
+Sitemap: https://www.salesplace.de/sitemap.xml

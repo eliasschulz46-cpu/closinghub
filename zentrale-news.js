@@ -1,4 +1,4 @@
-/* ===== ClosingHub News (Reiter in der Zentrale) =====
+/* ===== Salesplace News (Reiter in der Zentrale) =====
    Einbinden: in zentrale.html direkt vor </body>:  <script src="zentrale-news.js"></script>
    Braucht: closinghub-news.sql + Edge Function „news“ (siehe Datenbank/news-funktion). */
 (function(){
@@ -7,7 +7,7 @@
 
   // Menüpunkt unter „Community“ einhängen
   const at = NAV.findIndex(n => n[0]==='support');
-  NAV.splice(at<0 ? NAV.length : at, 0, ['news','ClosingHub News','inbox', () => (N.list||[]).filter(a=>a.status==='entwurf').length]);
+  NAV.splice(at<0 ? NAV.length : at, 0, ['news','Salesplace News','inbox', () => (N.list||[]).filter(a=>a.status==='entwurf').length]);
 
   const aktiv = () => (D.waitlist||[]).length;
   const fmt = iso => iso ? new Date(iso).toLocaleString('de-DE',{weekday:'short',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}) : '–';
@@ -33,21 +33,21 @@
       [!!(a.betreff||'').trim(), 'Betreff ausgefüllt'],
       [t.includes('[Vorname]'), 'Persönliche Anrede mit [Vorname]'],
       [o.length===0, o.length ? 'Offene Platzhalter: '+o.join(', ') : 'Keine offenen Platzhalter'],
-      [/Freundliche Grüße\s*\n\s*Elias Schulz\s*\n\s*ClosingHub/.test(t), 'Grußformel: Freundliche Grüße / Elias Schulz / ClosingHub'],
+      [/Freundliche Grüße\s*\n\s*Elias Schulz\s*\n\s*Salesplace/.test(t), 'Grußformel: Freundliche Grüße / Elias Schulz / Salesplace'],
       [!!a.test_gesendet_am, a.test_gesendet_am ? 'Testmail verschickt ('+fmt(a.test_gesendet_am)+')' : 'Testmail an dich noch nicht verschickt'],
     ];
     return items;
   }
 
   PAGES.news = function(){
-    if(N.list===null){ load(); return '<div class="empty">Lade ClosingHub News …</div>'; }
+    if(N.list===null){ load(); return '<div class="empty">Lade Salesplace News …</div>'; }
     const a = cur();
-    const head = `<h1 class="h1">ClosingHub News</h1><p class="sub">Wochen-Mail an die Warteliste · jeden Samstag 18 Uhr · Entwurf kommt freitags 11:43 im Chat</p>`;
+    const head = `<h1 class="h1">Salesplace News</h1><p class="sub">Wochen-Mail an die Warteliste · jeden Samstag 18 Uhr · Entwurf kommt freitags 11:43 im Chat</p>`;
     const err = N.err ? `<div class="card" style="border-color:#b4543c;margin-bottom:14px"><b>⚠️ Konnte nicht laden:</b> ${esc(N.err)}<br><span class="muted">Ist closinghub-news.sql in Supabase ausgeführt?</span></div>` : '';
     const side = `<div class="card"><div class="row between" style="margin-bottom:10px"><h3 style="margin:0">Ausgaben</h3><button class="btn sm gold-b" onclick="newsNeu()">+ Neue Ausgabe</button></div>
       ${(N.list||[]).map(x=>`<div onclick="NEWS.sel=${x.id};render()" style="cursor:pointer;padding:9px 10px;border-radius:8px;margin-bottom:4px;${x.id===N.sel?'background:var(--bg2);outline:1px solid var(--line)':''}">
         <div class="row between"><b>#${x.nummer}</b>${x.status==='gesendet'?'<span class="pill p-ok">gesendet</span>':'<span class="pill p-warn">Entwurf</span>'}</div>
-        <div class="muted" style="font-size:12.5px;margin-top:2px">${esc((x.betreff||'ohne Betreff').replace(/^ClosingHub News #\d+ – /,''))}</div>
+        <div class="muted" style="font-size:12.5px;margin-top:2px">${esc((x.betreff||'ohne Betreff').replace(/^Salesplace News #\d+ – /,''))}</div>
         <div class="muted" style="font-size:11.5px">${x.status==='gesendet' ? fmt(x.gesendet_am)+(x.empfaenger!=null?' · '+x.empfaenger+' Empfänger':'')+(x.notiz?' · '+esc(x.notiz):'') : 'zuletzt geändert '+fmt(x.geaendert_am)}</div></div>`).join('') || '<div class="muted">Noch keine Ausgabe.</div>'}
       <div class="muted" style="font-size:12px;margin-top:10px">Aktive Empfänger: <b>${aktiv()}</b> auf der Warteliste (Abgemeldete werden beim Versand übersprungen)</div></div>`;
     if(!a) return head+err+`<div class="grid" style="grid-template-columns:300px 1fr;gap:16px;align-items:start">${side}<div class="card empty">Leg eine neue Ausgabe an und füg den Entwurf aus dem Chat ein.</div></div>`;
@@ -83,8 +83,8 @@
   };
   window.newsNeu = async () => {
     const nr = Math.max(0,...(N.list||[]).map(a=>a.nummer))+1;
-    const tpl = `Hey [Vorname],\n\n\n🔥 DAS IST DIESE WOCHE PASSIERT\n\n✅ \n✅ \n✅ \n\n👥 STAND DER WARTELISTE\nSchon [ZAHL] Closer, Setter, Vertriebler und Verkäufer haben sich ihren Platz gesichert.\n\n🎁 UNSER GEWINNSPIEL\n\n\n🙏 DEINE MISSION FÜR DIESE WOCHE\n\n\nWir lesen uns nächsten Samstag.\n\nFreundliche Grüße\nElias Schulz\nClosingHub`;
-    const r = await q('news_ausgaben',{method:'POST',prefer:'return=representation',body:{nummer:nr,betreff:`ClosingHub News #${nr} – `,text:tpl}});
+    const tpl = `Hey [Vorname],\n\n\n🔥 DAS IST DIESE WOCHE PASSIERT\n\n✅ \n✅ \n✅ \n\n👥 STAND DER WARTELISTE\nSchon [ZAHL] Closer, Setter, Vertriebler und Verkäufer haben sich ihren Platz gesichert.\n\n🎁 UNSER GEWINNSPIEL\n\n\n🙏 DEINE MISSION FÜR DIESE WOCHE\n\n\nWir lesen uns nächsten Samstag.\n\nFreundliche Grüße\nElias Schulz\nSalesplace`;
+    const r = await q('news_ausgaben',{method:'POST',prefer:'return=representation',body:{nummer:nr,betreff:`Salesplace News #${nr} – `,text:tpl}});
     N.list.unshift(r[0]); N.sel=r[0].id; render(); toast('Ausgabe #'+nr+' angelegt – Entwurf aus dem Chat einfügen');
   };
   window.newsZahl = () => { const t=$('nw_t'); t.value=t.value.replaceAll('[ZAHL]', String(aktiv())); newsDirty(); render(); toast('Zahl eingesetzt – speichern nicht vergessen'); };
@@ -106,7 +106,7 @@
   window.newsSenden = async () => {
     const a=cur(); if(!a) return;
     if(dirty) return toast('Erst speichern und neue Testmail schicken');
-    if(!confirm(`ClosingHub News #${a.nummer} jetzt an ${aktiv()} Personen senden?\n\nBetreff: ${a.betreff}\n\nDas kann nicht rückgängig gemacht werden.`)) return;
+    if(!confirm(`Salesplace News #${a.nummer} jetzt an ${aktiv()} Personen senden?\n\nBetreff: ${a.betreff}\n\nDas kann nicht rückgängig gemacht werden.`)) return;
     N.busy=true; render(); toast('Wird verschickt … Seite bitte offen lassen');
     try{ const r=await fn({id:a.id}); toast(`✅ Verschickt an ${r.gesendet} Personen${r.fehler?' · '+r.fehler+' Fehler':''}`); }
     catch(e){ toast('⚠️ '+e.message); }

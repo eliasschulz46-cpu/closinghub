@@ -1,4 +1,4 @@
-/* ===== ClosingHub App-Plus (r26 · Partner-Angebote ohne 3er-Grenze, Suche findet Partner-Angebote, Follower-Listen) =====
+/* ===== Salesplace App-Plus (r26 · Partner-Angebote ohne 3er-Grenze, Suche findet Partner-Angebote, Follower-Listen) =====
    Stories (Kontrastfarben, Halten = Pause, links ausgerichtet), Spotlight aufklappbar rechts,
    Ränge im Player passend zum Hintergrund, Pause-Symbol kurz einblenden, Partner-Siegel im Marktplatz,
    geteilte Beiträge im Chat, Vorschau vor dem Hochladen von Nachweisen, eigene Story über das Profilbild,
@@ -644,20 +644,20 @@
   const R=(s)=>new RegExp(s,'u');
   window.chFilter=function(t){
     let u=' '+String(t||'').toLowerCase()+' ';
-    u=u.replace(/(https?:\/\/)?(www\.)?getclosinghub\.com[^\s]*/g,' ');
-    if(/(closerportal|yeahbase|top[ -]?closer|remote sales army)/.test(u)) return 'Werbung für andere Plattformen ist auf ClosingHub nicht erlaubt.';
-    if(/(https?:\/\/|www\.)/.test(u)||/[a-z0-9-]+\.(de|com|net|org|io|at|ch|eu|info|biz|me|co|app|ly|gl|to|tv|shop|online|site|link|xyz|ee|gg|page|club|pro|digital|agency|academy|es|it|fr|nl|uk|us)([/?#:]|[\s.,!;)]|$)/.test(u)) return 'Links zu anderen Seiten sind auf ClosingHub nicht erlaubt.';
-    if(/[a-z0-9._%+-]+@[a-z0-9-]+\.[a-z]{2,}/.test(u)) return 'E-Mail-Adressen dürfen hier nicht geteilt werden. Bleibt bitte im ClosingHub-Chat.';
-    for(const m of u.matchAll(/(?:\+|00)?[0-9][0-9 /()-]{6,}[0-9]/g)) if(m[0].replace(/[^0-9]/g,'').length>=8) return 'Telefonnummern dürfen hier nicht geteilt werden. Bleibt bitte im ClosingHub-Chat.';
-    if(R(B+'(whats ?app|whatsapp|telegram|discord|threema|snapchat)'+E).test(u)||/(wa\.me|t\.me|chat\.whatsapp)/.test(u)) return 'Bitte bleibt im ClosingHub-Chat – Wechsel zu anderen Messengern ist nicht erlaubt.';
-    if((R(B+SOC+E).test(u)&&/(^|[\s(:])@[a-z0-9._]{3,30}/.test(u))||R(B+SOC+E+'\\s*[:@]').test(u)||R('(folg|add|abonnier|schreib)'+W+'*\\s+(mir|mich|uns)\\s+(auf|bei|über|ueber)\\s+'+SOC).test(u)) return 'Bitte teile hier keine Social-Media-Profile. Folgen geht direkt über ClosingHub.';
+    u=u.replace(/(https?:\/\/)?(www\.)?(getclosinghub\.com|salesplace\.de)[^\s]*/g,' ');
+    if(/(closerportal|yeahbase|top[ -]?closer|remote sales army)/.test(u)) return 'Werbung für andere Plattformen ist auf Salesplace nicht erlaubt.';
+    if(/(https?:\/\/|www\.)/.test(u)||/[a-z0-9-]+\.(de|com|net|org|io|at|ch|eu|info|biz|me|co|app|ly|gl|to|tv|shop|online|site|link|xyz|ee|gg|page|club|pro|digital|agency|academy|es|it|fr|nl|uk|us)([/?#:]|[\s.,!;)]|$)/.test(u)) return 'Links zu anderen Seiten sind auf Salesplace nicht erlaubt.';
+    if(/[a-z0-9._%+-]+@[a-z0-9-]+\.[a-z]{2,}/.test(u)) return 'E-Mail-Adressen dürfen hier nicht geteilt werden. Bleibt bitte im Salesplace-Chat.';
+    for(const m of u.matchAll(/(?:\+|00)?[0-9][0-9 /()-]{6,}[0-9]/g)) if(m[0].replace(/[^0-9]/g,'').length>=8) return 'Telefonnummern dürfen hier nicht geteilt werden. Bleibt bitte im Salesplace-Chat.';
+    if(R(B+'(whats ?app|whatsapp|telegram|discord|threema|snapchat)'+E).test(u)||/(wa\.me|t\.me|chat\.whatsapp)/.test(u)) return 'Bitte bleibt im Salesplace-Chat – Wechsel zu anderen Messengern ist nicht erlaubt.';
+    if((R(B+SOC+E).test(u)&&/(^|[\s(:])@[a-z0-9._]{3,30}/.test(u))||R(B+SOC+E+'\\s*[:@]').test(u)||R('(folg|add|abonnier|schreib)'+W+'*\\s+(mir|mich|uns)\\s+(auf|bei|über|ueber)\\s+'+SOC).test(u)) return 'Bitte teile hier keine Social-Media-Profile. Folgen geht direkt über Salesplace.';
     if(R(B+'(komm|wechsel|steig)'+W+'*\\s(\\S+\\s){0,5}(zu uns|bei uns ein|in (mein|unser)'+W+'* team|zu mir ins team)').test(u)||/willst du (zu uns|bei uns anfangen|in (mein|unser)\S* team)/.test(u)
       ||/wir (zahlen|bieten|geben) (dir |euch )?(mehr|bessere|höhere|hoehere)/.test(u)||R('(höhere|hoehere|bessere|mehr) provisions?'+W+'* (bei|von) (uns|mir)').test(u)
-      ||/(an|ohne) closinghub vorbei/.test(u)||/außerhalb (von |der )?(closinghub|plattform|app)/.test(u)
+      ||/(an|ohne) (closinghub|salesplace) vorbei/.test(u)||/außerhalb (von |der )?(closinghub|salesplace|plattform|app)/.test(u)
       ||R('(schreib|meld|kontaktier)'+W+'* (mir|dich|mich|uns) (mal )?(privat|direkt außerhalb)').test(u)||/(lass|lasst) uns (privat|woanders|außerhalb)/.test(u)
       ||/(direkt|privat) (bei|über|ueber) (mir|uns) (buchen|kaufen|bezahlen|zahlen|abschließen|abschliessen)/.test(u)
       ||R('(buch|kauf|bezahl|zahl)'+W+'*\\s(\\S+\\s){0,2}(direkt|privat) (bei|über|ueber) (mir|uns)').test(u)
-      ||/(handy)?nummern? (austauschen|tauschen)/.test(u)||/gib mir (mal )?(deine|eure) (handy)?(nummer|mail|e-mail|kontaktdaten)/.test(u)) return 'Abwerbung und Kontakt außerhalb von ClosingHub sind nicht erlaubt.';
+      ||/(handy)?nummern? (austauschen|tauschen)/.test(u)||/gib mir (mal )?(deine|eure) (handy)?(nummer|mail|e-mail|kontaktdaten)/.test(u)) return 'Abwerbung und Kontakt außerhalb von Salesplace sind nicht erlaubt.';
     return null; };
   const FTXT={post_neu:1,post_bearbeiten:1,story_neu:1,kommentar_neu:1,kommentar_antwort:1};
   let chSupp=0; const _alert=window.alert.bind(window);
@@ -692,15 +692,15 @@
   };
 
   /* ---------- Feed-Logik (r15) ----------
-     Stellen zählen über alle Karten: Mitmach 10/20/30 …, Kontaktvorschlag 17/34 …, ClosingHub-Beitrag 7/14 …,
-     beliebter ungesehener Beitrag 1/3/6/9 …, sonst neueste. Gleiche Stelle: Mitmach > Kontakt > ClosingHub > beliebt;
+     Stellen zählen über alle Karten: Mitmach 10/20/30 …, Kontaktvorschlag 17/34 …, Salesplace-Beitrag 7/14 …,
+     beliebter ungesehener Beitrag 1/3/6/9 …, sonst neueste. Gleiche Stelle: Mitmach > Kontakt > Salesplace > beliebt;
      Verdrängtes rutscht auf die nächste freie Stelle. Gilt für Feed und Player (mkSlot/mkPL/mkIdx). */
   const FL_PRIO=['mk','kv','ed','pop'];
   function flRules(k){ const r=[]; if(k%10===0) r.push('mk'); if(k%17===0) r.push('kv'); if(k%7===0) r.push('ed'); if(k===1||k%3===0) r.push('pop'); return r; }
   window.APLUS_flPlan=function(news,pop,ed,kvN,mkOn,more){
     const items=[], after=[]; let ni=0,pi=0,ei=0,kvi=0,mki=0,carry=[];
     const have={pop:()=>pi<pop.length, ed:()=>ei<ed.length, kv:()=>kvi<kvN, mk:()=>!!mkOn};
-    const left=()=>ni<news.length||pi<pop.length;   // ClosingHub-Beiträge nur auf ihren 7er-Stellen, nie als Lückenfüller
+    const left=()=>ni<news.length||pi<pop.length;   // Salesplace-Beiträge nur auf ihren 7er-Stellen, nie als Lückenfüller
     for(let k=1;k<5000;k++){
       if(!left()) break;
       const want=[...new Set([...carry,...flRules(k)])].filter(t=>have[t]());
@@ -1108,7 +1108,7 @@
       const html=`<div class="text-center space-y-3"><p class="font-serif text-2xl leading-tight">Mit Premium live dabei</p>
         <p class="text-sm text-muted">„${esc2(e.titel)}“${e.sprecher?' mit '+esc2(e.sprecher):''} ist ein Partner-Vortrag. Live zuschauen und Fragen stellen geht mit Premium.</p></div>
         <ul class="space-y-2 text-sm my-2">${['Wöchentliche Live-Vorträge von unseren Partnern','Fragen direkt an den Sprecher','Neue Jobs 24 h vor allen anderen','10 statt 5 Bewerbungen pro Monat'].map(t=>`<li class="flex items-center gap-2"><span style="color:#B8892E;font-weight:800">✓</span>${t}</li>`).join('')}</ul>
-        <a class="btn-gold w-full block text-center" style="padding:12px" href="https://www.getclosinghub.com/#preise" target="_blank" rel="noopener">Premium ansehen</a>
+        <a class="btn-gold w-full block text-center" style="padding:12px" href="https://www.salesplace.de/#preise" target="_blank" rel="noopener">Premium ansehen</a>
         <button class="text-sm text-muted w-full" onclick="closeSheet()">Später</button>`;
       if(typeof sheet==='function') sheet(html);
     }
@@ -1233,8 +1233,8 @@
       const done=R&&R.done, lit=R?R.i:-1;
       const tiles=f.map((x,i)=>`<div class="bl-f${done?(i===R.k?' win':' off'):(i===lit?' on':'')}">${esc(x.t)}</div>`).join('');
       const res=done?`<div class="bl-res"><span class="mk-t">${w?'Dein Willkommens-Gewinn':'Dein Freitags-Gewinn'}</span><b>${esc(R.t)}</b><span class="mk-t">${demo?'Beispiel – echte Gewinne kommen bald.':(+R.p>0?`+${de(R.p)} Punkte sind gutgeschrieben.`:'Wir melden uns bei dir zum Einlösen.')}</span></div>`:'';
-      return `<article class="card mk" id="grcard"><div class="mk-hd"><div class="mk-logo">HUB</div><div><div class="mk-n">ClosingHub${demo?'<span class="mk-demo">Beispiel</span>':''}</div><div class="mk-t">${w?'Willkommen · dein erster Lauf':'Freitag · 1 Lauf pro Woche'}</div></div><span class="mk-chip" style="background:rgba(217,180,90,.2);color:#8a6a12">Bonus-Lauf</span></div>
-        <div class="mk-bd" style="text-align:center"><p class="mk-q">${done?(w?'Willkommen bei ClosingHub!':'Starker Freitag!')+' '+ic('feier'):(w?'Dein Willkommens-Lauf wartet':'Dein Freitags-Lauf wartet')+' '+ic('geschenk')}</p>
+      return `<article class="card mk" id="grcard"><div class="mk-hd"><div class="mk-logo">SP</div><div><div class="mk-n">Salesplace${demo?'<span class="mk-demo">Beispiel</span>':''}</div><div class="mk-t">${w?'Willkommen · dein erster Lauf':'Freitag · 1 Lauf pro Woche'}</div></div><span class="mk-chip" style="background:rgba(217,180,90,.2);color:#8a6a12">Bonus-Lauf</span></div>
+        <div class="mk-bd" style="text-align:center"><p class="mk-q">${done?(w?'Willkommen bei Salesplace!':'Starker Freitag!')+' '+ic('feier'):(w?'Dein Willkommens-Lauf wartet':'Dein Freitags-Lauf wartet')+' '+ic('geschenk')}</p>
         <p class="mk-t" style="margin-top:4px">${done?(w?'Ab jetzt gibt es jeden Freitag ab 8 Uhr einen neuen Lauf.':'Nächsten Freitag ab 8 Uhr gibt es den nächsten Lauf.'):(w?'Ein Geschenk zum Start: Das Licht läuft über die Felder und bleibt auf deinem Gewinn stehen.':'Einmal pro Woche, nur heute bis 23:59 Uhr.')}</p>
         <div class="bl-grid">${tiles}</div>
         ${R?'':`<button class="btn-gold bl-go" onclick="APLUS_blGo(this)">Lauf starten</button>`}${res}</div></article>`;
@@ -1451,7 +1451,7 @@
     window.APLUS_gastForm=function(){
       if(!S.user||!S.member) return go('login');
       const f=(id,lab,sub,tag,ph,max,h)=>`<label class="block"><span class="pk-f">${lab}${sub?` <small>${sub}</small>`:''}</span>${tag==='ta'?`<textarea id="${id}" class="input text-sm" style="height:${h}px" maxlength="${max}" placeholder="${ph}"></textarea>`:`<input id="${id}" class="input text-sm" maxlength="${max}" placeholder="${ph}">`}</label>`;
-      sheet(`<div class="text-center"><p class="font-serif text-2xl leading-tight">Gastbeitrag vorschlagen</p><p class="text-sm text-muted mt-1">Halte selbst einen Live-Call für die ClosingHub-Community.</p></div>
+      sheet(`<div class="text-center"><p class="font-serif text-2xl leading-tight">Gastbeitrag vorschlagen</p><p class="text-sm text-muted mt-1">Halte selbst einen Live-Call für die Salesplace-Community.</p></div>
         ${f('gb-thema','Thema','','in','z. B. Einwände am Telefon knacken',120)}
         ${f('gb-text','Worum geht’s?','2–3 Sätze','ta','Was lernen die Zuschauer bei dir?',800,92)}
         ${f('gb-erf','Deine Erfahrung im Vertrieb','','ta','z. B. 4 Jahre Closer im Solar-Vertrieb, 300 Abschlüsse',400,64)}
@@ -1643,7 +1643,7 @@
           <p class="text-sm text-muted">Mit Plus oder Premium kannst du ${esc(typeof was==='string'&&was?was:'alle Funktionen nutzen')}.</p></div>`}
         ${loss.length?`<div class="ab-loss mt-4"><span style="font-size:20px;color:#C0392B"><svg class="ci"><use href="#i-sanduhr"/></svg></span><span>Deine ${loss.join(', ').replace(/, ([^,]*)$/,' und $1')} bleiben eingefroren, wenn du nicht wechselst.</span></div>`:''}
         <div class="grid gap-3 mt-4">${planCard('premium',true,off)}${planCard('plus',false,off)}</div>
-        <p class="text-[11px] text-muted mt-3 text-center">${off?`${NATIVE_IOS()?'Das Angebot kannst du auf getclosinghub.com einlösen. ':''}Danach regulärer Preis, monatlich kündbar.`:`${NATIVE_IOS()?'Ein Abo kannst du auf getclosinghub.com abschließen. ':''}Monatlich kündbar.`} Bezahlung sicher über Stripe.</p>
+        <p class="text-[11px] text-muted mt-3 text-center">${off?`${NATIVE_IOS()?'Das Angebot kannst du auf salesplace.de einlösen. ':''}Danach regulärer Preis, monatlich kündbar.`:`${NATIVE_IOS()?'Ein Abo kannst du auf salesplace.de abschließen. ':''}Monatlich kündbar.`} Bezahlung sicher über Stripe.</p>
         <button class="text-sm text-muted w-full mt-2" onclick="document.getElementById('abMd').remove()">${off?'Nein danke, ich bleibe bei Basic':'Später'}</button></div>`;
       document.body.appendChild(d); };
     if(typeof basicBanner==='function'){ basicBanner=function(){ if(!isBasic()||S.bbOff||AB().phase==='angebot') return '';
@@ -1682,7 +1682,7 @@
     if(typeof streakCard==='function'){ const _sc=streakCard; streakCard=function(){ const h=_sc.apply(this,arguments); return ['basic','angebot'].includes(AB().phase)?h.replace(/Noch \d+ Tage? bis zur Medaille[^.]*\./,'Medaillen sammelst du mit Plus oder Premium.'):h; }; }
 
     /* Rang: ausgeblendet (vom Server als 6 geliefert) -> nur Name zeigen */
-    if(typeof nameRank==='function'){ const _nr=nameRank; nameRank=function(n,r,medals){ if((r===undefined||r===null)&&n!=='ClosingHub'&&!(typeof isPartnerName==='function'&&isPartnerName(n))) return `<span class="inline-flex items-center gap-[.4em]"><span class="font-semibold">${n}</span></span>`; return _nr.apply(this,arguments); }; }
+    if(typeof nameRank==='function'){ const _nr=nameRank; nameRank=function(n,r,medals){ if((r===undefined||r===null)&&n!=='Salesplace'&&!(typeof isPartnerName==='function'&&isPartnerName(n))) return `<span class="inline-flex items-center gap-[.4em]"><span class="font-semibold">${n}</span></span>`; return _nr.apply(this,arguments); }; }
 
     if(typeof mapPost==='function'){ const _mpR=mapPost; mapPost=function(p){ const r=_mpR.apply(this,arguments); try{ if(p&&+p.rang===6&&r) r.r=null; }catch(e){} return r; }; }
     /* Glücksrad: Ergebnis für Basic und Gewinn-Tag */
@@ -1817,7 +1817,7 @@ try{ if(typeof MB_ST!=='undefined' && !MB_ST.vergeben) MB_ST.vergeben=['Geschlos
   /* ---------- Streak: überall dieselbe Zahl (vom Server), keine Schätzwerte für echte Mitglieder ---------- */
   try{ const _ms=myStreak; myStreak=function(){ if(S.sk) return +S.sk.streak||0; if(S.member) return (S.skMap&&S.skMap[ME.name]!=null)?(+S.skMap[ME.name]||0):0; return _ms.apply(this,arguments); }; }catch(e){}
   try{ const _so=streakOf; streakOf=function(n){ if(!S.member) return _so.apply(this,arguments);
-      if(!n||n==='ClosingHub') return 0; if(typeof isPartnerName==='function'&&isPartnerName(n)) return 0;
+      if(!n||n==='Salesplace') return 0; if(typeof isPartnerName==='function'&&isPartnerName(n)) return 0;
       if(n===ME.name) return myStreak(); return (S.skMap&&S.skMap[n]!==undefined)?(+S.skMap[n]||0):0; }; }catch(e){}
   { let n=0; const t=setInterval(()=>{ n++; if(S.member){ clearInterval(t); if(!S.sk&&typeof skPing==='function') skPing(0); } else if(n>60) clearInterval(t); },500); }
 
@@ -1881,7 +1881,7 @@ try{ if(typeof MB_ST!=='undefined' && !MB_ST.vergeben) MB_ST.vergeben=['Geschlos
     if(!document.querySelector('link[rel="apple-touch-icon"]')) add('link',{rel:'apple-touch-icon',href:'/apple-touch-icon.png'});
     if(!document.querySelector('meta[name="apple-mobile-web-app-capable"]')) add('meta',{name:'apple-mobile-web-app-capable',content:'yes'});
     if(!document.querySelector('meta[name="mobile-web-app-capable"]')) add('meta',{name:'mobile-web-app-capable',content:'yes'});
-    if(!document.querySelector('meta[name="apple-mobile-web-app-title"]')) add('meta',{name:'apple-mobile-web-app-title',content:'ClosingHub'}); })();
+    if(!document.querySelector('meta[name="apple-mobile-web-app-title"]')) add('meta',{name:'apple-mobile-web-app-title',content:'Salesplace'}); })();
   const u8=b64=>{ const p='='.repeat((4-b64.length%4)%4), s=atob((b64+p).replace(/-/g,'+').replace(/_/g,'/')); return Uint8Array.from([...s].map(c=>c.charCodeAt(0))); };
   async function vapid(){ let k=null; try{ k=await rpc('push_key',{}); }catch(e){}
     if(!k){ try{ const tok=(JSON.parse(localStorage.getItem('ch_app_session')||'{}')||{}).access_token; await fetch(`${SB_URL}/functions/v1/push-senden`,{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+(tok||SB_KEY),'Content-Type':'application/json'},body:JSON.stringify({setup:true})}); k=await rpc('push_key',{}); }catch(e){} }
@@ -1902,8 +1902,8 @@ try{ if(typeof MB_ST!=='undefined' && !MB_ST.vergeben) MB_ST.vergeben=['Geschlos
   window.askPush=askPush=async function(btn){ const set=t=>{ if(btn) btn.innerHTML=t; };
     set('Einen Moment …'); let r={ok:false}; try{ r=await pushSub(true); }catch(e){ r={ok:false,grund:'fehler'}; }
     if(r.ok){ set('<svg class="ci"><use href="#i-erledigt"/></svg> Mitteilungen auf diesem Gerät sind an'); return; }
-    const T={ios:'Auf dem iPhone: unten auf „Teilen“ tippen → „Zum Home-Bildschirm“, ClosingHub von dort öffnen und hier nochmal tippen.',
-      blockiert:'Mitteilungen sind blockiert. Erlaube sie in den Einstellungen deines Handys bzw. Browsers für ClosingHub.',
+    const T={ios:'Auf dem iPhone: unten auf „Teilen“ tippen → „Zum Home-Bildschirm“, Salesplace von dort öffnen und hier nochmal tippen.',
+      blockiert:'Mitteilungen sind blockiert. Erlaube sie in den Einstellungen deines Handys bzw. Browsers für Salesplace.',
       offen:'Bitte tippe im Fenster auf „Erlauben“.',browser:'Dieser Browser kann keine Mitteilungen empfangen. Nutze Chrome, Safari (ab iOS 16.4 über den Home-Bildschirm) oder Edge.',
       key:'Mitteilungen werden gerade eingerichtet. Bitte versuch es gleich noch einmal.'};
     set(T[r.grund]||'Das hat nicht geklappt. Bitte versuch es noch einmal.'); };
