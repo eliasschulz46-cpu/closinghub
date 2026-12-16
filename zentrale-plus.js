@@ -362,7 +362,7 @@
       ${sel?afDetail(sel):''}
       ${free.length?`<div class="card" style="margin-top:16px"><h3 style="margin:0 0 6px">Links ohne Affiliate</h3><p class="muted" style="font-size:12.5px;margin:0 0 10px">Über diese ?ref-Codes haben sich Leute eingetragen, es gibt aber noch keinen Affiliate dazu. Lege ihn an, dann werden die Anmeldungen automatisch nachgetragen.</p>
         ${free.map(c=>`<div class="item" style="align-items:center"><div style="flex:1"><b>?ref=${esc(c.code)}</b> <span class="muted" style="font-size:12.5px">· ${num(c.anzahl)} Anmeldung${+c.anzahl===1?'':'en'}</span></div><button class="btn sm" onclick="ZP.afFromCode('${esc(c.code)}')">Als Affiliate anlegen</button></div>`).join('')}</div>`:''}
-      <p class="muted" style="font-size:12px;margin-top:14px">Provision geschätzt mit den aktuellen Abo-Preisen (Plus ${eur(pr.plus||0)}, Premium ${eur(pr.premium||0)} pro Monat), bis die Zahlungen über Stripe laufen. Day-One-Mitglieder zählen erst, wenn sie bezahlen.</p>`;
+      <p class="muted" style="font-size:12px;margin-top:14px">Provision geschätzt mit den aktuellen Abo-Preisen (Plus ${eur(pr.plus||0)}, Premium ${eur(pr.premium||0)} pro Monat), bis die Zahlungen über den Zahlungsanbieter laufen. Day-One-Mitglieder zählen erst, wenn sie bezahlen.</p>`;
   };
 
   /* ---------- Live-Calls (Runde 22) ----------

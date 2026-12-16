@@ -546,7 +546,7 @@ function rechnungen(){
 function showInvoice(id){
   const i=INVS.find(x=>x.id===id);
   openModal(`<div id="invdoc" style="background:#fff;color:#111;border-radius:10px;padding:28px">
-    <div style="display:flex;justify-content:space-between;align-items:flex-start"><b style="font-size:22px;letter-spacing:-.01em">Salesplace</b><div style="text-align:right;font-size:12px">Elias Schulz<br>Carrer de Julio Cortázar 18<br>07181 Calvià, Mallorca<br>NIF: X1847033P</div></div>
+    <div style="display:flex;justify-content:space-between;align-items:flex-start"><b style="font-size:22px;letter-spacing:-.01em">Salesplace</b><div style="text-align:right;font-size:12px">New Wave Social LLC<br>30 N Gould St, Ste N<br>Sheridan, WY 82801<br>USA</div></div>
     <h2 style="margin:24px 0 4px;font-size:20px">Rechnung ${esc(i.no)}</h2><div style="font-size:12px;color:#666">Datum: ${dt(i.created_at)}</div>
     <div style="margin:18px 0;font-size:13px"><b>An:</b> ${esc(ME.firma)}<br>${esc(ME.rechnungsadresse||'').replace(/\n/g,'<br>')}${ME.ust_id?'<br>USt-ID: '+esc(ME.ust_id):''}</div>
     <table style="font-size:13px"><tr><th style="color:#666">Leistung</th><th style="color:#666;text-align:right">Betrag</th></tr>

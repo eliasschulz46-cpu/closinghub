@@ -1643,7 +1643,7 @@
           <p class="text-sm text-muted">Mit Plus oder Premium kannst du ${esc(typeof was==='string'&&was?was:'alle Funktionen nutzen')}.</p></div>`}
         ${loss.length?`<div class="ab-loss mt-4"><span style="font-size:20px;color:#C0392B"><svg class="ci"><use href="#i-sanduhr"/></svg></span><span>Deine ${loss.join(', ').replace(/, ([^,]*)$/,' und $1')} bleiben eingefroren, wenn du nicht wechselst.</span></div>`:''}
         <div class="grid gap-3 mt-4">${planCard('premium',true,off)}${planCard('plus',false,off)}</div>
-        <p class="text-[11px] text-muted mt-3 text-center">${off?`${NATIVE_IOS()?'Das Angebot kannst du auf salesplace.de einlösen. ':''}Danach regulärer Preis, monatlich kündbar.`:`${NATIVE_IOS()?'Ein Abo kannst du auf salesplace.de abschließen. ':''}Monatlich kündbar.`} Bezahlung sicher über Stripe.</p>
+        <p class="text-[11px] text-muted mt-3 text-center">${off?`${NATIVE_IOS()?'Das Angebot kannst du auf salesplace.de einlösen. ':''}Danach regulärer Preis, monatlich kündbar.`:`${NATIVE_IOS()?'Ein Abo kannst du auf salesplace.de abschließen. ':''}Monatlich kündbar.`} Sichere Bezahlung über einen geprüften Zahlungsanbieter.</p>
         <button class="text-sm text-muted w-full mt-2" onclick="document.getElementById('abMd').remove()">${off?'Nein danke, ich bleibe bei Basic':'Später'}</button></div>`;
       document.body.appendChild(d); };
     if(typeof basicBanner==='function'){ basicBanner=function(){ if(!isBasic()||S.bbOff||AB().phase==='angebot') return '';
@@ -1716,7 +1716,7 @@
           document.querySelectorAll('#modal button[onclick*="clipboard"]').forEach(b=>{ b.outerHTML=`<div class="w-full mt-3 rounded-lg px-3 py-2 text-xs text-muted" style="border:1px dashed rgb(var(--line))"><svg class="ci"><use href="#i-sperren"/></svg> Member-Rabatt mit Plus oder Premium</div>`; }); }
       }catch(e){} return res; }; }
     try{ window.plusModal=plusModal=function(was){ const o=document.getElementById('plusMd'); if(o) o.remove(); return APLUS_abOffer(was); }; }catch(e){}
-    window.APLUS_abKauf=k=>{ toastMsg&&toastMsg('Die Bezahlung wird mit Stripe verbunden, sobald das Konto steht.'); };
+    window.APLUS_abKauf=k=>{ toastMsg&&toastMsg('Die Bezahlung wird freigeschaltet, sobald der Zahlungsanbieter verbunden ist.'); };
     window.APLUS_abHinweis=()=>`<div class="rounded-xl p-3 text-sm" style="background:rgba(217,180,90,.12);border:1px solid rgba(217,180,90,.4)"><svg class="ci"><use href="#i-entsperrt"/></svg> Wechsel zu Plus oder Premium, um Punkte, Medaillen und Abzeichen zu sammeln.${NATIVE_IOS()?'':` <button class="text-gold font-semibold" onclick="APLUS_abOffer()">Jetzt wechseln</button>`}</div>`;
     if(typeof ptCard==='function'){ const _pc=ptCard; ptCard=function(){ const a=AB(); if(!(a.phase==='basic'||a.phase==='angebot')||!S.pt) return _pc.apply(this,arguments);
       if(!S.member.eingefroren) return `<div class="card p-4 mt-5">${APLUS_abHinweis()}</div>`;
