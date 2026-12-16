@@ -375,7 +375,8 @@
   const lvP2 = n => String(n).padStart(2,'0');
   const lvOffen = () => { const d=LV.d; if(!d||!d.fragen) return 0; const t=Date.now(); const lauf=new Set((d.termine||[]).filter(x=>lvT(x.s)-9e5<=t&&lvT(x.e)>t).map(x=>x.event_id+'|'+x.termin)); return d.fragen.filter(f=>f.status==='offen'&&lauf.has(f.event_id+'|'+f.termin)).length+(d.gast||[]).filter(g=>g.status==='neu').length; };
   async function lvLoad(){ try{ const r=await RPC('live_admin'); if(r&&r.ok){ LV.d=r; LV.err=0; } else { LV.d=LV.d||{}; LV.err=1; } }catch(e){ LV.d=LV.d||{}; LV.err=1; } if(route()==='live') render(); else drawNav(); }
-  ZP.lvEdit = id => { LV.edit=id; LV.gastId=null; ZP.typed=0; render(); };
+  // Formular steht oben auf der Seite: nach dem Klick dorthin springen (vorher blieb man unten in der Tabelle)
+  ZP.lvEdit = id => { LV.edit=id; LV.gastId=null; ZP.typed=0; Promise.resolve(render()).then(()=>{ const f=$('lv-titel'), c=f&&f.closest('.card'); if(c){ c.scrollIntoView({block:'start',behavior:'smooth'}); setTimeout(()=>{ try{ f.focus({preventScroll:true}); }catch(e){} },400); } }); };
   // Fragen im Live-Chat: beantwortet / ausblenden / wieder zeigen
   ZP.lvQ = async (id,st) => { const f=((LV.d&&LV.d.fragen)||[]).find(x=>x.id===id), alt=f&&f.status; if(f) f.status=st; render();
     try{ const r=await RPC('live_frage_status',{p_id:id,p_status:st}); if(!r||!r.ok) throw 0; toast(st==='versteckt'?'Ausgeblendet – Zuschauer sehen die Nachricht nicht mehr':st==='offen'?'Wieder sichtbar':'Als beantwortet markiert'); }

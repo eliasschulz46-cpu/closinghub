@@ -1107,7 +1107,7 @@
     function lockSheet(e){
       const html=`<div class="text-center space-y-3"><p class="font-serif text-2xl leading-tight">Mit Premium live dabei</p>
         <p class="text-sm text-muted">„${esc2(e.titel)}“${e.sprecher?' mit '+esc2(e.sprecher):''} ist ein Partner-Vortrag. Live zuschauen und Fragen stellen geht mit Premium.</p></div>
-        <ul class="space-y-2 text-sm my-2">${['Wöchentliche Live-Vorträge von unseren Partnern','Fragen direkt an den Sprecher','Neue Jobs 24 h vor allen anderen','10 statt 5 Bewerbungen pro Monat'].map(t=>`<li class="flex items-center gap-2"><span style="color:#B8892E;font-weight:800">✓</span>${t}</li>`).join('')}</ul>
+        <ul class="space-y-2 text-sm my-2">${['Wöchentliche Live-Vorträge von unseren Partnern','Fragen direkt an den Sprecher','Neue Jobs 24 h vor allen anderen','20 statt 5 Bewerbungen pro Monat'].map(t=>`<li class="flex items-center gap-2"><span style="color:#B8892E;font-weight:800">✓</span>${t}</li>`).join('')}</ul>
         <a class="btn-gold w-full block text-center" style="padding:12px" href="https://www.salesplace.de/#preise" target="_blank" rel="noopener">Premium ansehen</a>
         <button class="text-sm text-muted w-full" onclick="closeSheet()">Später</button>`;
       if(typeof sheet==='function') sheet(html);
@@ -1589,7 +1589,7 @@
 
   /* ---------- r27/r36: Premium-Test (7 Tage), ab Tag 8 Basic, Angebot an Tag 14 (24 h), eingefrorene Punkte bei Basic ---------- */
   (function(){
-    const PR={plus:9.99,premium:19.99}, eur=v=>v.toLocaleString('de-DE',{minimumFractionDigits:2,maximumFractionDigits:2})+' €', rab=v=>Math.round(v*0.75*100-0.5)/100;
+    const PR={plus:9.99,premium:14.99}, eur=v=>v.toLocaleString('de-DE',{minimumFractionDigits:2,maximumFractionDigits:2})+' €', rab=v=>Math.round(v*0.75*100-0.5)/100;
     const NATIVE_IOS=()=>!!window.CH_NATIVE_IOS;
     const AB=()=>{ const m=S.member; if(!m||m.partner) return {phase:'aus'}; const now=Date.now(), tb=m.test_bis?Date.parse(m.test_bis):0, ab=m.angebot_bis?Date.parse(m.angebot_bis):0, aa=m.angebot_ab?Date.parse(m.angebot_ab):0, tg=m.abo_tag_bis?Date.parse(m.abo_tag_bis):0;
       if(tg>now) return {phase:'tag',bis:tg};
@@ -1626,7 +1626,7 @@
     const planCard=(k,top,off=true)=>{ const p=PR[k], n=off?rab(p):p; return `<div class="ab-plan ${top?'top':''}">${top?'<span class="ab-tag">Beliebt</span>':''}
       <p class="font-semibold">${k==='plus'?'Plus':'Premium'}</p>
       <p class="mt-1">${off?`<span class="ab-was">${eur(p)}</span>`:''}<span class="font-serif" style="font-size:26px">${eur(n)}</span><span class="text-sm text-muted"> / Monat</span></p>
-      <p class="text-xs text-muted mt-1">${k==='plus'?'5 Bewerbungen pro Monat, Punkte, Medaillen, Motivations-Calls, Gewinnspiele':'10 Bewerbungen pro Monat, alles aus Plus + Partner-Vorträge und Offline-Event'}</p>
+      <p class="text-xs text-muted mt-1">${k==='plus'?'5 Bewerbungen pro Monat, Punkte, Medaillen, Motivations-Calls, Gewinnspiele':'20 Bewerbungen pro Monat, alles aus Plus + Partner-Vorträge und Offline-Event'}</p>
       ${NATIVE_IOS()?'':`<button class="${top?'btn-gold':'btn-ghost'} w-full mt-3" style="padding:10px" onclick="APLUS_abKauf('${k}')">${k==='plus'?'Plus':'Premium'} sichern</button>`}</div>`; };
     window.APLUS_abOffer=(was)=>{
       const a=AB(), off=a.phase==='angebot', bis=a.bis||Date.now()+864e5, p={punkte:(S.pt&&+S.pt.punkte)||(S.member&&S.member.ab_punkte)||0}, med=(ME.medals||[]).reduce((x,m)=>x+(+m[1]||0),0)||(S.member&&S.member.ab_med)||0, abz=(ME.badges||[]).filter(b=>b!=='Day One'&&b!=='Partner').length;
@@ -1648,7 +1648,7 @@
       document.body.appendChild(d); };
     if(typeof basicBanner==='function'){ basicBanner=function(){ if(!isBasic()||S.bbOff||AB().phase==='angebot') return '';
       return `<div class="card p-3 flex items-center gap-3" style="border-color:rgba(8,122,75,.45);background:rgba(8,122,75,.06)"><span style="font-size:20px"><svg class="ci"><use href="#i-entsperrt"/></svg></span><p class="text-sm flex-1">Du nutzt <b>Basic</b>. Mit Premium genießt du Motivations-Calls, Partner-Vorträge, Offline-Event, Bewerbungen uvm.</p><button class="btn-gold text-xs whitespace-nowrap" style="padding:6px 12px" onclick="APLUS_abOffer()">Ansehen</button><button class="text-muted" onclick="S.bbOff=1;render()" aria-label="Ausblenden"><svg class="ci"><use href="#i-schliessen"/></svg></button></div>`; }; }
-    try{ if(Array.isArray(PLUS_LIST)) PLUS_LIST.splice(0,PLUS_LIST.length,'Auf Jobs bewerben und Nachweise hochladen','Punkte, Medaillen und Abzeichen sammeln','Motivations-Calls (Premium: auch Partner-Vorträge)','Gewinnspiele und Glücksrad-Gewinne','Member-Rabatte unserer Partner'); }catch(e){}
+    try{ if(Array.isArray(PLUS_LIST)) PLUS_LIST.splice(0,PLUS_LIST.length,'5 statt 1 Bewerbung pro Monat und Nachweise hochladen','Punkte, Medaillen und Abzeichen sammeln','Motivations-Calls (Premium: auch Partner-Vorträge)','Gewinnspiele und Glücksrad-Gewinne','Member-Rabatte unserer Partner'); }catch(e){}
 
     /* Abo-Stand vom Server (Test, Angebot, eingefroren, Glücksrad-Tag) */
     window.APLUS_abLoad=async force=>{ if(!S.member||S.abBusy) return; if(!force&&S.abAt&&Date.now()-S.abAt<300000) return; S.abBusy=1;
@@ -1675,7 +1675,7 @@
         if(fn==='profil_speichern'&&isBasic()&&body&&body.p&&Object.prototype.hasOwnProperty.call(body.p,'bio')){ try{ await _rpc0('profil_speichern',{p:{bio:body.p.bio}}); }catch(e){} }
         return r; }; }
     window.APLUS_abTestLimit=()=>sheet(`<div class="text-center space-y-2"><p class="font-serif text-2xl">Deine Test-Bewerbung ist vergeben</p>
-      <p class="text-sm text-muted">Im Premium-Test ist <b>1 Bewerbung</b> dabei. Mit Plus bewirbst du dich 5-mal im Monat, mit Premium 10-mal.</p></div>
+      <p class="text-sm text-muted">Im Premium-Test ist <b>1 Bewerbung</b> dabei. Mit Plus bewirbst du dich 5-mal im Monat, mit Premium 20-mal.</p></div>
       ${window.CH_NATIVE_IOS?'':'<button class="btn-gold w-full mt-4" style="padding:12px" onclick="closeSheet();plusModal()">Mehr Bewerbungen freischalten</button>'}`);
 
     /* Streak-Karte: Medaillen-Hinweis für Basic */
