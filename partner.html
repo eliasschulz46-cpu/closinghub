@@ -103,7 +103,7 @@ let SESSION=null; try{ SESSION=JSON.parse(store.get(SKEY)); }catch(e){}
 const keep=s=>{ SESSION=s; store.set(SKEY, s?JSON.stringify(s):null); };
 let ME=null, GUESTS=[], authMode='login', MSG='';
 let TAB='profil', KONTAKT, MSGS, THREAD=null;   // KONTAKT/MSGS bleiben undefined, solange die Datenbank dafür noch nicht eingerichtet ist
-let CALLS, FREI, MELD, STAT;                     // Runde 17: undefined = Datenbank noch nicht eingerichtet
+let CALLS, FREI, MELD, STAT, LIVE, LVA={};   // LIVE: eigene Live-Calls (Runde 45), LVA: Ausfalltage in Bearbeitung                     // Runde 17: undefined = Datenbank noch nicht eingerichtet
 
 // Einladungslink merken, bis das Konto angemeldet ist
 (function(){ const t=new URLSearchParams(location.search).get('einladung'); if(t&&/^[a-f0-9]{16,40}$/.test(t)){ store.set(TKEY,t); history.replaceState(null,'',location.pathname); } })();
@@ -196,6 +196,7 @@ async function load(){
     try{ MSGS=(await api('partner_messages?select=*&order=created_at.asc'))||[]; }catch(e){}
     CALLS=undefined; FREI=undefined; MELD=undefined; STAT=undefined;
     try{ const c=await api('rpc/partner_calls',{method:'POST',body:{}}); if(c&&c.ok) CALLS=c; }catch(e){}
+    LIVE=undefined; LVA={}; try{ const l=await api('rpc/partner_live_liste',{method:'POST',body:{}}); if(l&&l.ok) LIVE=l.events||[]; }catch(e){}
     try{ FREI=(await api('rpc/partner_freigaben_liste',{method:'POST',body:{}}))||[]; }catch(e){}
     try{ MELD=(await api('partner_meldungen?select=*&order=id.desc'))||[]; }catch(e){}
     try{ STAT=await api('rpc/partner_statistik',{method:'POST',body:{}}); }catch(e){}
@@ -244,8 +245,8 @@ function portal(){
   ${sec('gaeste',`<div class="card"><h2>Deine Gäste</h2><p class="muted">Du kannst bis zu drei Personen einladen. Sie bekommen die Plus-Mitgliedschaft kostenlos, solange deine Partnerschaft besteht.</p>
     ${[1,2,3].map(guestRow).join('')}</div>`)}
   ${sec('calls',`<div class="card" id="calls">${callsHtml()}</div>`)}
+  ${sec('live',`<div class="card" id="livecalls">${liveHtml()}</div>`)}
   ${sec('freigaben',`<div class="card" id="freigaben">${freiHtml()}</div>`)}
-  ${sec('meldungen',`<div class="card" id="meldungen">${meldHtml()}</div>`)}
   ${sec('kontakt',`<div class="card">${kontaktHtml()}</div>`)}`;
 }
 async function partnerApp(b){
@@ -266,7 +267,7 @@ function navHtml(){
   const nc=CALLS?(CALLS.buchungen||[]).filter(b=>b.status==='gebucht'&&new Date(b.start)>new Date()).length:0;
   const nf=FREI?FREI.filter(x=>x.status==='aenderung').length:0;
   const callsFehlen=CALLS&&!(CALLS.slots||[]).length;
-  return [['profil','Profil'],['empfehlung','Empfehlungslink'],['angebote','Angebote'],['postfach','Postfach'+(n?` <span class="cnt">${n}</span>`:'')],['calls','Partner-Calls'+(callsFehlen?' <span class="cnt" style="background:var(--seal)">!</span>':nc?` <span class="cnt">${nc}</span>`:'')],['freigaben','Freigaben'+(nf?` <span class="cnt" style="background:var(--seal)">${nf}</span>`:'')],['meldungen','Meldungen'],['gaeste','Gäste'],['kontakt','Kontaktdaten'+(kontaktFehlt()?' <span class="cnt" style="background:var(--seal)">!</span>':'')]]
+  return [['profil','Profil'],['empfehlung','Empfehlungslink'],['angebote','Angebote'],['postfach','Postfach'+(n?` <span class="cnt">${n}</span>`:'')],['calls','Partner-Calls'+(callsFehlen?' <span class="cnt" style="background:var(--seal)">!</span>':nc?` <span class="cnt">${nc}</span>`:'')],...(LIVE&&LIVE.length?[['live','Live-Calls']]:[]),['freigaben','Freigaben'+(nf?` <span class="cnt" style="background:var(--seal)">${nf}</span>`:'')],['gaeste','Gäste'],['kontakt','Kontaktdaten'+(kontaktFehlt()?' <span class="cnt" style="background:var(--seal)">!</span>':'')]]
     .map(([id,l])=>`<button type="button" class="${TAB===id?'on':''}" onclick="showTab('${id}')">${l}</button>`).join('');
 }
 function showTab(t){ TAB=t; document.querySelectorAll('.sec').forEach(x=>x.classList.toggle('on',x.dataset.sec===t)); $('nav').innerHTML=navHtml(); }
@@ -320,7 +321,7 @@ const unread=t=>t.msgs.filter(x=>x.von==='member'&&!x.read_at).length;
 const anfrageNr=t=>{ const f=t.msgs.find(x=>x.von==='member')||t.msgs[0]; return 'A-'+ME.id+'-'+(f?f.id:0); };
 const when=iso=>{ const d=new Date(iso); return isNaN(d)?'':d.toLocaleString('de-DE',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}); };
 function postfachHtml(){
-  const head=`<h2>Postfach</h2><p class="muted">Nur für geschäftliche Anfragen. Mitglieder schreiben dich über dein Profil in der App an, du antwortest hier. Du kannst niemanden zuerst anschreiben. Jede Anfrage hat eine Anfrage-Nummer, die du für Meldungen brauchst. Gespräche mit Mitgliedern zeichnest du nicht auf, auch nicht per KI-Transkript, außer das Mitglied stimmt vorher schriftlich zu.</p>`;
+  const head=`<h2>Postfach</h2><p class="muted">Nur für geschäftliche Anfragen. Mitglieder schreiben dich über dein Profil in der App an, du antwortest hier. Du kannst niemanden zuerst anschreiben. Gespräche mit Mitgliedern zeichnest du nicht auf, auch nicht per KI-Transkript, außer das Mitglied stimmt vorher schriftlich zu.</p>`;
   if(MSGS===undefined) return head+`<div class="note wait">Das Postfach wird gerade eingerichtet und ist in Kürze verfügbar.</div>`;
   const th=threads(); if(!th.length) return head+`<div class="note ok">Noch keine Anfragen. Sobald Mitglieder dich in der App anschreiben, landen ihre Nachrichten hier.</div>`;
   const cur=th.find(t=>t.id===THREAD);
@@ -344,6 +345,46 @@ async function sendMsg(b){
 }
 /* ===== Partner-Calls (Gutscheine der Mitglieder) ===== */
 const WT=['','Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag','Sonntag'];
+/* ===== Eigene Live-Calls (Runde 45): Uhrzeit, Ausfalltage, YouTube-Link ===== */
+const lvZeit=iso=>{ const d=new Date(iso); return isNaN(d)?'':d.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit',timeZone:'Europe/Berlin'}); };
+const LV_TAGE=['','Mo','Di','Mi','Do','Fr','Sa','So'];
+function liveHtml(){
+  const head=`<h2>Deine Live-Calls</h2><p class="muted">Hier änderst du die Uhrzeit deiner Live-Calls, trägst Tage ein, an denen ein Call ausfällt, und setzt den YouTube-Link. Titel und Wochentage ändert das Salesplace-Team für dich.</p>`;
+  if(!LIVE||!LIVE.length) return head+`<p class="muted">Dir sind noch keine Live-Calls zugeordnet.</p>`;
+  return head+LIVE.map(e=>{
+    if(!LVA[e.id]) LVA[e.id]=[...(e.ausfall||[])].sort();
+    const heute=new Date().toISOString().slice(0,10), aus=LVA[e.id].filter(d=>d>=heute);
+    const tage=(e.tage||[]).map(x=>LV_TAGE[+x]||'').filter(Boolean).join(', ');
+    return `<div class="card" style="margin-top:14px;padding:16px">
+      <p style="font-weight:600">${esc(e.titel)}${e.aktiv?'':' <span class="muted">· pausiert</span>'}</p>
+      <p class="muted">${tage?tage+' · ':''}${lvZeit(e.start_at)} Uhr · ${+e.dauer_min||60} Min.</p>
+      <div class="grid" style="margin-top:12px">
+        <label class="f">Uhrzeit<input class="in" id="lv-z-${e.id}" type="time" step="300" value="${lvZeit(e.start_at)}"></label>
+        <label class="f">YouTube-Link<input class="in" id="lv-y-${e.id}" type="url" placeholder="https://youtube.com/live/…" value="${esc(e.yt_url||'')}"></label>
+      </div>
+      <p style="font-weight:600;margin-top:14px">Fällt aus am</p>
+      <div id="lv-a-${e.id}">${aus.length?aus.map(d=>`<div class="lst"><span>${deDate(d)}</span><button type="button" class="btn sm" onclick="liveAusWeg(${e.id},'${d}')">Doch stattfinden</button></div>`).join(''):'<p class="muted">Kein Ausfall eingetragen.</p>'}</div>
+      <div class="row" style="margin-top:8px"><input class="in" id="lv-d-${e.id}" type="date" min="${heute}" style="max-width:180px"><button type="button" class="btn sm" onclick="liveAusDazu(${e.id})">Ausfall eintragen</button></div>
+      ${(e.naechste||[]).length?`<p class="muted" style="margin-top:12px">Nächste Termine: ${(e.naechste||[]).slice(0,5).map(dt).join(' · ')}</p>`:''}
+      <div class="row" style="margin-top:14px"><button class="btn go" onclick="liveSave(${e.id},this)">Speichern</button></div>
+    </div>`;
+  }).join('');
+}
+function liveAusDazu(id){ const v=$('lv-d-'+id).value; if(!v) return toast('Bitte erst ein Datum wählen'); if(!LVA[id].includes(v)) LVA[id].push(v); LVA[id].sort(); keepLive(); }
+function liveAusWeg(id,d){ LVA[id]=LVA[id].filter(x=>x!==d); keepLive(); }
+function keepLive(){ const keep={}; (LIVE||[]).forEach(e=>{ const z=$('lv-z-'+e.id), y=$('lv-y-'+e.id); if(z) keep[e.id]={z:z.value,y:y.value}; });
+  $('livecalls').innerHTML=liveHtml(); Object.entries(keep).forEach(([id,v])=>{ $('lv-z-'+id).value=v.z; $('lv-y-'+id).value=v.y; }); toast('Noch nicht gespeichert: unten auf Speichern tippen'); }
+async function liveSave(id,b){
+  const z=$('lv-z-'+id).value, y=$('lv-y-'+id).value.trim();
+  if(!/^\d{2}:\d{2}$/.test(z)) return toast('Bitte eine Uhrzeit eintragen');
+  if(y&&!/^https:\/\/\S+$/.test(y)) return toast('Der Link muss mit https:// beginnen');
+  b.disabled=true;
+  try{ const j=await api('rpc/partner_live_speichern',{method:'POST',body:{p_id:id,p_zeit:z,p_ausfall:LVA[id]||[],p_yt:y||null}});
+    if(!j||!j.ok) throw new Error(j&&j.grund==='link'?'Link ungültig':j&&j.grund==='zeit'?'Uhrzeit ungültig':'Speichern nicht möglich');
+    const l=await api('rpc/partner_live_liste',{method:'POST',body:{}}); if(l&&l.ok){ LIVE=l.events||[]; LVA={}; }
+    $('livecalls').innerHTML=liveHtml(); toast('Gespeichert'); }
+  catch(e){ toast('Das hat nicht geklappt: '+e.message); b.disabled=false; }
+}
 const dt=iso=>{ const d=new Date(iso); return isNaN(d)?'':d.toLocaleString('de-DE',{weekday:'short',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})+' Uhr'; };
 let SLOTS=null;
 function slotRows(){ return (SLOTS||[]).map((x,i)=>`<div class="slot"><label class="f">Wochentag<select class="in" data-sd="${i}" onchange="SLOTS[${i}].d=+this.value">${WT.slice(1).map((w,k)=>`<option value="${k+1}" ${+x.d===k+1?'selected':''}>${w}</option>`).join('')}</select></label>

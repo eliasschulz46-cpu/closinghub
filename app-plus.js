@@ -943,7 +943,7 @@
 
   /* ---------- Live-Calls (r20) ----------
      Fester Balken oben ab 15 Minuten vor Start bis zum Ende. Stream direkt in der App (YouTube, ohne Cookies).
-     Partner-Vortrag: nur Premium, mit Fragen an den Sprecher. Motivations-Call: ab Plus, ohne Chat.
+     Partner-Vortrag: ab Plus zuschauen, Fragen an den Sprecher nur Premium (17.12.2026). Motivations-Call: ab Plus, ohne Chat.
      Termine pflegt Elias in der Zentrale unter "Live". Braucht closinghub-runde22-live-calls.sql. */
   (function(){
     try{ if(typeof PLUS_LIST!=='undefined' && !PLUS_LIST.some(t=>/Motivations/.test(t))) PLUS_LIST.push('Motivations-Call jeden Morgen live'); }catch(e){}
@@ -1040,11 +1040,11 @@
     /* ----- Fenster mit Stream ----- */
     function find(id,termin){ return LV.ev.find(e=>e.id===id&&e.termin===termin); }
     window.APLUS_lvOpen = openLive;
-    window.APLUS_lvLock = e => (e.typ!=='vortrag' && typeof plusModal==='function') ? plusModal(e.typ==='gast'?'bei Gastbeiträgen live dabei sein':'beim Motivations-Call live dabei sein') : lockSheet(e);
+    window.APLUS_lvLock = e => (typeof plusModal==='function') ? plusModal(e.typ==='gast'?'bei Gastbeiträgen live dabei sein':e.typ==='vortrag'?'bei Partner-Vorträgen live dabei sein':'beim Motivations-Call live dabei sein') : lockSheet(e);
     function openLive(id,termin){
       const e=find(id,termin); if(!e) return;
       if(!e.zugang){
-        if(e.typ!=='vortrag' && typeof plusModal==='function') return plusModal(e.typ==='gast'?'bei Gastbeiträgen live dabei sein':'beim Motivations-Call live dabei sein');
+        if(typeof plusModal==='function') return plusModal(e.typ==='gast'?'bei Gastbeiträgen live dabei sein':e.typ==='vortrag'?'bei Partner-Vorträgen live dabei sein':'beim Motivations-Call live dabei sein');
         return lockSheet(e);
       }
       LV.open={id,termin}; LV.sent=0; LV.seenT=Date.now();
@@ -1100,7 +1100,7 @@
       const b=i.form.querySelector('button'); b.disabled=true;
       try{ const j=await rpc('live_frage_neu',{p_event:e.id,p_text:t});
         if(j&&j.ok){ i.value=''; show(''); LV.qt=0; loadQ(); }
-        else show(({filter:j&&j.text,tempo:'Kurz warten, dann kannst du die nächste Frage stellen.',limit:'Du hast schon 10 Fragen gestellt.',vorbei:'Der Vortrag ist vorbei.',premium:'Fragen stellen geht mit Premium.'})[j&&j.grund]||'Hat nicht geklappt. Versuch es nochmal.');
+        else show(({filter:j&&j.text,tempo:'Kurz warten, dann kannst du die nächste Frage stellen.',limit:'Du hast schon 10 Fragen gestellt.',vorbei:'Der Vortrag ist vorbei.',premium:'Fragen an den Sprecher stellst du mit Premium. Zuschauen geht mit Plus.'})[j&&j.grund]||'Hat nicht geklappt. Versuch es nochmal.');
       }catch(x){ show('Hat nicht geklappt. Versuch es nochmal.'); }
       b.disabled=false;
     };
@@ -1626,7 +1626,7 @@
     const planCard=(k,top,off=true)=>{ const p=PR[k], n=off?rab(p):p; return `<div class="ab-plan ${top?'top':''}">${top?'<span class="ab-tag">Beliebt</span>':''}
       <p class="font-semibold">${k==='plus'?'Plus':'Premium'}</p>
       <p class="mt-1">${off?`<span class="ab-was">${eur(p)}</span>`:''}<span class="font-serif" style="font-size:26px">${eur(n)}</span><span class="text-sm text-muted"> / Monat</span></p>
-      <p class="text-xs text-muted mt-1">${k==='plus'?'5 Bewerbungen pro Monat, Punkte, Medaillen, Motivations-Calls, Gewinnspiele':'20 Bewerbungen pro Monat, alles aus Plus + Partner-Vorträge und Offline-Event'}</p>
+      <p class="text-xs text-muted mt-1">${k==='plus'?'5 Bewerbungen pro Monat, Partner-Vorträge, Motivations-Calls, Punkte, Medaillen, Gewinnspiele':'20 Bewerbungen pro Monat, alles aus Plus + Fragen an die Sprecher und Offline-Event'}</p>
       ${NATIVE_IOS()?'':`<button class="${top?'btn-gold':'btn-ghost'} w-full mt-3" style="padding:10px" onclick="APLUS_abKauf('${k}')">${k==='plus'?'Plus':'Premium'} sichern</button>`}</div>`; };
     window.APLUS_abOffer=(was)=>{
       const a=AB(), off=a.phase==='angebot', bis=a.bis||Date.now()+864e5, p={punkte:(S.pt&&+S.pt.punkte)||(S.member&&S.member.ab_punkte)||0}, med=(ME.medals||[]).reduce((x,m)=>x+(+m[1]||0),0)||(S.member&&S.member.ab_med)||0, abz=(ME.badges||[]).filter(b=>b!=='Day One'&&b!=='Partner').length;
@@ -1648,7 +1648,7 @@
       document.body.appendChild(d); };
     if(typeof basicBanner==='function'){ basicBanner=function(){ if(!isBasic()||S.bbOff||AB().phase==='angebot') return '';
       return `<div class="card p-3 flex items-center gap-3" style="border-color:rgba(8,122,75,.45);background:rgba(8,122,75,.06)"><span style="font-size:20px"><svg class="ci"><use href="#i-entsperrt"/></svg></span><p class="text-sm flex-1">Du nutzt <b>Basic</b>. Mit Premium genießt du Motivations-Calls, Partner-Vorträge, Offline-Event, Bewerbungen uvm.</p><button class="btn-gold text-xs whitespace-nowrap" style="padding:6px 12px" onclick="APLUS_abOffer()">Ansehen</button><button class="text-muted" onclick="S.bbOff=1;render()" aria-label="Ausblenden"><svg class="ci"><use href="#i-schliessen"/></svg></button></div>`; }; }
-    try{ if(Array.isArray(PLUS_LIST)) PLUS_LIST.splice(0,PLUS_LIST.length,'5 statt 1 Bewerbung pro Monat und Nachweise hochladen','Punkte, Medaillen und Abzeichen sammeln','Motivations-Calls (Premium: auch Partner-Vorträge)','Gewinnspiele und Glücksrad-Gewinne','Member-Rabatte unserer Partner'); }catch(e){}
+    try{ if(Array.isArray(PLUS_LIST)) PLUS_LIST.splice(0,PLUS_LIST.length,'5 statt 1 Bewerbung pro Monat und Nachweise hochladen','Punkte, Medaillen und Abzeichen sammeln','Partner-Vorträge, Motivations-Calls und Gastbeiträge live','Gewinnspiele und Glücksrad-Gewinne','Member-Rabatte unserer Partner'); }catch(e){}
 
     /* Abo-Stand vom Server (Test, Angebot, eingefroren, Glücksrad-Tag) */
     window.APLUS_abLoad=async force=>{ if(!S.member||S.abBusy) return; if(!force&&S.abAt&&Date.now()-S.abAt<300000) return; S.abBusy=1;
@@ -1675,8 +1675,16 @@
         if(fn==='profil_speichern'&&isBasic()&&body&&body.p&&Object.prototype.hasOwnProperty.call(body.p,'bio')){ try{ await _rpc0('profil_speichern',{p:{bio:body.p.bio}}); }catch(e){} }
         return r; }; }
     window.APLUS_abTestLimit=()=>sheet(`<div class="text-center space-y-2"><p class="font-serif text-2xl">Deine Test-Bewerbung ist vergeben</p>
-      <p class="text-sm text-muted">Im Premium-Test ist <b>1 Bewerbung</b> dabei. Mit Plus bewirbst du dich 5-mal im Monat, mit Premium 20-mal.</p></div>
+      <p class="text-sm text-muted">Im Premium-Test ist <b>1 Bewerbung</b> dabei. Mit Plus bewirbst du dich 5-mal in 30 Tagen, mit Premium 20-mal.</p></div>
       ${window.CH_NATIVE_IOS?'':'<button class="btn-gold w-full mt-4" style="padding:12px" onclick="closeSheet();plusModal()">Mehr Bewerbungen freischalten</button>'}`);
+
+    /* Bewerbungen zählen je 30 Tage ab Abo-Beginn (Runde 45): Hinweis mit Datum statt „Am 1.“ */
+    if(typeof memberJobAction==='function'){ const _mja=memberJobAction; memberJobAction=function(){ let h=_mja.apply(this,arguments);
+      try{ if(h&&h.indexOf('Bewerbungen für diesen Monat aufgebraucht')>-1){
+        const d=S.mb&&S.mb.neu_ab?new Date(S.mb.neu_ab):null, ab=d&&!isNaN(d)?'Ab '+d.toLocaleDateString('de-DE',{day:'numeric',month:'long'})+' kannst du dich wieder bewerben':'In ein paar Tagen kannst du dich wieder bewerben';
+        const lim=S.mb?+S.mb.limit:0, mehr=lim<20&&!window.CH_NATIVE_IOS?(lim<=1?' – mit Plus 5, mit Premium 20 in 30 Tagen':' – mit Premium 20 in 30 Tagen'):'';
+        h=h.replace('Bewerbungen für diesen Monat aufgebraucht','Deine Bewerbungen sind aufgebraucht').replace(/Am 1\. geht es weiter[^<]*\./,ab+mehr+'.'); } }catch(e){}
+      return h; }; }
 
     /* Streak-Karte: Medaillen-Hinweis für Basic */
     if(typeof streakCard==='function'){ const _sc=streakCard; streakCard=function(){ const h=_sc.apply(this,arguments); return ['basic','angebot'].includes(AB().phase)?h.replace(/Noch \d+ Tage? bis zur Medaille[^.]*\./,'Medaillen sammelst du mit Plus oder Premium.'):h; }; }
