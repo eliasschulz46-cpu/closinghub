@@ -1107,7 +1107,7 @@
     function lockSheet(e){
       const html=`<div class="text-center space-y-3"><p class="font-serif text-2xl leading-tight">Mit Premium live dabei</p>
         <p class="text-sm text-muted">„${esc2(e.titel)}“${e.sprecher?' mit '+esc2(e.sprecher):''} ist ein Partner-Vortrag. Live zuschauen und Fragen stellen geht mit Premium.</p></div>
-        <ul class="space-y-2 text-sm my-2">${['Wöchentliche Live-Vorträge von unseren Partnern','Fragen direkt an den Sprecher','Neue Jobs 24 h vor allen anderen','20 statt 5 Bewerbungen pro Monat'].map(t=>`<li class="flex items-center gap-2"><span style="color:#B8892E;font-weight:800">✓</span>${t}</li>`).join('')}</ul>
+        <ul class="space-y-2 text-sm my-2">${['Wöchentliche Live-Vorträge von unseren Partnern','Fragen direkt an den Sprecher','Neue Jobs 24 h vor allen anderen','10 statt 5 Bewerbungen pro Monat'].map(t=>`<li class="flex items-center gap-2"><span style="color:#B8892E;font-weight:800">✓</span>${t}</li>`).join('')}</ul>
         <a class="btn-gold w-full block text-center" style="padding:12px" href="https://www.salesplace.de/#preise" target="_blank" rel="noopener">Premium ansehen</a>
         <button class="text-sm text-muted w-full" onclick="closeSheet()">Später</button>`;
       if(typeof sheet==='function') sheet(html);
@@ -1626,7 +1626,7 @@
     const planCard=(k,top,off=true)=>{ const p=PR[k], n=off?rab(p):p; return `<div class="ab-plan ${top?'top':''}">${top?'<span class="ab-tag">Beliebt</span>':''}
       <p class="font-semibold">${k==='plus'?'Plus':'Premium'}</p>
       <p class="mt-1">${off?`<span class="ab-was">${eur(p)}</span>`:''}<span class="font-serif" style="font-size:26px">${eur(n)}</span><span class="text-sm text-muted"> / Monat</span></p>
-      <p class="text-xs text-muted mt-1">${k==='plus'?'5 Bewerbungen pro Monat, Partner-Vorträge, Motivations-Calls, Punkte, Medaillen, Gewinnspiele':'20 Bewerbungen pro Monat, alles aus Plus + Fragen an die Sprecher und Offline-Event'}</p>
+      <p class="text-xs text-muted mt-1">${k==='plus'?'5 Bewerbungen pro Monat, Partner-Vorträge, Motivations-Calls, Punkte, Medaillen, Gewinnspiele':'10 Bewerbungen pro Monat, alles aus Plus + Fragen an die Sprecher und Offline-Event'}</p>
       ${NATIVE_IOS()?'':`<button class="${top?'btn-gold':'btn-ghost'} w-full mt-3" style="padding:10px" onclick="APLUS_abKauf('${k}')">${k==='plus'?'Plus':'Premium'} sichern</button>`}</div>`; };
     window.APLUS_abOffer=(was)=>{
       const a=AB(), off=a.phase==='angebot', bis=a.bis||Date.now()+864e5, p={punkte:(S.pt&&+S.pt.punkte)||(S.member&&S.member.ab_punkte)||0}, med=(ME.medals||[]).reduce((x,m)=>x+(+m[1]||0),0)||(S.member&&S.member.ab_med)||0, abz=(ME.badges||[]).filter(b=>b!=='Day One'&&b!=='Partner').length;
@@ -1675,14 +1675,14 @@
         if(fn==='profil_speichern'&&isBasic()&&body&&body.p&&Object.prototype.hasOwnProperty.call(body.p,'bio')){ try{ await _rpc0('profil_speichern',{p:{bio:body.p.bio}}); }catch(e){} }
         return r; }; }
     window.APLUS_abTestLimit=()=>sheet(`<div class="text-center space-y-2"><p class="font-serif text-2xl">Deine Test-Bewerbung ist vergeben</p>
-      <p class="text-sm text-muted">Im Premium-Test ist <b>1 Bewerbung</b> dabei. Mit Plus bewirbst du dich 5-mal in 30 Tagen, mit Premium 20-mal.</p></div>
+      <p class="text-sm text-muted">Im Premium-Test ist <b>1 Bewerbung</b> dabei. Mit Plus bewirbst du dich 5-mal in 30 Tagen, mit Premium 10-mal.</p></div>
       ${window.CH_NATIVE_IOS?'':'<button class="btn-gold w-full mt-4" style="padding:12px" onclick="closeSheet();plusModal()">Mehr Bewerbungen freischalten</button>'}`);
 
     /* Bewerbungen zählen je 30 Tage ab Abo-Beginn (Runde 45): Hinweis mit Datum statt „Am 1.“ */
     if(typeof memberJobAction==='function'){ const _mja=memberJobAction; memberJobAction=function(){ let h=_mja.apply(this,arguments);
       try{ if(h&&h.indexOf('Bewerbungen für diesen Monat aufgebraucht')>-1){
         const d=S.mb&&S.mb.neu_ab?new Date(S.mb.neu_ab):null, ab=d&&!isNaN(d)?'Ab '+d.toLocaleDateString('de-DE',{day:'numeric',month:'long'})+' kannst du dich wieder bewerben':'In ein paar Tagen kannst du dich wieder bewerben';
-        const lim=S.mb?+S.mb.limit:0, mehr=lim<20&&!window.CH_NATIVE_IOS?(lim<=1?' – mit Plus 5, mit Premium 20 in 30 Tagen':' – mit Premium 20 in 30 Tagen'):'';
+        const lim=S.mb?+S.mb.limit:0, mehr=lim<10&&!window.CH_NATIVE_IOS?(lim<=1?' – mit Plus 5, mit Premium 10 in 30 Tagen':' – mit Premium 10 in 30 Tagen'):'';
         h=h.replace('Bewerbungen für diesen Monat aufgebraucht','Deine Bewerbungen sind aufgebraucht').replace(/Am 1\. geht es weiter[^<]*\./,ab+mehr+'.'); } }catch(e){}
       return h; }; }
 
