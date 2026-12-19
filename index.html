@@ -602,6 +602,15 @@ html.vlock{overflow:hidden}
 .cmp .m-row:not(.m-head):hover .m-col.pc{background:#EFEADA}
 .cmp .ok{display:inline-block;width:12px;height:7px;border-left:2.5px solid var(--deal);border-bottom:2.5px solid var(--deal);rotate:-45deg;translate:0 -2px}
 .cmp .note{margin-top:10px;font-size:13.5px;color:var(--ink-2)}
+/* Cookie-Banner (19.12.): Reichweitenmessung nur nach Zustimmung, beide Knöpfe gleichwertig */
+.ck{position:fixed;left:12px;right:12px;bottom:12px;z-index:55;max-width:560px;background:var(--sheet);color:var(--ink);border:1px solid #E3E7E1;border-radius:var(--r-m);box-shadow:0 18px 40px -14px rgba(14,26,43,.35);padding:20px 20px 18px}
+.ck[hidden]{display:none}
+.ck h2{font-size:18px;font-weight:850;font-variation-settings:"wdth" 80;margin-bottom:6px}
+.ck p{font-size:14.5px;line-height:1.5;color:var(--ink-2)}
+.ck p button{background:none;border:0;padding:0;color:var(--ink);text-decoration:underline;cursor:pointer;font:inherit}
+.ck .ck-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.ck .ck-row .btn{width:100%;font-size:15px;padding:12px 10px}
+.ck-open .dock{display:none!important}
 .fair{margin-top:20px;display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;align-items:center;font-size:16px;color:var(--ink-2)}
 .fair b{color:var(--ink)}
 
@@ -1012,7 +1021,6 @@ footer button:hover,footer a:hover{color:var(--ink);text-decoration:underline}
 @media (prefers-reduced-motion:reduce){.reels,.storyv,.reel-track,.ntoast,.view,.page,.fset{transition:none}.reel .still{animation:none}}
 </style>
 <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
-<script defer src="/_vercel/insights/script.js"></script>
 </head>
 <body>
 
@@ -1382,6 +1390,7 @@ footer button:hover,footer a:hover{color:var(--ink);text-decoration:underline}
     <nav aria-label="Rechtliches">
       <button type="button" data-open="imp">Impressum</button>
       <button type="button" data-open="ds">Datenschutz</button>
+      <button type="button" data-ck-open>Cookie-Einstellungen</button>
       <button type="button" data-open="agb" id="ft-agb" style="display:none">AGB</button>
       <button type="button" data-open="wid" id="ft-wid" style="display:none">Widerruf</button>
       <a href="https://instagram.com/getsalesplace" target="_blank" rel="noopener">Instagram</a>
@@ -1391,6 +1400,14 @@ footer button:hover,footer a:hover{color:var(--ink);text-decoration:underline}
   </div>
 </footer>
 
+<section class="ck" id="ck" role="dialog" aria-modal="false" aria-labelledby="ck-h" hidden>
+  <h2 id="ck-h">Dürfen wir mitzählen?</h2>
+  <p>Mit deiner Zustimmung zählen wir mit Vercel Web Analytics, welche Seiten besucht werden. Ohne Cookies, ohne Profil über dich. Notwendiges speichern wir immer. Mehr im <button type="button" data-open="ds">Datenschutz</button>, ändern kannst du es unten unter „Cookie-Einstellungen“.</p>
+  <div class="ck-row">
+    <button type="button" class="btn btn-ghost" data-ck="0">Nur notwendige</button>
+    <button type="button" class="btn btn-ghost" data-ck="1">Zustimmen</button>
+  </div>
+</section>
 <div class="dock" id="dock" aria-hidden="true">
   <div><b>Day One endet in</b><small class="num" data-cd>…</small></div>
   <a class="btn btn-s" href="#vertrag" tabindex="-1">Eintragen</a>
@@ -1447,7 +1464,7 @@ footer button:hover,footer a:hover{color:var(--ink);text-decoration:underline}
   <h4>Wer verarbeitet die Daten in unserem Auftrag?</h4>
   <p><b>Supabase</b> (Supabase Pte. Ltd, 65 Chulia Street #38-02/03, OCBC Centre, Singapore 049513) speichert die Formular-, Konto- und Profildaten sowie die Inhalte der Mitglieder in einer Datenbank. Die Datenbank wird in der Europäischen Union betrieben (Rechenzentrum in Irland). Mit Supabase besteht ein Vertrag zur Auftragsverarbeitung nach Art. 28 DSGVO. In begrenztem Umfang, etwa für Support und technische Protokolle, kann Supabase Daten auch außerhalb der EU verarbeiten, insbesondere in den USA und in Singapur. Diese Übermittlungen sind durch die Standardvertragsklauseln der EU-Kommission abgesichert. <b>Vercel</b> hostet die Website. <b>Make</b> und <b>IONOS</b> versenden E-Mails wie die Bestätigung deines Wartelisten-Eintrags. Einzelne dieser Anbieter haben ihren Sitz in den USA. Die Übermittlung erfolgt dann auf Grundlage des EU-US-Datenschutzrahmens oder von Standardvertragsklauseln.</p>
   <p id="ds-fonts">Alle Schriften sind direkt auf unserem Server gespeichert. Es wird keine Verbindung zu Google oder anderen Schriftanbietern aufgebaut.</p>
-    <h4>Cookies und Speicher im Browser</h4><p>Wir setzen keine Werbe- oder Analyse-Cookies. In deinem Browser speichern wir nur, was für die Funktion nötig ist: deine Anmeldung im Portal, deine Farbauswahl in der App-Demo und einen geöffneten Einladungslink.</p>
+    <h4>Cookies und Speicher im Browser</h4><p>Wir setzen keine Werbe- oder Analyse-Cookies. In deinem Browser speichern wir nur, was für die Funktion nötig ist: deine Anmeldung im Portal, deine Farbauswahl in der App-Demo, einen geöffneten Einladungslink und deine Auswahl im Cookie-Banner. Die Reichweitenmessung mit Vercel Web Analytics läuft nur, wenn du im Cookie-Banner zustimmst (Art. 6 Abs. 1 lit. a DSGVO, § 25 Abs. 1 TDDDG).</p>
   <h4>Wie lange?</h4><p>Wartelisten-Daten bis zum Start oder bis du dich abmeldest. Danach löschen wir sie, außer du wirst Member. Daten von Auftraggebern und Partnern für die Dauer der Zusammenarbeit und danach so lange, wie gesetzliche Aufbewahrungsfristen es verlangen. Gewinnspiel-Daten nach Abschluss und Übergabe des Gewinns.</p>
   <h4>Deine Rechte</h4><p>Du hast das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung, Datenübertragbarkeit und Widerspruch. Eine Einwilligung kannst du jederzeit widerrufen. Schreib dazu einfach an info@salesplace.de. Außerdem kannst du dich bei einer Datenschutzbehörde beschweren, zum Beispiel bei der spanischen Agencia Española de Protección de Datos (AEPD) oder der Behörde an deinem Wohnort.</p>
 </div></div>
@@ -1713,6 +1730,23 @@ let heroOut=false,formIn=false;
 function updDock(){const on=heroOut&&!formIn&&!form.classList.contains('done');dock.classList.toggle('show',on);dock.setAttribute('aria-hidden',!on)}
 new IntersectionObserver(([e])=>{formIn=e.isIntersecting;updDock()},{threshold:0}).observe(form);
 new IntersectionObserver(([e])=>{heroOut=!e.isIntersecting;updDock()},{threshold:0}).observe($('.hero-cta'));
+
+/* ---------- Cookie-Banner: Statistik (Vercel Web Analytics) erst nach Zustimmung ---------- */
+(function(){
+  const KEY='sp_cookie', box=document.getElementById('ck');
+  const get=()=>{ try{ return JSON.parse(localStorage.getItem(KEY)||'null'); }catch(e){ return null; } };
+  const stats=()=>{ if(window.__spVA) return; window.__spVA=1;
+    window.va=window.va||function(){ (window.vaq=window.vaq||[]).push(arguments); };
+    const s=document.createElement('script'); s.defer=true; s.src='/_vercel/insights/script.js'; document.head.appendChild(s); };
+  const show=on=>{ box.hidden=!on; document.body.classList.toggle('ck-open',on); };
+  const c=get(); if(c&&c.stat) stats(); if(!c) show(true);
+  box.addEventListener('click',e=>{ const b=e.target.closest('[data-ck]'); if(!b) return;
+    const ja=b.dataset.ck==='1', vorher=get();
+    try{ localStorage.setItem(KEY,JSON.stringify({stat:ja,at:Date.now(),v:1})); }catch(x){}
+    show(false);
+    if(ja) stats(); else if(vorher&&vorher.stat&&window.__spVA) location.reload(); });
+  document.addEventListener('click',e=>{ if(e.target.closest('[data-ck-open]')){ e.preventDefault(); show(true); box.querySelector('[data-ck="0"]').focus(); } });
+})();
 
 /* ---------- Einladungslink eines Members (?ref=code) ---------- */
 (function(){ let c=null; try{ c=new URLSearchParams(location.search).get('ref'); }catch(e){}
