@@ -339,7 +339,7 @@
     const p=S.player, post=p&&PL()[p.i]; if(!post) return;
     const like=ov.querySelector('[onclick*="toggleLike"]'), com=ov.querySelector('[onclick*="commentsP"]'), share=ov.querySelector('[aria-label="Teilen"]'), more=ov.querySelector('.pl-more'); if(!like) return;
     const col=document.createElement('div'); col.className='pl-side';
-    if(post.real && !post.mine && post.mid){ col.insertAdjacentHTML('beforeend',`<div class="pl-av"><span onclick="event.stopPropagation();closeModal();stopPlayer();openProfile(${post.mid})">${skAv(post.a,46,avatar(post.a),'shrink-0')}</span><button id="plFol" class="${post.folge?'on':''}" onclick="event.stopPropagation();APLUS_fol(${post.mid},this)" aria-label="Folgen">${post.folge?'<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg>':'+'}</button></div>`); }
+    if(post.real && !post.mine && post.mid){ col.insertAdjacentHTML('beforeend',`<div class="pl-av"><span onclick="event.stopPropagation();closeModal();stopPlayer();openProfile(${post.mid})">${(()=>{ const av=avatar(post.a); if(window.APLUS_skCtx) APLUS_skCtx(post.mid); return skAv(post.a,46,av,'shrink-0'); })()}</span><button id="plFol" class="${post.folge?'on':''}" onclick="event.stopPropagation();APLUS_fol(${post.mid},this)" aria-label="Folgen">${post.folge?'<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg>':'+'}</button></div>`); }
     [like,com,share,more].filter(Boolean).forEach(b=>{ b.classList.remove('ml-auto'); col.appendChild(b); });
     ov.appendChild(col); ov.classList.add('pl-has-side');
     const pm=$('plMenu'); if(pm) col.appendChild(pm);
@@ -1088,7 +1088,7 @@
     function drawQ(L,e){
       const box=$('lvo-ql'); if(!box) return; const atEnd=box.scrollHeight-box.scrollTop-box.clientHeight<40;
       const k=JSON.stringify(L.map(q=>[q.id,q.status])); if(box.dataset.k===k) return; box.dataset.k=k;
-      box.innerHTML = L.length ? L.map(q=>`<div class="lvo-qi ${q.eigene?'me':''} ${q.status==='beantwortet'?'ok':''} ${q.status==='versteckt'?'hid':''}"><b>${esc2(q.name)}${q.eigene?' (du)':''}${q.status==='beantwortet'?' · beantwortet':''}</b>${esc2(q.text)}${e.speaker?`<div class="lvo-qa">${q.status!=='beantwortet'?`<button onclick="APLUS_lvQs(${q.id},'beantwortet')">Beantwortet</button>`:`<button onclick="APLUS_lvQs(${q.id},'offen')">Wieder offen</button>`}${q.status!=='versteckt'?`<button onclick="APLUS_lvQs(${q.id},'versteckt')">Ausblenden</button>`:''}</div>`:''}</div>`).join('') : '<div class="lvo-empty">Noch keine Fragen. Stell die erste!</div>';
+      box.innerHTML = L.length ? L.map(q=>`<div class="lvo-qi ${q.eigene?'me':''} ${q.status==='beantwortet'?'ok':''} ${q.status==='versteckt'?'hid':''}"><b>${esc2(q.name)}${q.eigene?' (du)':''}${q.status==='beantwortet'?' · beantwortet':''}</b>${esc2(q.text)}${e.speaker?`<div class="lvo-qa">${q.status!=='beantwortet'?`<button onclick="APLUS_lvQs(${q.id},'beantwortet')">Beantwortet</button>`:`<button onclick="APLUS_lvQs(${q.id},'offen')">Wieder offen</button>`}${q.status!=='versteckt'?`<button onclick="APLUS_lvQs(${q.id},'versteckt')">Ausblenden</button>`:`<button onclick="APLUS_lvQs(${q.id},'offen')">Wieder zeigen</button>`}</div>`:''}</div>`).join('') : '<div class="lvo-empty">Noch keine Fragen. Stell die erste!</div>';
       if(atEnd) box.scrollTop=box.scrollHeight;
     }
     window.APLUS_lvQs=async(id,s)=>{ try{ await rpc('live_frage_status',{p_id:id,p_status:s}); }catch(e){} loadQ(); };
@@ -1105,8 +1105,8 @@
       b.disabled=false;
     };
     function lockSheet(e){
-      const html=`<div class="text-center space-y-3"><p class="font-serif text-2xl leading-tight">Mit Premium live dabei</p>
-        <p class="text-sm text-muted">„${esc2(e.titel)}“${e.sprecher?' mit '+esc2(e.sprecher):''} ist ein Partner-Vortrag. Live zuschauen und Fragen stellen geht mit Premium.</p></div>
+      const html=`<div class="text-center space-y-3"><p class="font-serif text-2xl leading-tight">Ab Plus live dabei</p>
+        <p class="text-sm text-muted">„${esc2(e.titel)}“${e.sprecher?' mit '+esc2(e.sprecher):''} ist ein Partner-Vortrag. Live zuschauen geht ab Plus, Fragen an den Sprecher stellst du mit Premium.</p></div>
         <ul class="space-y-2 text-sm my-2">${['Wöchentliche Live-Vorträge von unseren Partnern','Fragen direkt an den Sprecher','Neue Jobs 24 h vor allen anderen','10 statt 5 Bewerbungen pro Monat'].map(t=>`<li class="flex items-center gap-2"><span style="color:#B8892E;font-weight:800">✓</span>${t}</li>`).join('')}</ul>
         <a class="btn-gold w-full block text-center" style="padding:12px" href="https://www.salesplace.de/#preise" target="_blank" rel="noopener">Premium ansehen</a>
         <button class="text-sm text-muted w-full" onclick="closeSheet()">Später</button>`;
@@ -1414,7 +1414,7 @@
         <span class="pk-t">${hm(x.start)} – ${hm(x.ende)}${live?'<span class="pk-live">LIVE</span>':''}</span>
         <span class="pk-ti">${esc(x.titel)}</span>
         ${who?`<span class="pk-sp"><span class="pk-av">${avatar(who)}</span><span>${esc(who)}</span></span>`:''}
-        <span class="pk-tag ${v?'v':g?'g':'m'}">${v?'Vortrag · Premium':g?'Gastbeitrag · Plus':'Motivations-Call · Plus'}${x.zugang?'':' <svg class="ci"><use href="#i-sperren"/></svg>'}</span></button>`;
+        <span class="pk-tag ${v?'v':g?'g':'m'}">${v?'Vortrag · Plus':g?'Gastbeitrag · Plus':'Motivations-Call · Plus'}${x.zugang?'':' <svg class="ci"><use href="#i-sperren"/></svg>'}</span></button>`;
     }
     function pkWeek(off){
       const a=wk(off), today=ymd(berlin()), L=S.pk.d||[];
@@ -1598,7 +1598,7 @@
       if(m.abo==='basic') return {phase:'basic'}; return {phase:'abo'}; };
     window.APLUS_AB=AB;
     const cd=bis=>{ const t=Math.max(0,Math.floor((bis-Date.now())/1000)), h=Math.floor(t/3600), mi=Math.floor(t%3600/60), se=t%60; return [h,mi,se].map(x=>String(x).padStart(2,'0')).join(':'); };
-    setInterval(()=>document.querySelectorAll('[data-abcd]').forEach(e=>{ e.textContent=cd(+e.dataset.abcd); }),1000);
+    setInterval(()=>document.querySelectorAll('[data-abcd]').forEach(e=>{ const v=cd(+e.dataset.abcd), f=e.firstChild; if(f&&f.nodeType===3&&!f.nextSibling){ if(f.nodeValue!==v) f.nodeValue=v; } else if(e.textContent!==v) e.textContent=v; }),1000);
     const st=document.createElement('style'); st.textContent=`
       .ab-bar{display:flex;align-items:center;justify-content:center;gap:10px;padding:8px 14px;font-size:13px;border-bottom:1px solid rgb(var(--line));text-align:center;flex-wrap:wrap}
       .ab-test{background:linear-gradient(90deg,rgba(8,122,75,.10),rgba(217,180,90,.16))}
@@ -1984,4 +1984,95 @@ try{ if(typeof MB_ST!=='undefined' && !MB_ST.vergeben) MB_ST.vergeben=['Geschlos
     if(/^##/.test(raw)&&okRoute(l)){ try{ history.replaceState(null,'',location.pathname+location.search+'#'+l); }catch(e){} S.route=l; render(); } }
   hashDeep(); window.addEventListener('hashchange',hashDeep);
   try{ if(route()==='notifications') render(); }catch(e){}
+})();
+
+/* ===== r48 · Block A (20.12.2026): Partnerprofil ohne Instagram + „Call buchen“, eine Streak-Quelle, flüssiger Player, Mitteilungen testen ===== */
+(function(){
+  if(window.APLUS_R48) return; window.APLUS_R48=1;
+  const $=id=>document.getElementById(id);
+  const e3=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const SBU='https://bzcnqggwyfocpbkwqhsy.supabase.co', SBK='sb_publishable_97FHvL7dI_g9ueRVwfhE6A_qv07CJ6D';
+
+  /* ---------- Partner: Buchungslink (Calendly / YouCanBookMe), kein Instagram-Link mehr ---------- */
+  const calOk=u=>/^https:\/\/([a-z0-9-]+\.)*(calendly\.com|youcanbook\.me|ycb\.me)(\/|$)/i.test(String(u||''))&&!/[\s<>"'`]/.test(String(u));
+  S.ptCal=S.ptCal||{};   // Schlüssel: 'p'+Partner-ID, 'm'+Mitglieds-ID, 'n'+Name
+  fetch(SBU+'/rest/v1/rpc/partner_liste',{method:'POST',headers:{apikey:SBK,'Content-Type':'application/json'},body:'{}'})
+    .then(r=>r.ok?r.json():null).then(l=>{ if(!Array.isArray(l)) return;
+      try{ (PARTNERS||[]).forEach(x=>{ if(x&&x.real) x.link=''; }); }catch(e){}
+      l.forEach(p=>{ const u=calOk(p&&p.cal)?String(p.cal):''; if(!u) return; if(p.pid) S.ptCal['p'+p.pid]=u; if(p.mid) S.ptCal['m'+p.mid]=u; if(p.n) S.ptCal['n'+String(p.n).trim()]=u; });
+    }).catch(()=>{});
+  const calBtn=(u,n,full)=>`<a href="${e3(u)}" target="_blank" rel="noopener" class="btn-gold ${full?'w-full block text-center mt-2':''}" style="${full?'':'display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;padding:7px 14px;border-radius:6px;line-height:1.2;white-space:nowrap'}" onclick="event.stopPropagation()"><svg class="ci"><use href="#i-kalender"/></svg> Call buchen${n?' bei '+e3(n):''}</a>`;
+  // Kein Instagram/Website-Link mehr in der Partnerliste der App
+  if(typeof applyPartners==='function'){ const _ap=applyPartners; applyPartners=function(list){ try{ if(Array.isArray(list)) list=list.map(p=>p&&typeof p==='object'?Object.assign({},p,{link:''}):p); }catch(e){} return _ap.call(this,list); }; }
+  try{ (PARTNERS||[]).forEach(p=>{ if(p&&p.real) p.link=''; }); }catch(e){}
+  if(typeof partnerModal==='function'){
+    const _pmC=partnerModal;
+    partnerModal=function(p){ try{ if(p&&p.real) p.link=''; }catch(e){} const res=_pmC.apply(this,arguments);
+      try{
+        document.querySelectorAll('#modal a[title^="Profil von"]').forEach(a=>{ const sep=a.nextElementSibling; if(sep&&sep.tagName==='SPAN'&&sep.classList.contains('w-px')) sep.remove(); a.remove(); });
+        // Echter Partner ohne verknüpftes App-Konto: kein Schein-Folgen-Knopf (zeigte „Gefolgt“, speicherte aber nichts)
+        if(p&&p.real&&!p.mid) document.querySelectorAll('#modal button[onclick*="Gefolgt\':\'Folgen"]').forEach(b=>b.remove());
+        const u=p&&p.real&&(S.ptCal['p'+p.pid]||S.ptCal['m'+p.mid]||S.ptCal['n'+String(p.n||'').trim()]);
+        if(u&&!document.querySelector('#modal .r48-cal')){ const grid=[...document.querySelectorAll('#modal .grid.grid-cols-2')].pop();
+          if(grid) grid.insertAdjacentHTML('afterend',`<div class="r48-cal">${calBtn(u,'',true)}</div>`); }
+      }catch(e){}
+      return res; };
+  }
+  if(typeof partnerView==='function'){
+    const _pvC=partnerView;
+    partnerView=function(p,posts,self){ let h=_pvC.apply(this,arguments);
+      try{ const u=!self&&p&&(S.ptCal['m'+p.id]||S.ptCal['n'+String((p.partner_info&&p.partner_info.n)||p.name||'').trim()]);
+        if(u&&typeof h==='string'&&!h.includes('r48-cal')){
+          const btn=`<div class="r48-cal mt-3">${calBtn(u,'',false)}</div>`, k=h.indexOf('<button class="text-[11px] mt-3"');
+          if(k>0) h=h.slice(0,k)+btn+h.slice(k);
+        } }catch(e){}
+      return h; };
+  }
+
+  /* ---------- Streak: eine Quelle für alle Stellen (Server-Wert je Mitglied, eigener Wert live) ---------- */
+  S.skId=S.skId||{};
+  const meId=()=>S.member&&S.member.id;
+  const mine=()=>(S.sk&&S.sk.streak!=null)?(+S.sk.streak||0):null;
+  // Zahlen je Mitglieds-ID merken (statt nur je Vorname – gleiche Vornamen haben sich gegenseitig überschrieben)
+  if(typeof mapPost==='function'){ const _mpS=mapPost; mapPost=function(p){ try{ if(p&&p.member_id!=null){ if(p.member_id===meId()&&mine()!=null) p.streak=mine(); if(p.streak!=null) S.skId[p.member_id]=+p.streak||0; } }catch(e){} return _mpS.apply(this,arguments); }; }
+  if(typeof rpc==='function'){ const _rpS=rpc; rpc=async function(fn){ const r=await _rpS.apply(this,arguments);
+      try{ if(fn==='profil_laden'&&r&&r.id!=null){ if(r.id===meId()&&mine()!=null) r.streak=mine(); if(r.streak!=null) S.skId[r.id]=+r.streak||0; }
+           if(fn==='streak_ping'&&r&&r.ok&&meId()) S.skId[meId()]=+r.streak||0; }catch(e){}
+      return r; }; }
+  // Welche Person gehört zum Profilbild, das gerade gezeichnet wird? (pAv/fAv laufen direkt vor skAv)
+  let ctx=0;
+  if(typeof pAv==='function'){ const _pa=pAv; pAv=function(p){ const h=_pa.apply(this,arguments); ctx=(p&&p.real&&p.mid)?+p.mid:0; return h; }; }
+  if(typeof fAv==='function'){ const _fa=fAv; fAv=function(x){ const h=_fa.apply(this,arguments); ctx=(x&&x.member_id)?+x.member_id:0; return h; }; }
+  if(typeof avatar==='function'){ const _av=avatar; avatar=function(){ const h=_av.apply(this,arguments); ctx=0; return h; }; }
+  window.APLUS_skCtx=mid=>{ ctx=+mid||0; };
+  let forMid=0;
+  if(typeof skAv==='function'){ const _sa=skAv; skAv=function(){ forMid=ctx; ctx=0; try{ return _sa.apply(this,arguments); } finally { forMid=0; } }; }
+  if(typeof streakOf==='function'){ const _so2=streakOf; streakOf=function(n){
+      if(S.member){ if(forMid){ if(forMid===meId()) return myStreak(); if(S.skId[forMid]!=null) return S.skId[forMid]; }
+        if(typeof isPartnerName==='function'&&isPartnerName(n)) return 0; }
+      return _so2.apply(this,arguments); }; }
+  // Eigenes Profil: Zahl unter dem Profilbild und Streak-Karte = derselbe Live-Wert
+  if(typeof mpStats==='function'){ const _ms2=mpStats; mpStats=function(p){ try{ if(p&&p.id===meId()&&mine()!=null) p=Object.assign({},p,{streak:mine()}); }catch(e){} return _ms2.call(this,p); }; }
+
+  /* ---------- Player/Feed flüssiger: Fortschritt ändern, ohne die Seiten-Beobachter 10× pro Sekunde auszulösen ---------- */
+  if(typeof updBar==='function'){ updBar=function(){ const P=S.player; if(!P) return; const b=document.getElementById('pbar'), s=document.getElementById('ptime');
+      if(b) b.style.width=(P.t/DUR*100)+'%';
+      if(s){ const v=Math.ceil(DUR-P.t)+'s', f=s.firstChild; if(f&&f.nodeType===3&&!f.nextSibling){ if(f.nodeValue!==v) f.nodeValue=v; } else if(s.textContent!==v) s.textContent=v; } }; }
+  // Wischen: Grafikkarte vorwarnen, damit das Mitziehen nicht ruckelt
+  const plB=()=>{ const f=document.querySelector('#modal > div'); return f&&f.firstElementChild; };
+  document.addEventListener('touchstart',()=>{ if(S.player){ const b=plB(); if(b) b.style.willChange='transform'; } },{capture:true,passive:true});
+  window.addEventListener('touchend',()=>{ setTimeout(()=>{ const b=plB(); if(b) b.style.willChange=''; },400); },{capture:true,passive:true});
+  const css=document.createElement('style'); css.textContent='#modal video{transform:translateZ(0)} .pl-side{contain:layout style}'; document.head.appendChild(css);
+
+  /* ---------- Mitteilungen: Test-Knopf in den Einstellungen ---------- */
+  window.APLUS_pushTest=async function(b){ b.disabled=true; const t0=b.innerHTML; b.textContent='Einen Moment …';
+    try{ let j=null; try{ j=await rpc('push_test',{}); }catch(e){}
+      b.innerHTML=j&&j.ok?'<svg class="ci"><use href="#i-erledigt"/></svg> Test geschickt – kommt in wenigen Sekunden':({tempo:'Bitte 1 Minute warten',kein_geraet:'Dieses Gerät ist noch nicht verbunden – erst oben „Mitteilungen erlauben“ tippen',konto:'Bitte anmelden'})[j&&j.grund]||'Das hat nicht geklappt';
+    }catch(e){ b.textContent='Das hat nicht geklappt'; }
+    setTimeout(()=>{ b.disabled=false; b.innerHTML=t0; },8000); };
+  if(typeof notifCard==='function'){ const _nc2=notifCard; notifCard=function(){ let h=_nc2.apply(this,arguments);
+      try{ if(S.member&&'Notification' in window&&Notification.permission==='granted'&&!h.includes('APLUS_pushTest'))
+        h=h.replace(/(onclick="askPush\(this\)"[\s\S]*?<\/button>)/,'$1<button type="button" onclick="APLUS_pushTest(this)" class="w-full text-sm text-muted border-t border-line py-2.5 text-left"><svg class="ci"><use href="#i-mitteilungen"/></svg> Test-Mitteilung an mich schicken</button>'); }catch(e){}
+      return h; }; }
+  try{ render(); }catch(e){}
 })();

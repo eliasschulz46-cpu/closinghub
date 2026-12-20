@@ -103,7 +103,8 @@ let SESSION=null; try{ SESSION=JSON.parse(store.get(SKEY)); }catch(e){}
 const keep=s=>{ SESSION=s; store.set(SKEY, s?JSON.stringify(s):null); };
 let ME=null, GUESTS=[], authMode='login', MSG='';
 let TAB='profil', KONTAKT, MSGS, THREAD=null;   // KONTAKT/MSGS bleiben undefined, solange die Datenbank dafür noch nicht eingerichtet ist
-let CALLS, FREI, MELD, STAT, LIVE, LVA={};   // LIVE: eigene Live-Calls (Runde 45), LVA: Ausfalltage in Bearbeitung                     // Runde 17: undefined = Datenbank noch nicht eingerichtet
+let CALLS, FREI, MELD, STAT, LIVE, LVA={};
+let VOR, VED=null, CAL;   // Runde 48: eigene Vorträge (VED: null = kein Formular, 0 = neu, Zahl = bearbeiten), Buchungslink   // LIVE: eigene Live-Calls (Runde 45), LVA: Ausfalltage in Bearbeitung                     // Runde 17: undefined = Datenbank noch nicht eingerichtet
 
 // Einladungslink merken, bis das Konto angemeldet ist
 (function(){ const t=new URLSearchParams(location.search).get('einladung'); if(t&&/^[a-f0-9]{16,40}$/.test(t)){ store.set(TKEY,t); history.replaceState(null,'',location.pathname); } })();
@@ -197,6 +198,8 @@ async function load(){
     CALLS=undefined; FREI=undefined; MELD=undefined; STAT=undefined;
     try{ const c=await api('rpc/partner_calls',{method:'POST',body:{}}); if(c&&c.ok) CALLS=c; }catch(e){}
     LIVE=undefined; LVA={}; try{ const l=await api('rpc/partner_live_liste',{method:'POST',body:{}}); if(l&&l.ok) LIVE=l.events||[]; }catch(e){}
+    VOR=undefined; VED=null; try{ const v=await api('rpc/partner_vortraege',{method:'POST',body:{}}); if(v&&v.ok) VOR=v.events||[]; }catch(e){}
+    CAL=undefined; try{ const c=await api('rpc/partner_buchungslink',{method:'POST',body:{}}); CAL=c||''; }catch(e){}
     try{ FREI=(await api('rpc/partner_freigaben_liste',{method:'POST',body:{}}))||[]; }catch(e){}
     try{ MELD=(await api('partner_meldungen?select=*&order=id.desc'))||[]; }catch(e){}
     try{ STAT=await api('rpc/partner_statistik',{method:'POST',body:{}}); }catch(e){}
@@ -223,14 +226,14 @@ function portal(){
     ${STAT?`<div class="row" style="margin-top:12px;gap:8px"><span class="pill ok">${+STAT.geworben||0} geworbene Mitglieder</span>${+STAT.warteliste?`<span class="pill wait">${+STAT.warteliste} auf der Warteliste</span>`:''}<span class="muted">Aus Datenschutzgründen siehst du nur Anzahl und Beträge, keine Namen.</span></div>`:''}
     <p class="muted" style="margin-top:8px;font-size:12px">Grundlage ist der gezahlte Nettobetrag ohne Umsatzsteuer, im ersten Jahr nach Abzug des Rabatts. Provision gibt es auf die Mitgliedsbeiträge für Plus und Premium, nicht auf andere Leistungen wie Kurse oder Events. Keine Provision gibt es für dein eigenes Konto, deine Gäste und die kostenlose Zeit von Day-One-Mitgliedern. Abgerechnet wird monatlich bis zum 10. für Zahlungen, die mindestens 30 Tage zurückliegen. Du bekommst dafür eine Gutschrift, die deine Rechnung ersetzt. Einwände gegen eine Abrechnung bitte innerhalb von 8 Wochen. Was nach einem Vertragsende gilt, regelt § 10 deines Kooperationsvertrags. Beträge und Gutschriften siehst du hier, sobald die ersten Mitgliedschaften bezahlt werden.</p></div>`)}
   ${ME.themenbereich?`<div class="card" style="margin-top:10px"><b>Dein Hoheitsbereich: ${esc(ME.themenbereich)}</b><p class="muted" style="margin-top:2px">In diesem Bereich gibt es auf Salesplace keinen anderen Partner. Deine eigenen Angebote müssen in diesem Bereich liegen.</p>${(ME.leistungen||[]).length?`<div class="chips">${ME.leistungen.map(l=>`<span class="chip">${esc(l)}</span>`).join('')}</div>`:''}</div>`:''}
-  ${sec('profil',`${ME.draft?`<div class="note wait">Deine letzte Änderung wartet auf Freigabe. Du kannst sie hier weiter anpassen und erneut senden.</div>`:(ME.profile&&ME.profile.s?`<div class="note ok">Dein Profil ist live in der App.</div>`:`<div class="note wait">Dein Profil ist noch nicht ausgefüllt. Trag deine Angaben ein und sende sie zur Freigabe.</div>`)}
+  ${sec('profil',`${calHtml()}${ME.draft?`<div class="note wait">Deine letzte Änderung wartet auf Freigabe. Du kannst sie hier weiter anpassen und erneut senden.</div>`:(ME.profile&&ME.profile.s?`<div class="note ok">Dein Profil ist live in der App.</div>`:`<div class="note wait">Dein Profil ist noch nicht ausgefüllt. Trag deine Angaben ein und sende sie zur Freigabe.</div>`)}
   <div class="card"><h2>Dein Profil</h2><p class="muted">Pflicht sind nur dein Name und wofür du Partner bist. Leere Felder erscheinen im Profil nicht. Änderungen prüft Salesplace kurz, danach sind sie in der App sichtbar.</p>
     <div class="row" style="margin:14px 0"><img class="photo" id="p-img" src="${esc(p.img||'')}" alt="" style="${p.img?'':'visibility:hidden'}">
       <label class="btn sm" style="cursor:pointer">Foto auswählen<input type="file" accept="image/*" style="display:none" onchange="pickPhoto(this)"></label><input type="hidden" data-f="img" value="${esc(p.img||'')}"></div>
     <div class="grid">
       ${fld('n','Name','Paul',p.n)}${fld('s','Wofür du Partner bist (steht groß im Profilkopf)','Morgen-Call',p.s)}
       ${fld('role','Beruf oder Rolle','Mindset-Coach',p.role)}${fld('meta','Erfahrung und Land (optional)','8 Jahre Vertrieb, Deutschland',p.meta)}
-      ${fld('bk','Text auf dem grünen Knopf','Coaching anfragen',p.bk)}${fld('live','Hinweis auf deine Live-Termine (optional)','Mo–Fr, 7:30 Uhr live in der App',p.live)}${fld('link','Link zu deinem Profil (Instagram, LinkedIn oder Website)','https://instagram.com/deinname',p.link)}
+      ${fld('bk','Text auf dem grünen Knopf','Coaching anfragen',p.bk)}${fld('live','Hinweis auf deine Live-Termine (optional)','Mo–Fr, 7:30 Uhr live in der App',p.live)}
       ${fld('k0','Zahl, mit der du überzeugst (optional)','312',k[0])}${fld('k1','Was die Zahl bedeutet','Calls analysiert',k[1])}
       ${fld('d0','Rabatt für Member auf deine eigenen Angebote (optional)','−20 % für Member',d[0])}${fld('d1','Worauf der Rabatt gilt','auf das erste Coaching',d[1])}
       ${fld('d2','Rabattcode für deine Angebote (optional)','PAUL20',d[2])}
@@ -245,6 +248,7 @@ function portal(){
   ${sec('gaeste',`<div class="card"><h2>Deine Gäste</h2><p class="muted">Du kannst bis zu drei Personen einladen. Sie bekommen die Plus-Mitgliedschaft kostenlos, solange deine Partnerschaft besteht.</p>
     ${[1,2,3].map(guestRow).join('')}</div>`)}
   ${sec('calls',`<div class="card" id="calls">${callsHtml()}</div>`)}
+  ${sec('vortraege',`<div class="card" id="vortraege">${vorHtml()}</div>`)}
   ${sec('live',`<div class="card" id="livecalls">${liveHtml()}</div>`)}
   ${sec('freigaben',`<div class="card" id="freigaben">${freiHtml()}</div>`)}
   ${sec('kontakt',`<div class="card">${kontaktHtml()}</div>`)}`;
@@ -267,7 +271,7 @@ function navHtml(){
   const nc=CALLS?(CALLS.buchungen||[]).filter(b=>b.status==='gebucht'&&new Date(b.start)>new Date()).length:0;
   const nf=FREI?FREI.filter(x=>x.status==='aenderung').length:0;
   const callsFehlen=CALLS&&!(CALLS.slots||[]).length;
-  return [['profil','Profil'],['empfehlung','Empfehlungslink'],['angebote','Angebote'],['postfach','Postfach'+(n?` <span class="cnt">${n}</span>`:'')],['calls','Partner-Calls'+(callsFehlen?' <span class="cnt" style="background:var(--seal)">!</span>':nc?` <span class="cnt">${nc}</span>`:'')],...(LIVE&&LIVE.length?[['live','Live-Calls']]:[]),['freigaben','Freigaben'+(nf?` <span class="cnt" style="background:var(--seal)">${nf}</span>`:'')],['gaeste','Gäste'],['kontakt','Kontaktdaten'+(kontaktFehlt()?' <span class="cnt" style="background:var(--seal)">!</span>':'')]]
+  return [['profil','Profil'],['empfehlung','Empfehlungslink'],['angebote','Angebote'],['postfach','Postfach'+(n?` <span class="cnt">${n}</span>`:'')],['calls','Partner-Calls'+(callsFehlen?' <span class="cnt" style="background:var(--seal)">!</span>':nc?` <span class="cnt">${nc}</span>`:'')],['vortraege','Vorträge'],...(liveSerie().length?[['live','Live-Calls']]:[]),['freigaben','Freigaben'+(nf?` <span class="cnt" style="background:var(--seal)">${nf}</span>`:'')],['gaeste','Gäste'],['kontakt','Kontaktdaten'+(kontaktFehlt()?' <span class="cnt" style="background:var(--seal)">!</span>':'')]]
     .map(([id,l])=>`<button type="button" class="${TAB===id?'on':''}" onclick="showTab('${id}')">${l}</button>`).join('');
 }
 function showTab(t){ TAB=t; document.querySelectorAll('.sec').forEach(x=>x.classList.toggle('on',x.dataset.sec===t)); $('nav').innerHTML=navHtml(); }
@@ -350,8 +354,8 @@ const lvZeit=iso=>{ const d=new Date(iso); return isNaN(d)?'':d.toLocaleTimeStri
 const LV_TAGE=['','Mo','Di','Mi','Do','Fr','Sa','So'];
 function liveHtml(){
   const head=`<h2>Deine Live-Calls</h2><p class="muted">Hier änderst du die Uhrzeit deiner Live-Calls, trägst Tage ein, an denen ein Call ausfällt, und setzt den YouTube-Link. Titel und Wochentage ändert das Salesplace-Team für dich.</p>`;
-  if(!LIVE||!LIVE.length) return head+`<p class="muted">Dir sind noch keine Live-Calls zugeordnet.</p>`;
-  return head+LIVE.map(e=>{
+  const L=liveSerie(); if(!L.length) return head+`<p class="muted">Dir sind noch keine Live-Calls zugeordnet.</p>`;
+  return head+L.map(e=>{
     if(!LVA[e.id]) LVA[e.id]=[...(e.ausfall||[])].sort();
     const heute=new Date().toISOString().slice(0,10), aus=LVA[e.id].filter(d=>d>=heute);
     const tage=(e.tage||[]).map(x=>LV_TAGE[+x]||'').filter(Boolean).join(', ');
@@ -383,6 +387,76 @@ async function liveSave(id,b){
     if(!j||!j.ok) throw new Error(j&&j.grund==='link'?'Link ungültig':j&&j.grund==='zeit'?'Uhrzeit ungültig':'Speichern nicht möglich');
     const l=await api('rpc/partner_live_liste',{method:'POST',body:{}}); if(l&&l.ok){ LIVE=l.events||[]; LVA={}; }
     $('livecalls').innerHTML=liveHtml(); toast('Gespeichert'); }
+  catch(e){ toast('Das hat nicht geklappt: '+e.message); b.disabled=false; }
+}
+/* ===== Runde 48: Vorträge selbst anlegen (ohne Freigabe, sofort im Live-Kalender der App) ===== */
+const liveSerie=()=>(LIVE||[]).filter(e=>e.wiederholung!=='einmal');
+const vDatum=iso=>{ const d=new Date(iso); return isNaN(d)?'':d.toLocaleDateString('sv-SE',{timeZone:'Europe/Berlin'}); };
+const vLang=iso=>{ const d=new Date(iso); return isNaN(d)?'':d.toLocaleString('de-DE',{weekday:'long',day:'2-digit',month:'2-digit',year:'numeric',timeZone:'Europe/Berlin'}); };
+const V_DAUER=[30,45,60,75,90,120];
+function vorForm(e){
+  const heute=new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Berlin'}), d=e?+e.dauer_min||60:60;
+  const dauern=V_DAUER.includes(d)?V_DAUER:[...V_DAUER,d].sort((a,b)=>a-b);
+  return `<div class="card" style="margin-top:14px;padding:16px;border-color:var(--deal)"><p style="font-weight:600">${e?'Vortrag bearbeiten':'Neuer Vortrag'}</p>
+    <div class="grid" style="margin-top:10px">
+      <label class="f">Datum<input class="in" id="vo-d" type="date" min="${heute}" value="${e?vDatum(e.start_at):''}"></label>
+      <label class="f">Uhrzeit<input class="in" id="vo-z" type="time" step="300" value="${e?lvZeit(e.start_at):'10:00'}"></label>
+      <label class="f" style="grid-column:1/-1">Thema (steht in der App als Titel)<input class="in" id="vo-t" maxlength="120" value="${esc(e?e.titel:'')}" placeholder="Einwände souverän behandeln"></label>
+      <label class="f">Dauer<select class="in" id="vo-m">${dauern.map(m=>`<option value="${m}" ${m===d?'selected':''}>${m} Minuten</option>`).join('')}</select></label>
+      <label class="f">YouTube-Link (optional, auch später möglich)<input class="in" id="vo-y" type="url" placeholder="https://youtube.com/live/…" value="${esc(e&&e.yt_url||'')}"></label>
+    </div>
+    <p class="muted" style="margin-top:8px;font-size:13px">Den Livestream in YouTube Studio als „Nicht gelistet“ planen und das Einbetten erlauben. Ohne Link zeigt die App zur Startzeit „Gleich geht’s los“.</p>
+    <div class="row" style="margin-top:12px"><button class="btn go" onclick="vorSave(this)">${e?'Änderung speichern':'Vortrag eintragen'}</button><button class="btn" onclick="VED=null;vorDraw()">Abbrechen</button></div></div>`;
+}
+function vorHtml(){
+  const head=`<h2>Deine Vorträge</h2><p class="muted">Trag deine Vortragstermine hier selbst ein. Sie stehen sofort im Live-Kalender der App unter „Partner &amp; Live“, ohne Freigabe. Zuschauen können alle Mitglieder ab Plus, Fragen an dich stellen Premium-Mitglieder. Kommende Termine kannst du jederzeit ändern oder löschen.</p>`;
+  if(VOR===undefined) return head+`<div class="note wait">Dieser Bereich wird gerade eingerichtet und ist in Kürze verfügbar.</div>`;
+  const now=Date.now(), kommend=VOR.filter(e=>new Date(e.start_at).getTime()>now), vorbei=VOR.filter(e=>new Date(e.start_at).getTime()<=now).reverse().slice(0,5);
+  const ed=VED?VOR.find(e=>e.id===VED):null;
+  return head+`${VED===null?`<div class="row" style="margin-top:12px"><button class="btn go" onclick="VED=0;vorDraw()">+ Vortrag eintragen</button></div>`:vorForm(ed)}
+    <p style="font-weight:600;margin-top:18px">Kommende Vorträge</p>
+    ${kommend.length?kommend.map(e=>`<div class="lst"><span style="min-width:0;flex:1"><b>${esc(e.titel)}</b><br><span class="muted">${vLang(e.start_at)}, ${lvZeit(e.start_at)} Uhr · ${+e.dauer_min||60} Min.</span>
+        ${e.yt_url?' <span class="pill ok">Link da</span>':' <span class="pill wait">YouTube-Link fehlt</span>'}${e.aktiv?'':' <span class="pill">pausiert</span>'}</span>
+      <span class="row" style="gap:6px"><button class="btn sm" onclick="VED=${+e.id};vorDraw(true)">Bearbeiten</button><button class="btn sm" onclick="vorDel(${+e.id},this)">Löschen</button></span></div>`).join('')
+      :'<p class="muted" style="margin-top:6px">Noch keine Vorträge eingetragen.</p>'}
+    ${vorbei.length?`<p style="font-weight:600;margin-top:18px">Zuletzt</p>${vorbei.map(e=>`<div class="lst"><span class="muted">${esc(e.titel)} · ${dt(e.start_at)}</span></div>`).join('')}`:''}`;
+}
+function vorDraw(top){ const el=$('vortraege'); if(!el) return; el.innerHTML=vorHtml(); if(top||VED!==null){ const f=$('vo-t')||el; try{ el.scrollIntoView({block:'start',behavior:'smooth'}); }catch(e){} } }
+async function vorReload(){ try{ const v=await api('rpc/partner_vortraege',{method:'POST',body:{}}); if(v&&v.ok) VOR=v.events||[]; }catch(e){} }
+async function vorSave(b){
+  const d=$('vo-d').value, z=$('vo-z').value, t=clean($('vo-t').value).slice(0,120), m=+$('vo-m').value, y=$('vo-y').value.trim();
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(d)) return toast('Bitte ein Datum wählen');
+  if(!/^\d{2}:\d{2}$/.test(z)) return toast('Bitte eine Uhrzeit eintragen');
+  if(t.length<2) return toast('Bitte ein Thema eintragen');
+  if(y&&!/^https:\/\/\S+$/.test(y)) return toast('Der Link muss mit https:// beginnen');
+  b.disabled=true;
+  try{ const j=await api('rpc/partner_vortrag_speichern',{method:'POST',body:{p_id:VED||null,p_datum:d,p_zeit:z,p_titel:t,p_dauer:m,p_yt:y||null}});
+    if(!j||!j.ok) throw new Error(({vergangen:'Der Termin liegt in der Vergangenheit',zu_weit:'Bitte höchstens 13 Monate im Voraus eintragen',titel:'Bitte ein Thema eintragen',zeit:'Datum oder Uhrzeit ungültig',dauer:'Dauer ungültig',link:'Link ungültig',limit:'Du hast schon 60 kommende Vorträge eingetragen',vorbei:'Dieser Vortrag hat schon begonnen',recht:'Diesen Termin kannst du nicht ändern'})[j&&j.grund]||'Speichern nicht möglich');
+    await vorReload(); VED=null; vorDraw(); toast('Gespeichert – steht jetzt im Live-Kalender der App'); }
+  catch(e){ toast('Das hat nicht geklappt: '+e.message); b.disabled=false; }
+}
+async function vorDel(id,b){
+  const e=(VOR||[]).find(x=>x.id===id); if(!confirm(`Vortrag „${e?e.titel:''}“ wirklich löschen? Er verschwindet sofort aus dem Live-Kalender der App.`)) return;
+  b.disabled=true;
+  try{ const j=await api('rpc/partner_vortrag_loeschen',{method:'POST',body:{p_id:id}}); if(!j||!j.ok) throw new Error('Löschen nicht möglich');
+    await vorReload(); if(VED===id) VED=null; vorDraw(); toast('Gelöscht'); }
+  catch(x){ toast('Das hat nicht geklappt: '+x.message); b.disabled=false; }
+}
+/* ===== Runde 48: Buchungslink (Calendly oder YouCanBookMe) – ohne Freigabe ===== */
+const calOk=u=>/^https:\/\/([a-z0-9-]+\.)*(calendly\.com|youcanbook\.me|ycb\.me)(\/|$)/i.test(u)&&!/[\s<>"'`]/.test(u);
+function calHtml(){
+  if(CAL===undefined) return '';
+  return `<div class="card" style="margin-bottom:14px"><h2>Buchungslink für Calls</h2><p class="muted">Trag deinen Link von Calendly oder YouCanBookMe ein. In der App erscheint dann in deinem Partnerprofil der Knopf „Call buchen“. Der Link ist ohne Freigabe sofort live.</p>
+    <div class="row" style="margin-top:12px;align-items:flex-end"><label class="f" style="flex:1;min-width:240px">Link<input class="in" id="cal-u" type="url" value="${esc(CAL||'')}" placeholder="https://calendly.com/deinname/30min"></label>
+      <button class="btn go" onclick="calSave(this)">Speichern</button></div>
+    ${CAL?`<p class="muted" style="margin-top:8px;font-size:13px">Live in der App. Zum Entfernen das Feld leeren und speichern.</p>`:''}</div>`;
+}
+async function calSave(b){
+  const u=$('cal-u').value.trim();
+  if(u&&!calOk(u)) return toast('Bitte einen Link von calendly.com oder youcanbook.me eintragen (mit https://)');
+  b.disabled=true;
+  try{ const j=await api('rpc/partner_buchungslink_speichern',{method:'POST',body:{p_url:u||null}}); if(!j||!j.ok) throw new Error(j&&j.grund==='link'?'Link ungültig':'Speichern nicht möglich');
+    CAL=u; b.disabled=false; toast(u?'Gespeichert – „Call buchen“ ist jetzt in der App':'Buchungslink entfernt'); }
   catch(e){ toast('Das hat nicht geklappt: '+e.message); b.disabled=false; }
 }
 const dt=iso=>{ const d=new Date(iso); return isNaN(d)?'':d.toLocaleString('de-DE',{weekday:'short',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})+' Uhr'; };
