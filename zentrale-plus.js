@@ -603,16 +603,18 @@
       const row=x=>`<tr><td style="min-width:200px"><input class="in" id="bl-t${x.id}" maxlength="40" value="${esc(x.text)}"><div class="muted" style="font-size:11px;margin-top:3px">${auch(x)?'Auch bei: '+auch(x)+' (Text und Punkte gelten überall)':'Nur bei '+name}</div></td>
         <td><input class="in" id="bl-p${x.id}" type="number" min="0" max="10000" value="${+x.punkte||0}"></td>
         <td><select class="in" id="bl-ab${x.id}" title="Gewinnt ein Basic-Mitglied, ist es 24 Stunden lang Plus bzw. Premium">${[['','–'],['plus','1 Tag Plus'],['premium','1 Tag Premium']].map(([k,n])=>`<option value="${k}" ${(x.abo_tag||'')===k?'selected':''}>${n}</option>`).join('')}</select></td>
+        <td><input class="in" id="bl-l${x.id}" placeholder="${+x.punkte>0?'– (Punkte)':'https://…'}" ${+x.punkte>0?'disabled':''} style="min-width:150px" value="${esc(x.link||'')}"></td>
         <td><input class="in" id="bl-w${x.id}" type="number" min="1" max="1000" value="${+x[T]}"></td>
         <td style="white-space:nowrap"><b>${x.aktiv&&sum?Math.round(+x[T]/sum*1000)/10:0} %</b></td>
         <td style="text-align:center"><input type="checkbox" id="bl-a${x.id}" ${x.aktiv?'checked':''}></td>
         <td style="white-space:nowrap"><button class="btn sm" onclick="ZP.blSave(${x.id},this)">Speichern</button> <button class="btn sm red" onclick="ZP.blRaus(${x.id},this)">Entfernen</button></td></tr>`;
       return top+`<div class="card"><h3>Gewinne für ${name}</h3>
-        <p class="muted" style="font-size:12.5px">Das Gewicht bestimmt, wie oft ein Gewinn fällt, die Chance steht daneben in %. Gewinne mit Punkten werden automatisch gutgeschrieben, alles andere landet unter „Läufe“ zum Einlösen. „Entfernen“ nimmt den Gewinn nur bei ${name} raus.${T==='gw_premium'?' Day One zählt in den Premium-Monaten als Premium.':T==='gw_plus'?' Day One zählt nach den Premium-Monaten als Plus.':''}</p>
-        ${drin.length?`<div class="bl-wrap"><table class="bl-t"><thead><tr><th>Gewinn</th><th>Punkte</th><th>Abo-Tag</th><th>Gewicht</th><th>Chance</th><th>Aktiv</th><th></th></tr></thead><tbody>${drin.map(row).join('')}</tbody></table></div>`:`<div class="empty">Noch kein Gewinn für ${name}. ${name}-Mitglieder bekommen dann keinen Bonus-Lauf.</div>`}</div>
+        <p class="muted" style="font-size:12.5px">Das Gewicht bestimmt, wie oft ein Gewinn fällt, die Chance steht daneben in %. Gewinne mit Punkten werden sofort automatisch gutgeschrieben (auch „+50 Punkte“ ohne eingetragene Punkte). Für alle anderen kannst du einen Link hinterlegen: Das Mitglied bekommt ihn direkt als Knopf „Jetzt einlösen“ und als Mitteilung. Ohne Link landet der Gewinn unter „Läufe“ zum Einlösen. „Entfernen“ nimmt den Gewinn nur bei ${name} raus.${T==='gw_premium'?' Day One zählt in den Premium-Monaten als Premium.':T==='gw_plus'?' Day One zählt nach den Premium-Monaten als Plus.':''}</p>
+        ${drin.length?`<div class="bl-wrap"><table class="bl-t"><thead><tr><th>Gewinn</th><th>Punkte</th><th>Abo-Tag</th><th title="Bei Gewinnen ohne Punkte: Link zum Einlösen, das Mitglied bekommt ihn direkt">Link</th><th>Gewicht</th><th>Chance</th><th>Aktiv</th><th></th></tr></thead><tbody>${drin.map(row).join('')}</tbody></table></div>`:`<div class="empty">Noch kein Gewinn für ${name}. ${name}-Mitglieder bekommen dann keinen Bonus-Lauf.</div>`}</div>
       <div class="grid g2" style="margin-top:16px">
         <div class="card"><h3>Neuer Gewinn</h3>
           <div class="row" style="gap:8px;align-items:flex-end"><label class="f" style="flex:3">Gewinn<input class="in" id="bl-t0" maxlength="40" placeholder="z. B. +50 Punkte"></label><label class="f" style="flex:1">Punkte<input class="in" id="bl-p0" type="number" min="0" value="0"></label><label class="f" style="flex:1.4">Abo-Tag<select class="in" id="bl-ab0"><option value="">–</option><option value="plus">1 Tag Plus</option><option value="premium">1 Tag Premium</option></select></label><label class="f" style="flex:1">Gewicht<input class="in" id="bl-w0" type="number" min="1" value="10"></label></div>
+          <label class="f" style="margin-top:8px">Link zum Einlösen (nur bei Gewinnen ohne Punkte, optional)<input class="in" id="bl-l0" placeholder="https://…"></label>
           <div class="row" style="gap:14px;margin-top:10px;flex-wrap:wrap">${STUFEN.map(([k,n])=>`<label class="bl-ck"><input type="checkbox" id="bl-n-${k}" ${k===T?'checked':''}> ${n}</label>`).join('')}</div>
           <div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn gold-b" onclick="ZP.blSave(0,this)">Hinzufügen</button></div></div>
         <div class="card"><h3>Vorhandenen Gewinn übernehmen</h3>
@@ -620,7 +622,8 @@
     };
     ZP.blTab = t => { BL.tab=t; render(); };
     const blSend = async (x,patch,b,msg) => { if(b) b.disabled=true; const n={...x,...patch};
-      try{ const j=await RPC('bonuslauf_gewinn_speichern',{p_id:x.id||null,p_text:n.text,p_punkte:+n.punkte||0,p_aktiv:n.aktiv!==false,p_gw_free:+n.gw_free||0,p_gw_plus:+n.gw_plus||0,p_gw_premium:+n.gw_premium||0,p_abo_tag:n.abo_tag||null});
+      try{ const j=await RPC('bonuslauf_gewinn_speichern',{p_id:x.id||null,p_text:n.text,p_punkte:+n.punkte||0,p_aktiv:n.aktiv!==false,p_gw_free:+n.gw_free||0,p_gw_plus:+n.gw_plus||0,p_gw_premium:+n.gw_premium||0,p_abo_tag:n.abo_tag||null,p_link:n.link||''});
+        if(j&&j.grund==='link') return (b&&(b.disabled=false), toast('Link muss mit https:// anfangen'));
         if(!j||!j.ok) throw 0; toast(msg); await reload(); }catch(e){ if(b) b.disabled=false; toast('Speichern hat nicht geklappt'); } };
     const blFind = id => ((D.grz||{}).gewinne||[]).find(x=>x.id===id);
     ZP.blFil = f => { BL.filter=f; render(); };
@@ -628,8 +631,8 @@
       const w=Math.max(1,Math.round(+v('bl-w'+id)||10)), pk=Math.max(0,Math.round(+v('bl-p'+id)||0));
       if(!id){ const st={}; STUFEN.forEach(([k])=>{ st[k]=$('bl-n-'+k)&&$('bl-n-'+k).checked?w:0; });
         if(!STUFEN.some(([k])=>st[k]>0)) return toast('Hak mindestens eine Stufe an');
-        return blSend({id:0,text:t,punkte:pk,aktiv:true,abo_tag:v('bl-ab0')||null,...st},{},b,'Gewinn hinzugefügt'); }
-      const x=blFind(id); if(!x) return; blSend(x,{text:t,punkte:pk,aktiv:$('bl-a'+id).checked,abo_tag:v('bl-ab'+id)||null,[BL.tab]:w},b,'Gespeichert'); };
+        return blSend({id:0,text:t,punkte:pk,aktiv:true,abo_tag:v('bl-ab0')||null,link:v('bl-l0'),...st},{},b,'Gewinn hinzugefügt'); }
+      const x=blFind(id); if(!x) return; blSend(x,{text:t,punkte:pk,aktiv:$('bl-a'+id).checked,abo_tag:v('bl-ab'+id)||null,link:v('bl-l'+id),[BL.tab]:w},b,'Gespeichert'); };
     ZP.blRaus = (id,b) => { const x=blFind(id); if(!x) return; const n=(STUFEN.find(s=>s[0]===BL.tab)||[])[1];
       if(!confirm(`„${x.text}“ bei ${n} rausnehmen? In den anderen Stufen bleibt er.`)) return;
       blSend(x,{[BL.tab]:0},b,`Bei ${n} entfernt`); };
@@ -659,6 +662,91 @@
       try{ const j=await RPC('start_challenge_speichern',{p_cfg:{m3:n('m3'),m7:n('m7'),m14:n('m14'),ziel:n('ziel')}}); if(!j||!j.ok) throw 0; if(D.chz) D.chz.cfg=j.cfg;
         document.querySelectorAll('[id^=chc-]').forEach(e=>e.defaultValue=e.value); toast('Gespeichert'); render(); }catch(e){ toast('Speichern hat nicht geklappt'); } b.disabled=false; };
   })();
+
+  /* ===== r49 · Block B: Gewinnspiel mit 3 Töpfen, Preisen und Ergebnisliste ===== */
+  if(typeof PAGES==='object' && typeof PAGES.gewinnspiel==='function'){
+    const GWT=[['basic','Basic & Gratis-Tester',2],['plus','Plus',5],['premium','Premium & Day One',7]];
+    const GW={probe:null};
+    const tag=d=>d?`${d.slice(8,10)}.${d.slice(5,7)}.`:'–';
+    const zeit=t=>t?new Date(t).toLocaleString('de-DE',{dateStyle:'short',timeStyle:'short'}):'';
+    const gwA=async()=>{ try{ D.gwA=await RPC('gewinnspiel_auslosung'); }catch(e){ D.gwA={ok:false}; } if(route()==='gewinnspiel') render(); };
+    const nachher=async()=>{ await gwA(); try{ if(typeof gwzLoad==='function') await gwzLoad(); }catch(e){} };
+    const ig=u=>u?`<a href="https://instagram.com/${encodeURIComponent(u)}" target="_blank" rel="noopener">@${esc(u)}</a>`:'<span class="muted">kein Instagram-Name</span>';
+    const gueltig=()=>((D.gwA||{}).gewinner||[]).filter(w=>w.status!=='ungueltig');
+    const stc={gezogen:['Prüfen','#B8892E'],bestaetigt:['Bestätigt','#087A4B'],ungueltig:['Ungültig','#c0392b']};
+
+    function karte(){
+      const A=D.gwA, box=c=>`<div class="card" style="margin-top:16px;border-color:#D9B45A">${c}</div>`;
+      if(!A) return box('<h3 style="margin:0">Auslosung</h3><p class="muted">Lädt …</p>');
+      if(!A.ok) return box('<h3 style="margin:0">Auslosung</h3><p class="muted">Fehlt noch: salesplace-runde49-block-b.sql in Supabase ausführen.</p>');
+      const pl=A.plaetze||{}, tp=A.toepfe||{}, W=A.gewinner||[], vorbei=!!A.stichtag_vorbei;
+      const info=A.festgehalten
+        ?`Töpfe festgehalten am ${zeit(A.festgehalten)}. Maßgeblich ist die Mitgliedschaft am ${tag(A.ende)} (Stand Tagesende).`
+        :`Maßgeblich ist die Mitgliedschaft am ${tag(A.ende)} (Stand Tagesende). Direkt danach (0 Uhr) werden Töpfe und Lose automatisch festgehalten. Bis dahin sind die Zahlen vorläufig, die Ziehung ist gesperrt und es geht nur die Probe.`;
+      const topf=([k,n,basis])=>{ const t=tp[k]||{n:0,lose:0}, p=+pl[k]||0, mine=W.filter(w=>w.topf===k), ok=mine.filter(w=>w.status!=='ungueltig').length;
+        const kann=vorbei&&ok<p&&mine.length<t.n, ersatz=ok>0||mine.length>0;
+        return `<div style="border:1px solid var(--line,#e5e5e5);border-radius:12px;padding:12px">
+          <div class="row between" style="gap:8px;flex-wrap:wrap"><b>${n}</b><span style="font-size:12px;font-weight:700">${ok} von ${p} gezogen</span></div>
+          <div class="muted" style="font-size:12px;margin:4px 0 8px">${t.n} im Topf · ${t.lose} Lose · ${p} Plätze${p>basis?` (${p-basis} aus dem Topf darunter)`:''}</div>
+          <button class="btn sm gold" ${kann?'':'disabled'} onclick="ZP.gwZiehen('${k}',this)">${ersatz?'Ersatz ziehen':'Topf ziehen'}</button>
+          ${mine.map(w=>{ const s=stc[w.status]||['',''];
+            return `<div class="item" style="align-items:center;gap:8px;margin-top:8px;${w.status==='ungueltig'?'opacity:.55':''}"><div style="flex:1;min-width:0"><b>${esc(w.name||'Mitglied #'+w.member_id)}</b> <span class="muted" style="font-size:11.5px">${esc(w.email||'')}</span>
+              <div style="font-size:12px">${ig(w.insta)} · ${w.lose||'?'} Lose${w.story_beweis?` · <a href="${esc(w.story_beweis)}" target="_blank" rel="noopener" class="gold">Story ↗</a>`:''}${w.preis?` · <b>${esc(w.preis)}</b>`:''}</div></div>
+              <span style="font-size:12px;font-weight:700;color:${s[1]}">${s[0]}</span>
+              ${w.status==='gezogen'?`<button class="btn sm" onclick="ZP.gwSet(${w.id},'bestaetigt',this)">✓</button><button class="btn sm" style="color:#c0392b" onclick="ZP.gwSet(${w.id},'ungueltig',this)">Ungültig</button>`:''}</div>`; }).join('')}</div>`; };
+      const probe=GW.probe?`<div style="margin-top:12px;padding:12px;border-radius:12px;background:rgba(217,180,90,.12)"><b>Probe-Ziehung</b> <span class="muted" style="font-size:12px">(nicht gespeichert, nur zum Ausprobieren)</span>
+        ${GWT.map(([k,n])=>{ const r=GW.probe[k]||{}; return `<div style="font-size:12.5px;margin-top:6px"><b>${n}</b> (${r.plaetze||0} Plätze): ${(r.gezogen||[]).length?(r.gezogen||[]).map(x=>`${esc(x.name)}${x.insta?' @'+esc(x.insta):''} (${x.lose})`).join(', '):'<span class="muted">niemand im Topf</span>'}</div>`; }).join('')}</div>`:'';
+      const ok=gueltig(), ohne=ok.filter(w=>!w.preis).length;
+      const preise=`<div style="margin-top:16px"><h3 style="margin:0 0 6px">Preise</h3>
+        <p class="muted" style="font-size:12.5px;margin:0 0 8px">Ein Preis pro Zeile (14 Stück: 4 Partner-Preise + 10× lebenslang Premium). Sie werden per Zufall auf die Gewinner verteilt. Wird ein Gewinner ungültig, geht sein Preis an den Ersatz.</p>
+        <textarea class="in" id="gw-preise" rows="6" style="width:100%;font-size:13px">${esc((A.preise||[]).join('\n'))}</textarea>
+        <div class="row" style="gap:8px;margin-top:8px;flex-wrap:wrap"><button class="btn sm" onclick="ZP.gwPreiseSave(this)">Preise speichern</button>
+        <button class="btn sm gold" ${ohne?'':'disabled'} onclick="ZP.gwPreise(this)">Preise zufällig verteilen${ohne?` (${ohne})`:''}</button></div></div>`;
+      const erg=ok.length?`<div style="margin-top:16px"><h3 style="margin:0 0 6px">Ergebnis</h3>
+        ${GWT.map(([k,n])=>{ const l=ok.filter(w=>w.topf===k); return l.length?`<div style="font-size:13px;margin-top:6px"><b>${n}</b>${l.map((w,i)=>`<div>${i+1}. ${esc(w.name)} ${w.insta?'(@'+esc(w.insta)+')':''} – ${w.preis?esc(w.preis):'<span class="muted">Preis noch offen</span>'}</div>`).join('')}</div>`:''; }).join('')}
+        <div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap"><button class="btn sm gold" onclick="ZP.gwVorlesen()">Vorlesen (Vollbild)</button><button class="btn sm" onclick="ZP.gwInsta()">Text für Instagram kopieren</button></div></div>`:'';
+      return box(`<div class="row between" style="flex-wrap:wrap;gap:10px"><h3 style="margin:0">Auslosung · 3 Töpfe</h3><div class="row" style="gap:8px"><button class="btn sm" onclick="ZP.gwProbe(this)">Probe-Ziehung</button><button class="btn sm" onclick="ZP.gwReload(this)">Aktualisieren</button></div></div>
+        <p class="muted" style="font-size:12.5px;margin:6px 0 4px">Basic 2, Plus 5, Premium & Day One 7 Gewinner. Gezogen wird je Topf gewichtet nach Losen, ohne Doppelte. Gratis-Tester zählen zu Basic. Bleiben in einem Topf Plätze frei, wandern sie in den nächsthöheren.${+pl.frei?` <b>${pl.frei} Plätze bleiben frei</b>, weil zu wenige im Topf sind.`:''}</p>
+        <p style="font-size:12.5px;margin:0 0 12px;color:${A.festgehalten?'#087A4B':'#B8892E'}">${info}</p>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px">${GWT.map(topf).join('')}</div>
+        <p class="muted" style="font-size:12px;margin:8px 0 0">Prüf jeden Gewinner auf Instagram: folgt er, Like und Story da, 2 echte Profile markiert? Passt etwas nicht → „Ungültig“ und „Ersatz ziehen“.</p>
+        ${probe}${preise}${erg}`);
+    }
+
+    const _gwPage=PAGES.gewinnspiel;
+    PAGES.gewinnspiel=function(){
+      if(D.gwA===undefined){ D.gwA=null; gwA(); }
+      let h=_gwPage.apply(this,arguments);
+      h=h.replace('Im Lostopf ist jedes Plus/Premium-Mitglied mit einem Beitrag in der App (Pflicht).','Im Lostopf ist jedes Mitglied mit eigenem Beitrag in der App (Pflicht), auch Basic.')
+         .replace('(max. 13).','(max. 13, Basic ohne Challenge max. 6).');
+      const i=h.lastIndexOf('<div class="card" style="margin-top:16px;border-color:#D9B45A">');
+      return i<0?h+karte():h.slice(0,i)+karte()+'</div>';
+    };
+
+    ZP.gwReload=async b=>{ if(b) b.disabled=true; await nachher(); };
+    ZP.gwProbe=async b=>{ b.disabled=true; try{ const r={}; for(const [k] of GWT){ r[k]=await RPC('gewinnspiel_topf_ziehen',{p_topf:k,p_probe:true}); } GW.probe=r; render(); }catch(e){ toast('Probe hat nicht geklappt'); b.disabled=false; } };
+    ZP.gwZiehen=async(k,b)=>{ const n=(GWT.find(x=>x[0]===k)||[])[1];
+      if(!confirm(`Topf „${n}“ jetzt ziehen? Das wird gespeichert.`)) return; b.disabled=true;
+      try{ const j=await RPC('gewinnspiel_topf_ziehen',{p_topf:k,p_probe:false}); if(!j||!j.ok) throw new Error(j&&j.grund==='stichtag'?'Erst nach dem Stichtag möglich':'Ziehung hat nicht geklappt');
+        toast(`✓ ${j.gezogen} gezogen`); GW.probe=null; await nachher(); }catch(e){ toast(e.message); b.disabled=false; } };
+    ZP.gwSet=async(id,st,b)=>{ if(st==='ungueltig'&&!confirm('Als ungültig markieren? Der Preis wird wieder frei.')) return; b.disabled=true;
+      try{ await RPC('gewinnspiel_gewinner_setzen',{p_id:id,p_status:st}); toast(st==='ungueltig'?'Ungültig – zieh jetzt einen Ersatz':'✓ Bestätigt'); await nachher(); }catch(e){ b.disabled=false; } };
+    ZP.gwPreiseSave=async b=>{ const l=($('gw-preise').value||'').split('\n').map(x=>x.trim()).filter(Boolean).slice(0,50);
+      if(!l.length) return toast('Bitte mindestens einen Preis eintragen'); b.disabled=true;
+      try{ const cur=(await api('settings?select=value&key=eq.launch'))||[]; const v={...((cur[0]&&cur[0].value)||D.launch||{}),preise:l};
+        await setKey('launch',v); D.launch=v; toast(`${l.length} Preise gespeichert`); await gwA(); }catch(e){ toast('Speichern hat nicht geklappt'); b.disabled=false; } };
+    ZP.gwPreise=async b=>{ if(!confirm('Preise jetzt per Zufall auf die Gewinner ohne Preis verteilen?')) return; b.disabled=true;
+      try{ const j=await RPC('gewinnspiel_preise_verteilen'); toast(`✓ ${j&&j.verteilt||0} Preise verteilt`); await nachher(); }catch(e){ b.disabled=false; } };
+    const text=()=>{ const ok=gueltig(); return GWT.map(([k,n])=>{ const l=ok.filter(w=>w.topf===k); return l.length?n+':\n'+l.map(w=>`${w.insta?'@'+w.insta:w.name} – ${w.preis||'Preis folgt'}`).join('\n'):''; }).filter(Boolean).join('\n\n'); };
+    ZP.gwInsta=()=>{ const acc=((D.launch||{}).insta||'getsalesplace').replace(/^@/,'');
+      const t=`🏆 Das sind die Gewinner des Salesplace-Startgewinnspiels!\n\n${text()}\n\nHerzlichen Glückwunsch! Wir melden uns per DM bei euch, und zwar nur von @${acc}. Danke an alle, die mitgemacht haben 🙌`;
+      navigator.clipboard.writeText(t).then(()=>toast('Text kopiert')).catch(()=>prompt('Zum Kopieren:',t)); };
+    ZP.gwVorlesen=()=>{ const ok=gueltig(); const d=document.createElement('div');
+      d.style.cssText='position:fixed;inset:0;z-index:9999;background:#111;color:#fff;overflow:auto;padding:40px 6vw;font-size:clamp(20px,3vw,34px);line-height:1.5;cursor:pointer';
+      d.onclick=()=>d.remove();
+      d.innerHTML=`<div style="font-size:.7em;opacity:.6;margin-bottom:20px">Salesplace-Startgewinnspiel · zum Schließen tippen</div>`+GWT.map(([k,n])=>{ const l=ok.filter(w=>w.topf===k); return l.length?`<div style="margin-bottom:28px"><div style="color:#D9B45A;font-weight:700">${n}</div>${l.map((w,i)=>`<div>${i+1}. ${esc(w.name)}${w.insta?` <span style="opacity:.7">@${esc(w.insta)}</span>`:''} – <b>${esc(w.preis||'Preis folgt')}</b></div>`).join('')}</div>`:''; }).join('');
+      document.body.appendChild(d); };
+  }
 
   /* ---------- Start ---------- */
   drawNav(); liveDraw();

@@ -1002,7 +1002,7 @@
     const ytSrc = id => (String(id).startsWith('ch:') ? `https://www.youtube.com/embed/live_stream?channel=${id.slice(3)}&` : `https://www.youtube.com/embed/${id}?`) + `autoplay=1&playsinline=1&rel=0&modestbranding=1&origin=${encodeURIComponent(location.origin)}`;
     const ytOpen = (id,raw) => /^https?:\/\//.test(String(raw||'')) ? String(raw) : String(id).startsWith('ch:') ? `https://www.youtube.com/channel/${id.slice(3)}/live` : `https://www.youtube.com/watch?v=${id}`;
     const label = e => e.typ==='vortrag' ? ('Partner-Vortrag'+(e.sprecher?' · '+e.sprecher:'')) : e.typ==='gast' ? ('Gastbeitrag'+(e.sprecher?' · '+e.sprecher:'')) : ('Motivations-Call'+(e.sprecher?' mit '+e.sprecher:''));
-    const lockTxt = e => e.typ==='vortrag' ? 'Mit Premium live dabei' : 'Mit Plus live dabei';
+    const lockTxt = e => 'Mit Plus live dabei';
     const cur = () => { const t=now(); const L=LV.ev.filter(e=>T(e.e)>t && T(e.s)-15*60000<=t); L.sort((a,b)=>((T(a.s)<=t)?0:1)-((T(b.s)<=t)?0:1) || T(a.s)-T(b.s)); return L; };
 
     async function load(){
@@ -1232,7 +1232,7 @@
       const f=R?R.f:blFelder(), demo=!!(f[0]&&f[0].demo), w=art==='willkommen';
       const done=R&&R.done, lit=R?R.i:-1;
       const tiles=f.map((x,i)=>`<div class="bl-f${done?(i===R.k?' win':' off'):(i===lit?' on':'')}">${esc(x.t)}</div>`).join('');
-      const res=done?`<div class="bl-res"><span class="mk-t">${w?'Dein Willkommens-Gewinn':'Dein Freitags-Gewinn'}</span><b>${esc(R.t)}</b><span class="mk-t">${demo?'Beispiel – echte Gewinne kommen bald.':(+R.p>0?`+${de(R.p)} Punkte sind gutgeschrieben.`:'Wir melden uns bei dir zum Einlösen.')}</span></div>`:'';
+      const res=done?`<div class="bl-res"><span class="mk-t">${w?'Dein Willkommens-Gewinn':'Dein Freitags-Gewinn'}</span><b>${esc(R.t)}</b><span class="mk-t">${demo?'Beispiel – echte Gewinne kommen bald.':(+R.p>0?`+${de(R.p)} Punkte sind gutgeschrieben.`:R.l?'Den Link findest du auch in deinen Mitteilungen.':'Wir melden uns bei dir zum Einlösen.')}</span>${R.l&&!demo?`<a class="btn-gold bl-go" style="display:inline-block;margin-top:10px;text-decoration:none" href="${esc(R.l)}" target="_blank" rel="noopener">Jetzt einlösen</a>`:''}</div>`:'';
       return `<article class="card mk" id="grcard"><div class="mk-hd"><div class="mk-logo">SP</div><div><div class="mk-n">Salesplace${demo?'<span class="mk-demo">Beispiel</span>':''}</div><div class="mk-t">${w?'Willkommen · dein erster Lauf':'Freitag · 1 Lauf pro Woche'}</div></div><span class="mk-chip" style="background:rgba(217,180,90,.2);color:#8a6a12">Bonus-Lauf</span></div>
         <div class="mk-bd" style="text-align:center"><p class="mk-q">${done?(w?'Willkommen bei Salesplace!':'Starker Freitag!')+' '+ic('feier'):(w?'Dein Willkommens-Lauf wartet':'Dein Freitags-Lauf wartet')+' '+ic('geschenk')}</p>
         <p class="mk-t" style="margin-top:4px">${done?(w?'Ab jetzt gibt es jeden Freitag ab 8 Uhr einen neuen Lauf.':'Nächsten Freitag ab 8 Uhr gibt es den nächsten Lauf.'):(w?'Ein Geschenk zum Start: Das Licht läuft über die Felder und bleibt auf deinem Gewinn stehen.':'Einmal pro Woche, nur heute bis 23:59 Uhr.')}</p>
@@ -1248,8 +1248,8 @@
       else{ const j=await rpc('bonuslauf_starten',{p_art:art}).catch(()=>null);
         if(!j||!j.ok){ b.disabled=false; b.textContent='Lauf starten'; const g=j&&j.grund; alert(g==='gedreht'?'Den Lauf hast du schon gemacht.':g==='zu'?'Der Lauf ist gerade nicht offen.':'Das hat gerade nicht geklappt. Versuch es gleich nochmal.'); return; }
         k=Math.max(0,f.findIndex(x=>x.id===j.id)); t=j.t; p=+j.punkte||0; S.blJ=j; }
-      S.blRun={art,f,k,t,p,i:0,done:false}; grRefresh();
-      const n=f.length, steps=n*3+k, fast=55, slow=420; let s=0;
+      S.blRun={art,f,k,t,p,l:(!demo&&S.blJ&&/^https:\/\//.test(S.blJ.link||''))?S.blJ.link:'',i:0,done:false}; grRefresh();
+      const n=f.length, fast=55, slow=420, mehr=Math.max(1,Math.round(5000/(fast+(slow-fast)/4)/n))*n, steps=n*3+k+mehr; let s=0;
       const step=()=>{ if(!S.blRun) return; S.blRun.i=s%n; blPaint();
         if(s>=steps){ setTimeout(fertig,350); return; }
         const q=s/steps; s++; setTimeout(step, fast+(slow-fast)*q*q*q); };
@@ -1260,6 +1260,7 @@
         grRefresh(); APLUS_konfetti(false); try{ if(!demo&&window.APLUS_blNach) APLUS_blNach(S.blJ,p); }catch(e){}
         if(p>0 && typeof ptLoad==='function') ptLoad();
         if(art==='willkommen' && typeof chLoad==='function') setTimeout(()=>chLoad(),400);
+        if(S.blRun.l) return;
         setTimeout(()=>{ const c=$('grcard'); S.blRun=null; const nxt=wheelCard();
           if(!c) return; if(!/hidden><\/div>$/.test(nxt)){ c.outerHTML=nxt; return; }
           c.style.transition='opacity .6s,max-height .6s,margin .6s'; c.style.overflow='hidden'; c.style.maxHeight=c.offsetHeight+'px';
@@ -2075,4 +2076,36 @@ try{ if(typeof MB_ST!=='undefined' && !MB_ST.vergeben) MB_ST.vergeben=['Geschlos
         h=h.replace(/(onclick="askPush\(this\)"[\s\S]*?<\/button>)/,'$1<button type="button" onclick="APLUS_pushTest(this)" class="w-full text-sm text-muted border-t border-line py-2.5 text-left"><svg class="ci"><use href="#i-mitteilungen"/></svg> Test-Mitteilung an mich schicken</button>'); }catch(e){}
       return h; }; }
   try{ render(); }catch(e){}
+})();
+
+/* ===== r49 · Block B: Gewinnspiel auch für Basic und Gratis-Tester, nur volle Lose im Lostopf ===== */
+(function(){
+  if(typeof gwCard!=='function') return;
+  const _gw=gwCard;
+  gwCard=function(){
+    const g=S.gw; if(!g) return _gw.apply(this,arguments);
+    const b=g.basic; g.basic=false; let h; try{ h=_gw.apply(this,arguments); } finally{ g.basic=b; }
+    const max=+g.max_lose||13, lose=+g.lose||0, fehlt=Math.max(0,max-lose);
+    if(g.beitrag&&!g.im_lostopf){
+      h=h.replace('Du bist im Lostopf!',`Noch ${fehlt} ${fehlt===1?'Los':'Lose'} bis zum Lostopf`)
+         .replace(/Deine Lose: (\d+) von max\. \d+/,`Deine Lose: $1 von ${max}. In den Lostopf kommst du mit allen ${max} Losen`);
+    }
+    if(g.echt_basic){
+      h=h.replace(/ \(\d+ aus den Gewinnspiel-Punkten \+ \d+ aus der Challenge\)\. Jeder weitere Punkt und jeder geschaffte Challenge-Tag bringt dir ein Los mehr\./,'. Jeder Punkt bringt dir ein Los. Mit Plus oder Premium zählt auch die Start-Challenge.')
+         .replace(/Deine Lose: (\d+) von max\. 6/,'Deine Lose: $1 von 6')
+         .replace(/Jeder Punkt bringt dir 1 Los, jeder geschaffte Challenge-Tag 1 Extra-Los \(max\. \d+ Lose\)\./,'Jeder Punkt bringt dir 1 Los. Mit allen 6 Losen kommst du in den Lostopf.')
+         .replace('zählt auch für Challenge-Tag 1','dein Ticket für den Lostopf');
+    } else {
+      h=h.replace(/Jeder Punkt bringt dir 1 Los, jeder geschaffte Challenge-Tag 1 Extra-Los \(max\. (\d+) Lose\)\./,'Jeder Punkt bringt dir 1 Los, jeder geschaffte Challenge-Tag bis zum Gewinnspiel-Ende 1 Extra-Los. Mit allen $1 Losen kommst du in den Lostopf.');
+    }
+    return h;
+  };
+  try{ if(typeof gwDraw==='function') gwDraw(); }catch(e){}
+
+  /* Challenge: Status-Aufgabe öffnet direkt den Status */
+  if(typeof chGo==='function'){ const _go=chGo;
+    chGo=function(i){ const t=typeof chToday==='function'&&chToday(); const a=t&&t.t&&t.t[i];
+      if(a&&a.k==='story'){ S.cmode='status'; return go('create'); }
+      if(a&&a.h==='post'){ S.cmode='beitrag'; }
+      return _go.apply(this,arguments); }; }
 })();
