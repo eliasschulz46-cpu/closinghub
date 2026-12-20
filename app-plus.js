@@ -299,9 +299,9 @@
   const plBox = () => { const f=document.querySelector('#modal > div'); return f && f.firstElementChild; };
   const plBlocked = t => !!(t.closest && (t.closest('#psheet') || t.closest('#plMenu') || t.closest('#chatwrap') || t.closest('.nw-ov') || t.closest('input,textarea,select')));
   const plOpen = on => document.documentElement.classList.toggle('pl-open', !!on);
-  function canNext(){ const p=S.player; if(!p) return false; return p.i < PL().length-1 || (S.user && S.rpMore && S.plist===S.feedList); }
-  function plMore(){ if(S._plLoad || !S.rpMore || !(S.plist===S.feedList)) return Promise.resolve(false); S._plLoad=true; const n0=(S.feedList||[]).length;
-    return feedLoad(true).then(()=>{ S._plLoad=false; if(route()==='feed' && S.feedList && S.feedList.length>n0){ S.plist=S.feedList; return true; } return false; }).catch(()=>{ S._plLoad=false; return false; }); }
+  function canNext(){ const p=S.player; if(!p) return false; return p.i < PL().length-1 || (S.user && S.rpMore && (S.plist===S.feedList||(S.plist&&S.plist===S.plItems))); }
+  function plMore(){ if(S._plLoad || !S.rpMore || !(S.plist===S.feedList||(S.plist&&S.plist===S.plItems))) return Promise.resolve(false); S._plLoad=true; const n0=(S.feedList||[]).length;
+    return feedLoad(true).then(()=>{ S._plLoad=false; if(S.plist&&S.plist===S.plItems&&window.APLUS_plRebuild) return APLUS_plRebuild(); if(route()==='feed' && S.feedList && S.feedList.length>n0){ S.plist=S.feedList; return true; } return false; }).catch(()=>{ S._plLoad=false; return false; }); }
   function plBump(dir){ const b=plBox(); if(!b) return; b.style.transition='transform .18s ease-out'; b.style.transform=`translateY(${dir*-36}px)`; setTimeout(()=>{ b.style.transform=''; },180);
     if(dir>0 && S.user && !$('plEnd')){ b.insertAdjacentHTML('beforeend','<div id="plEnd" style="position:absolute;left:50%;bottom:110px;transform:translateX(-50%);z-index:40;background:rgba(14,26,43,.92);color:#fff;font-size:13px;font-weight:600;padding:9px 16px;border-radius:999px;white-space:nowrap">Du bist durch – das waren alle Beiträge</div>'); setTimeout(()=>{ const e=$('plEnd'); if(e) e.remove(); },1800); } }
   if(typeof nextP==='function'){
@@ -2108,4 +2108,249 @@ try{ if(typeof MB_ST!=='undefined' && !MB_ST.vergeben) MB_ST.vergeben=['Geschlos
       if(a&&a.k==='story'){ S.cmode='status'; return go('create'); }
       if(a&&a.h==='post'){ S.cmode='beitrag'; }
       return _go.apply(this,arguments); }; }
+})();
+
+/* ===== r50 · Block C: neuer Feed & Player, Mitmach nur unbeantwortet, Kontaktvorschläge zu dritt, Forum, Jobs, Spotlight,
+   Video-Reihe (einziger Weg in den Player), Salesplace-Beiträge aus der Zentrale, „Feed & Player anpassen“, Bundesland, Forum-Unterthema ===== */
+(function(){
+  if(typeof feedPool!=='function'||typeof mkSlot!=='function') return;
+  const E=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const FE=k=>!(S.fe&&S.fe[k]===false);            // Einstellungen: alles an, solange nicht ausgeschaltet
+  const MON=['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
+
+  /* ---------- Daten: Salesplace-Beiträge, Forum, Jobs, Spotlight, Einstellungen ---------- */
+  function fxLoad(){ if(S._fxL) return S._fxL;
+    S._fxL=rpc('feed_extras',{}).then(r=>{ S.fx=r||{}; if(r&&r.einst) S.fe=Object.assign({},r.einst); }).catch(()=>{ S.fx=S.fx||{}; }).finally(()=>{ S._fxL=null; });
+    return S._fxL; }
+  const _fl50=feedLoad;
+  feedLoad=async function(more){ if(!more){ S.mkSnap=null; await fxLoad(); } return _fl50.apply(this,arguments); };
+  if(typeof mkLoad==='function'){ const _mkl=mkLoad; mkLoad=async function(){ const r=await _mkl.apply(this,arguments); S.mkSnap=null; try{ if(route()==='feed'&&!S.player) render(); }catch(e){} return r; }; }
+
+  /* ---------- Mitmach: nur Karten, die beim Laden des Feeds noch offen waren ---------- */
+  const _mkc50=mkCards;
+  window.APLUS_mkAlle=()=>_mkc50();
+  mkCards=function(){ const l=_mkc50.apply(this,arguments);
+    if(S.mkAll||!S.member||!l.length||l.some(c=>c.demo)) return l;
+    if(!S.mkSnap) S.mkSnap=new Set(l.filter(c=>mkAns(c)==null).map(c=>c.id));
+    return l.filter(c=>S.mkSnap.has(c.id)); };
+  if(typeof mkHtml==='function'){ const _mh=mkHtml; mkHtml=function(){ const h=_mh.apply(this,arguments); return typeof h==='string'?h.replace('Morgen ab 6 Uhr: neue Runde','Ab Mitternacht: neue Runde'):h; }; }
+
+  /* ---------- Salesplace-Beiträge als Feed-Beitrag ---------- */
+  function spPost(b){ const t=String(b.text||'');
+    return {id:3e6+b.id, sp:1, k:'Salesplace', a:'Salesplace', r:'', t:E(t).replace(/\n/g,'<br>'), raw:t, l:0, c:0,
+      img:b.media_typ==='bild'?b.media_url:null, video:b.media_typ==='video'?b.media_url:null}; }
+
+  /* ---------- Planer: Stellen zählen über alle Karten. Zwischen zwei besonderen Inhalten mind. 2 Mitglieder-Beiträge.
+     Salesplace 2 / ~20 · Video-Reihe ~4 / ~20 · Mitmach ~15 · Kontakte 30 · Forum ~12 · Job ~18 · Spotlight ~25 (einmal).
+     Zusammenstoß: nach Rang (Reihenfolge unten), der Rest rutscht auf die nächste freie Stelle. Ohne Inhalt: normaler Beitrag. ---------- */
+  const SPEC={ed:[2,20],vr:[4,20],mk:[15,15],kv:[30,30],fo:[12,12],job:[18,18],spot:[25,0]};
+  const RANG=['ed','vr','mk','kv','fo','job','spot'];
+  function plan(news,pop,cnt,endlos,more){
+    const items=[], after=[], next={}, used={}; RANG.forEach(t=>{ next[t]=SPEC[t][0]; used[t]=0; });
+    let ni=0, pi=0, gap=1e9, pos=0;
+    const have=t=>t==='mk'&&endlos ? cnt.mk>0 : used[t]<(cnt[t]||0);
+    const put=t=>{ if(t==='ed'){ items.push(cnt.edL[used.ed]); } else (after[items.length-1]=after[items.length-1]||[]).push({t,i:used[t]}); used[t]++; gap=0; };
+    while(ni<news.length||pi<pop.length){
+      pos++;
+      if(gap>=2){ const t=RANG.find(x=>next[x]<=pos&&have(x)&&(x==='ed'||items.length));
+        if(t){ put(t); next[t]=SPEC[t][1]?next[t]+SPEC[t][1]:1e9; while(next[t]<=pos) next[t]+=SPEC[t][1]||1e9; continue; } }
+      if((pos===1||pos%3===0)&&pi<pop.length) items.push(pop[pi++]);
+      else if(ni<news.length) items.push(news[ni++]);
+      else items.push(pop[pi++]);
+      gap++;
+    }
+    // Kurzer Feed (alles geladen): was noch nicht dran war, kommt einmal ans Ende
+    if(!more&&items.length) RANG.forEach(t=>{ if(!used[t]&&have(t)&&t!=='ed') put(t); });
+    return {items,after};
+  }
+  const isVid=p=>!!(p&&p.video);
+  function lists(){ const ft=S.ptopics||S.topics, ok=p=>!ft||ft.includes(p.k);
+    const pop=(S.pop||[]).filter(ok), popIds=new Set(pop.map(p=>p.id));
+    return {ok, pop, news:(S.rp||[]).filter(p=>ok(p)&&!popIds.has(p.id))}; }
+  const spList=()=>((S.fx&&S.fx.sp)||[]).map(spPost);
+  const kvKarten=()=>(S.member&&S.kvMe&&Array.isArray(S.kvMe.karten))?S.kvMe.karten.filter(k=>k&&k.length):[];
+  function vids(){ const L=lists(), seen=new Set(), out=[]; [...L.news,...L.pop].filter(isVid).sort((a,b)=>String(b.at||'').localeCompare(String(a.at||''))).forEach(p=>{ if(!seen.has(p.id)){ seen.add(p.id); out.push(p); } }); return out; }
+
+  const _fp50=feedPool;
+  feedPool=function(){
+    const base=_fp50.apply(this,arguments); if(!base) return base;
+    if(S.fx===undefined&&!S._fxL) fxLoad().then(()=>{ if(route()==='feed'&&!S.player) render(); });
+    const L=lists(), mk=typeof mkCards==='function'?mkCards():[], demo=mk.some(c=>c.demo), V=vids();
+    const cnt={ edL:spList(), ed:spList().length,
+      mk:FE('f_mk')||!S.member?mk.length:0, kv:FE('f_kv')?kvKarten().length:0,
+      fo:S.member&&FE('f_fo')?((S.fx&&S.fx.forum)||[]).length:0, job:S.member&&FE('f_job')?((S.fx&&S.fx.jobs)||[]).length:0,
+      spot:S.member&&FE('f_sp')&&((S.fx&&S.fx.spot)||[]).length?1:0, vr:FE('f_vr')?Math.ceil(V.length/4):0 };
+    const p=plan(L.news.filter(x=>!isVid(x)),L.pop.filter(x=>!isVid(x)),cnt,demo||!S.member,!!S.rpMore);
+    S.flAfter=p.after; S.flItems=p.items; return p.items;
+  };
+
+  /* ---------- Karten im Feed ---------- */
+  const avHtml=(m,sz)=>`<span class="rounded-full overflow-hidden inline-block shrink-0" style="width:${sz}px;height:${sz}px">${m.avatar_url?`<img src="${E(m.avatar_url)}" class="w-full h-full object-cover" loading="lazy" alt="">`:initAv(m.name||'?')}</span>`;
+  const vorname=n=>E(String(n||'').split(' ')[0]);
+  function kvKarte(k,big){ const ids=k.map(m=>m.id).join(',');
+    const fg=big?'color:#fff':'', mu=big?'color:#C9D3E3':'';
+    return `<article class="card p-4 kv3"${big?' style="background:transparent;border:0;box-shadow:none"':''} data-fz="kv:${ids}">
+      <p class="text-xs uppercase tracking-wider ${big?'':'text-muted'} mb-4" style="${mu}">Kontaktvorschläge</p>
+      <div class="grid grid-cols-3 gap-3">${k.map(m=>`<div class="flex flex-col items-center text-center min-w-0">
+        <button class="rounded-full" onclick="event.stopPropagation();${big?'closeModal();':''}memberModal(${+m.id})" aria-label="Profil von ${E(m.name)}">${avHtml(m,big?72:60)}</button>
+        <span class="text-sm font-semibold mt-2 w-full truncate" style="${fg}">${vorname(m.name)}</span>
+        <button class="text-xs rounded-full mt-2" style="padding:4px 14px;border:1px solid ${big?'rgba(255,255,255,.35)':'rgb(var(--line))'};${fg}" onclick="event.stopPropagation();${big?'closeModal();':''}memberModal(${+m.id})">Profil</button></div>`).join('')}</div></article>`; }
+  function foKarte(f){ return `<article class="card p-4" data-fz="forum:${+f.id}">
+      <p class="text-xs uppercase tracking-wider text-muted mb-3">Neu im Forum · ${E(f.kategorie)}</p>
+      <div class="flex items-center gap-2 mb-2">${f.member_id?avHtml(f,28):'<span class="w-7 h-7 rounded-full inline-flex items-center justify-center" style="background:#0E1A2B;color:#fff;font:400 12px/1 Bebas Neue,Arial Narrow,sans-serif">SP</span>'}<span class="text-sm">${vorname(f.name)}</span></div>
+      ${f.unterthema?`<p class="text-[11px] uppercase tracking-wider text-gold font-semibold mb-1">${E(f.unterthema)}</p>`:''}
+      <p class="font-serif text-lg leading-snug mb-3">${E(f.titel)}</p>
+      <div class="flex items-center justify-between gap-3"><span class="text-xs text-muted">${+f.antworten?f.antworten+(+f.antworten===1?' Antwort':' Antworten'):'Noch keine Antwort'}</span>
+      <button class="btn-gold text-sm" style="padding:7px 16px" onclick="APLUS_foGo(${+f.id},'${E(String(f.kategorie).replace(/'/g,''))}')">Antworten</button></div></article>`; }
+  function jobKarte(j){ return `<article class="card p-4" data-fz="job:${+j.id}">
+      <p class="text-xs uppercase tracking-wider text-muted mb-2">Neuer Job für dich</p>
+      <p class="font-semibold">${E(j.titel)}</p><p class="text-xs text-muted mt-1">${[j.rolle,j.branche,j.region].filter(Boolean).map(E).join(' · ')}</p>
+      <div class="flex items-center justify-between gap-3 mt-3"><span class="text-sm text-gold">${E([j.provision,j.fixum&&('+ '+j.fixum)].filter(Boolean).join(' '))}</span>
+      <button class="btn-gold text-sm" style="padding:7px 16px" onclick="S.job=${100000+(+j.id)};go('jobs')">Ansehen</button></div></article>`; }
+  function spotKarte(){ const l=(S.fx&&S.fx.spot)||[], m=+((S.fx&&S.fx.spot_monat)||0);
+    return `<article class="card p-4"><p class="text-xs uppercase tracking-wider text-muted mb-1"><svg class="ci"><use href="#i-krone"/></svg> Spotlight${m?' · '+MON[m-1]:''}</p>
+      <p class="text-xs text-muted mb-3">Meiste Punkte im eigenen Rang im letzten Monat</p>
+      ${l.map(x=>`<button class="w-full flex items-center gap-3 py-2 border-t border-line text-left first:border-0" onclick="memberModal(${+x.id})">${avHtml(x,36)}<span class="min-w-0 flex-1"><span class="block text-sm font-semibold truncate">${E(x.name)}</span><span class="text-xs text-muted">${E(RANKS[(x.rang||1)-1]||'')}</span></span><span class="text-sm text-gold font-semibold">${(+x.punkte).toLocaleString('de-DE')} P.</span></button>`).join('')}</article>`; }
+  function vrKarte(i){ const l=vids().slice(i*4,i*4+4); if(!l.length) return '';
+    return `<article class="card p-4"><div class="flex justify-between items-center mb-3"><p class="font-semibold"><svg class="ci"><use href="#i-video"/></svg> Neue Videos</p>${l.length>2?'<span class="text-xs text-muted">Wischen →</span>':''}</div>
+      <div class="flex gap-3 overflow-x-auto" style="scroll-snap-type:x mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch">${l.map(p=>`<button class="relative shrink-0 rounded-xl overflow-hidden" style="width:40%;aspect-ratio:9/16;background:#0E1A2B;scroll-snap-align:start" onclick="APLUS_vrOpen(${+p.id})" aria-label="Video von ${E(p.full||p.a)} abspielen">
+        ${p.thumb?`<img src="${E(p.thumb)}" class="absolute inset-0 w-full h-full object-cover" loading="lazy" alt="">`:`<video src="${E(p.video)}#t=0.1" class="absolute inset-0 w-full h-full object-cover" muted playsinline preload="metadata"></video>`}
+        <span class="absolute inset-x-0 bottom-0 h-1/2" style="background:linear-gradient(transparent,rgba(0,0,0,.7))"></span>
+        <span class="text-sm" style="position:absolute;top:8px;right:10px;color:#fff">▶</span><span class="text-xs truncate" style="position:absolute;left:8px;right:8px;bottom:8px;color:#fff;text-align:left;display:block">${p.a}</span></button>`).join('')}</div></article>`; }
+  function karte(c){ const x=S.fx||{};
+    if(c.t==='mk') return mitmachCard(c.i);
+    if(c.t==='kv'){ const k=kvKarten()[c.i]; return k?kvKarte(k):''; }
+    if(c.t==='fo'){ const f=(x.forum||[])[c.i]; return f?foKarte(f):''; }
+    if(c.t==='job'){ const j=(x.jobs||[])[c.i]; return j?jobKarte(j):''; }
+    if(c.t==='spot') return spotKarte();
+    if(c.t==='vr') return vrKarte(c.i);
+    return ''; }
+  const _mks50=mkSlot;
+  mkSlot=function(i,n){
+    if(!S.flAfter||S.feedList!==S.flItems&&!(S.feedList&&S.flItems&&S.feedList.length<=S.flItems.length&&S.feedList[0]===S.flItems[0])) return _mks50.apply(this,arguments);
+    return (S.flAfter[i]||[]).map(karte).join(''); };
+
+  window.APLUS_foGo=(id,kat)=>{ S.thread=kat; go('forum'); let n=0;
+    const t=setInterval(()=>{ const el=document.getElementById('fq'+id); if(el||++n>40){ clearInterval(t); if(el){ el.scrollIntoView({behavior:'smooth',block:'center'}); const i=document.getElementById('fin'+id); if(i) setTimeout(()=>i.focus(),400); } } },150); };
+
+  /* ---------- „Schon gezeigt“ merken (Kontakte 4 Wochen Pause, Forum/Job einmal) ---------- */
+  const FZ=new Set(), FZQ={kv:new Set(),forum:new Set(),job:new Set()};
+  function fzMark(art,ids){ if(!S.member) return; ids.forEach(id=>{ const k=art+':'+id; if(FZ.has(k)) return; FZ.add(k); FZQ[art].add(+id); }); }
+  function fzFlush(){ Object.keys(FZQ).forEach(a=>{ const s=FZQ[a]; if(!s.size) return; const ids=[...s]; s.clear(); rpc('feed_gezeigt_setzen',{p_art:a,p_refs:ids}).catch(()=>ids.forEach(i=>s.add(i))); }); }
+  setInterval(fzFlush,6000); document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='hidden') fzFlush(); });
+  const fzIO='IntersectionObserver' in window?new IntersectionObserver(es=>es.forEach(e=>{ if(e.isIntersecting&&e.intersectionRatio>=.5){ const [a,l]=String(e.target.dataset.fz).split(':'); fzMark(a,l.split(',')); fzIO.unobserve(e.target); } }),{threshold:[.5]}):null;
+  function fzScan(){ if(!fzIO) return; document.querySelectorAll('#app [data-fz]:not([data-fzo])').forEach(el=>{ el.dataset.fzo=1; fzIO.observe(el); }); }
+
+  /* ---------- Player: Beiträge, Videos, Mitmach, Kontakte, Salesplace (nur über die Video-Reihe) ---------- */
+  function plBuild(startId){
+    const L=lists(), all=[...L.news], seen=new Set(all.map(p=>p.id)); L.pop.forEach(p=>{ if(!seen.has(p.id)){ seen.add(p.id); all.push(p); } });
+    all.sort((a,b)=>String(b.at||'').localeCompare(String(a.at||'')));
+    let list=all; if(!FE('p_vid')){ const s=all.find(p=>p.id===startId); list=[...(s?[s]:[]),...all.filter(p=>!isVid(p))]; }
+    else { const i=list.findIndex(p=>p.id===startId); if(i>0) list=[...list.slice(i),...list.slice(0,i)]; }
+    const mk=mkCards(), cnt={edL:spList(),ed:spList().length,mk:FE('p_mk')||!S.member?mk.length:0,kv:FE('p_kv')?kvKarten().length:0,fo:0,job:0,spot:0,vr:0};
+    // Start-Video zuerst, danach wie im Feed verteilt
+    const first=list[0], p=plan(list.slice(1),[],cnt,mk.some(c=>c.demo)||!S.member,!!S.rpMore);
+    const items=first?[first,...p.items]:p.items, after=first?[[],...p.after]:p.after;
+    S.plItems=items; S.plAfter=after; S.plStart=startId; return items; }
+  window.APLUS_plRebuild=()=>{ const n0=(S.plItems||[]).length, old=S.plItems; plBuild(S.plStart); if(S.plist===old) S.plist=S.plItems; return S.plItems.length>n0; };
+  window.APLUS_vrOpen=id=>{ const items=plBuild(id); const i=items.findIndex(p=>p.id===id); S.plist=S.plItems; S.plMk=1; startPlayer(Math.max(0,i)); };
+  const plSlides=k=>(S.plAfter[k]||[]).filter(c=>c.t==='mk'||(c.t==='kv'&&kvKarten()[c.i]));
+  const _mkPL50=mkPL;
+  mkPL=function(base){ if(!S.plMk||!base||base!==S.plItems||!S.plAfter) return _mkPL50.apply(this,arguments);
+    const out=[]; base.forEach((p,i)=>{ out.push(p); plSlides(i).forEach(c=>out.push(c.t==='mk'?{mk:1,slot:c.i}:{mk:1,kv3:1,karte:kvKarten()[c.i]})); }); return out; };
+  const _mkIdx50=mkIdx;
+  mkIdx=function(i){ if(!S.plMk||S.plist!==S.plItems||!S.plAfter) return _mkIdx50.apply(this,arguments);
+    let n=i; for(let k=0;k<i;k++) n+=plSlides(k).length; return n; };
+  const _dms50=drawMkSlide;
+  drawMkSlide=function(p,post){ if(!post||!post.kv3) return _dms50.apply(this,arguments);
+    const _mc=mitmachCard; mitmachCard=()=>kvKarte(post.karte,true);
+    try{ _dms50.apply(this,arguments); } finally { mitmachCard=_mc; }
+    fzMark('kv',(post.karte||[]).map(m=>m.id));
+    const t=[...document.querySelectorAll('#modal p')].find(x=>x.textContent.trim()==='Mitmachen'); if(t) t.textContent='Kontakte'; };
+
+  /* ---------- Feed: Antippen eines Beitrags öffnet den Player nicht mehr; Salesplace-Beiträge trotz Themen-Filter ---------- */
+  if(typeof PAGES==='object'&&typeof PAGES.feed==='function'){ const _pf50=PAGES.feed;
+    PAGES.feed=function(){ const a=S.ptopics, b=S.topics; if(a) S.ptopics=[...a,'Salesplace']; if(b) S.topics=b===a?S.ptopics:[...b,'Salesplace'];
+      let h; try{ h=_pf50.apply(this,arguments); } finally { S.ptopics=a; S.topics=b; }
+      if(typeof h==='string'&&!S.onePost) h=h.replace(/ cursor-pointer( border-y border-line overflow-hidden") onclick="S\.plist=S\.feedList;S\.plMk=1;startPlayer\(\d+\)"/g,'$1');
+      return h; }; }
+
+  /* ---------- Challenge Tag 10: die 4 Mitmach-Karten direkt öffnen (auch wenn im Feed ausgeblendet) ---------- */
+  window.APLUS_mk4=()=>{ S.mkAll=true; const l=_mkc50();
+    document.getElementById('modal').innerHTML=`<div class="fixed inset-0 z-50 bg-black/70 flex items-start justify-center p-4 overflow-y-auto" onclick="closeModal()"><div class="w-full max-w-[480px] space-y-4 my-6" onclick="event.stopPropagation()">
+      <div class="card p-4 flex items-center justify-between"><p class="font-semibold">Die 4 Mitmach-Karten von heute</p><button onclick="closeModal()" class="text-xl text-muted" aria-label="Schließen"><svg class="ci"><use href="#i-schliessen"/></svg></button></div>
+      ${l.map(c=>mkHtml(c)).join('')}</div></div>`; };
+  const _cm50=closeModal; closeModal=function(){ if(S.mkAll){ S.mkAll=false; } return _cm50.apply(this,arguments); };
+  if(typeof chGo==='function'){ const _cg50=chGo;
+    chGo=function(i){ const t=typeof chToday==='function'&&chToday(); const a=t&&t.t&&t.t[i]; if(a&&a.k==='mitmach4') return APLUS_mk4(); return _cg50.apply(this,arguments); }; }
+
+  /* ---------- Einstellungen: Feed & Player anpassen (im Konto gespeichert) ---------- */
+  const SW=[['Im Feed',[['f_mk','Mitmach-Karten'],['f_kv','Kontaktvorschläge'],['f_fo','Neue Forum-Fragen'],['f_job','Passende Jobs'],['f_sp','Spotlight des Monats'],['f_vr','Video-Reihe „Neue Videos“']]],
+            ['Im Player',[['p_vid','Weitere Videos'],['p_mk','Mitmach-Karten'],['p_kv','Kontaktvorschläge']]]];
+  window.APLUS_feSet=async k=>{ S.fe=Object.assign({},S.fe||{}); S.fe[k]=!FE(k); render();
+    try{ const j=await rpc('feed_einst_speichern',{p_einst:S.fe}); if(!j||!j.ok) throw 0; if(j.einst) S.fe=j.einst; }catch(e){ alert('Speichern hat nicht geklappt. Bitte versuch es gleich nochmal.'); } };
+  function feCard(){ if(!S.member) return '';
+    const sw=(k,n)=>{ const on=FE(k); return `<div class="flex items-center justify-between gap-4 py-2"><span class="text-sm">${n}</span><button role="switch" aria-checked="${on}" aria-label="${E(n)}" onclick="APLUS_feSet('${k}')" class="relative rounded-full shrink-0" style="width:44px;height:24px;background:${on?'#087A4B':'rgb(var(--line))'}"><span class="absolute rounded-full bg-white" style="top:4px;width:16px;height:16px;left:${on?'24px':'4px'};transition:left .15s"></span></button></div>`; };
+    return `<div class="card p-4 space-y-3" id="feset"><div><p class="font-semibold">Feed & Player anpassen</p><p class="text-xs text-muted">Beiträge der Mitglieder und Salesplace-Beiträge siehst du immer. Den Player öffnest du über die Video-Reihe im Feed. Gilt auf allen deinen Geräten.</p></div>
+      ${SW.map(([g,l])=>`<div class="border-t border-line pt-3"><p class="text-xs uppercase tracking-wider text-muted mb-1">${g}</p>${l.map(([k,n])=>sw(k,n)).join('')}</div>`).join('')}</div>`; }
+  if(typeof feedSetCard==='function'){ const _fsc=feedSetCard; feedSetCard=function(){ return _fsc.apply(this,arguments)+feCard(); }; }
+
+  /* ---------- Profil: Bundesland / Kanton (freiwillig) ---------- */
+  const BL=[['Deutschland',['Baden-Württemberg','Bayern','Berlin','Brandenburg','Bremen','Hamburg','Hessen','Mecklenburg-Vorpommern','Niedersachsen','Nordrhein-Westfalen','Rheinland-Pfalz','Saarland','Sachsen','Sachsen-Anhalt','Schleswig-Holstein','Thüringen']],
+    ['Österreich',['Burgenland','Kärnten','Niederösterreich','Oberösterreich','Salzburg','Steiermark','Tirol','Vorarlberg','Wien']],
+    ['Schweiz',['Aargau','Appenzell Ausserrhoden','Appenzell Innerrhoden','Basel-Landschaft','Basel-Stadt','Bern','Freiburg','Genf','Glarus','Graubünden','Jura','Luzern','Neuenburg','Nidwalden','Obwalden','Schaffhausen','Schwyz','Solothurn','St. Gallen','Tessin','Thurgau','Uri','Waadt','Wallis','Zug','Zürich']]];
+  function fixBl(){ const st=document.getElementById('pfStadt'); if(!st||document.getElementById('pfBl')) return;
+    const cur=(S.kvMe&&S.kvMe.bundesland)||(S.fx&&S.fx.bundesland)||'';
+    st.closest('label').insertAdjacentHTML('afterend',`<label class="text-xs text-muted">Bundesland / Kanton <span class="opacity-70">(freiwillig)</span><select id="pfBl" class="input text-sm mt-1"><option value="">– keine Angabe –</option>${BL.map(([l,a])=>`<optgroup label="${l}">${a.map(b=>`<option ${b===cur?'selected':''}>${b}</option>`).join('')}</optgroup>`).join('')}</select></label>`);
+    const v=document.getElementById('pfVor'); if(v){ const s=v.parentNode.querySelector('.text-muted'); if(s) s.textContent='Für Mitglieder aus deiner Stadt bzw. deinem Bundesland'; } }
+  if(typeof saveProfilDb==='function'){ const _spd50=saveProfilDb;
+    saveProfilDb=async function(p){ const b=document.getElementById('pfBl'); const r=await _spd50.apply(this,arguments);
+      if(b&&p&&('land' in p)){ const j=await rpc('profil_bundesland_speichern',{p_bundesland:b.value}).catch(()=>null); if(!j||!j.ok) throw new Error('Bundesland konnte nicht gespeichert werden.');
+        S.kvMe=Object.assign(S.kvMe||{},{bundesland:b.value||null}); if(S.fx) S.fx.bundesland=b.value||null; }
+      return r; }; }
+
+  /* ---------- Forum: Hauptthema → Frage → zuletzt das Unterthema (Vorschlag aus dem Text) ---------- */
+  const UT=[['Einwände','Kunde zögert, Bedenken, keine Zeit, Partner fragen'],['Preis & Angebot','Preis nennen, Rabatt, Ticket, Angebot'],['Erstgespräch','Bedarfsanalyse, Opener, Einstieg ins Gespräch'],
+    ['Abschluss','Closing, Abschlussfrage, Zusage'],['Follow-up','Nachfassen, Kunde meldet sich nicht'],['Kaltakquise','Kaltanruf, Cold Call, Neukunden'],['Setting','Termine legen, Setter, DMs'],
+    ['Tools','CRM, Software, KI, Skripte, Vorlagen'],['Routine','Tagesablauf, Struktur, Zeitmanagement'],['Motivation','Mindset, Durchhalten, Nervosität, Rückschläge'],
+    ['Karriere','Einstieg, Jobwechsel, Bewerbung, Quereinstieg'],['Provision & Geld','Provision, Verdienst, Fixum'],['Sonstiges','alles andere']];
+  const UTW={'Einwände':['einwand','zu teuer','kunde sagt','bedenk','überleg','ueberleg','keine zeit','frau','partner','muss nachdenken'],'Preis & Angebot':['preis','teuer','rabatt','angebot','ticket','kosten'],
+    'Erstgespräch':['erstgespräch','bedarfsanalyse','opener','gesprächseinstieg','discovery'],'Abschluss':['abschluss','closing','close','unterschrift','zusage'],
+    'Follow-up':['follow','nachfass','meldet sich nicht','ghost'],'Kaltakquise':['kalt','cold','akquise','neukunden'],'Setting':['setting','setter','termin','dm '],
+    'Tools':['tool','crm','software','app','skript','vorlage',' ki'],'Routine':['routine','tagesablauf','morgen','struktur','zeitmanagement'],
+    'Motivation':['motivation','mindset','aufgeben','durchhalten','angst','nervös','rückschlag'],'Karriere':['karriere','bewerb','quereinst','jobwechsel','einstieg'],'Provision & Geld':['provision','verdien','gehalt','geld','fixum']};
+  function utRaten(t){ t=' '+String(t||'').toLowerCase()+' '; let best=null, bn=0; Object.entries(UTW).forEach(([k,w])=>{ const n=w.filter(x=>t.includes(x)).length; if(n>bn){ bn=n; best=k; } }); return best; }
+  function utDraw(){ const b=document.getElementById('utChips'); if(!b) return;
+    b.innerHTML=UT.map(([n])=>{ const on=S.ut&&S.ut.sel===n; return `<button type="button" onclick="APLUS_utPick('${n}')" class="text-sm px-3 py-1.5 rounded-full border" style="${on?'border-color:#087A4B;background:#087A4B;color:#fff':'border-color:rgb(var(--line))'}">${n}${S.ut&&S.ut.vor===n&&!on?' ✦':''}</button>`; }).join('');
+    const k=document.getElementById('utKi'); if(k) k.textContent=S.ut&&S.ut.vor?(S.ut.manual?'Vorschlag: '+S.ut.vor+' ✦':'Vorschlag aus deinem Text: '+S.ut.vor):'Tipp: Schreib zuerst deine Frage, dann schlagen wir ein Unterthema vor.'; }
+  window.APLUS_utPick=n=>{ S.ut.sel=n; S.ut.manual=true; utDraw(); const e=document.getElementById('ntErr'); if(e) e.style.display='none'; };
+  let utT=null;
+  function utVorschlag(){ const f=document.querySelector('#modal form'); if(!f||!f.q) return; const txt=(f.q.value+' '+(f.t?f.t.value:'')).trim(); if(txt.length<8) return;
+    const v=utRaten(txt); if(v){ S.ut.vor=v; if(!S.ut.manual) S.ut.sel=v; utDraw(); }
+    if(txt.length<15||!S.member||typeof _fetch0!=='function'||S.ut.kiKey===txt) return; S.ut.kiKey=txt; const my=S.ut;
+    sesToken().then(tok=>_fetch0(`${SB_URL}/functions/v1/ki-kategorie`,{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+tok,'Content-Type':'application/json'},body:JSON.stringify({text:txt,bilder:[],typ:'text',kategorien:UT.map(([n,d])=>({n,d}))})}))
+      .then(r=>r.ok?r.json():null).then(j=>{ if(!j||S.ut!==my||!UT.some(([n])=>n===j.kategorie)) return; S.ut.vor=j.kategorie; if(!S.ut.manual) S.ut.sel=j.kategorie; utDraw(); }).catch(()=>{}); }
+  if(typeof newThread==='function'){ const _nt50=newThread;
+    newThread=function(){ const r=_nt50.apply(this,arguments); if(!S.member) return r;
+      try{ const f=document.querySelector('#modal form'); if(!f||!f.cat||!f.q) return r; S.ut={sel:null,vor:null,manual:false};
+        const lc=f.cat.closest('label'); if(lc&&lc.firstChild&&lc.firstChild.nodeType===3) lc.firstChild.textContent='Hauptthema';
+        const lt=f.t?f.t.closest('label'):f.q.closest('label');
+        lt.insertAdjacentHTML('afterend',`<div><p class="text-sm">Unterthema <span class="text-xs text-muted">(kurze Überschrift, wählst du zum Schluss)</span></p><div id="utChips" class="flex flex-wrap gap-2 mt-2"></div><p id="utKi" class="text-xs text-muted mt-2"></p></div>`);
+        utDraw(); const on=()=>{ clearTimeout(utT); utT=setTimeout(utVorschlag,700); }; f.q.addEventListener('input',on); if(f.t) f.t.addEventListener('input',on);
+      }catch(e){}
+      return r; }; }
+  if(typeof saveThreadReal==='function'){ const _st50=saveThreadReal;
+    saveThreadReal=async function(f){ const ut=S.ut&&S.ut.sel, titel=f&&f.q?f.q.value.trim():'';
+      if(S.ut&&!ut&&document.getElementById('utChips')){ const e=document.getElementById('ntErr'); if(e){ e.textContent='Bitte wähle noch ein Unterthema.'; e.style.display='block'; } return; }
+      const cat=f&&f.cat?f.cat.value:null; const r=await _st50.apply(this,arguments);
+      if(ut&&f&&!f.isConnected){ try{ await rpc('forum_unterthema_setzen',{p_titel:titel,p_unterthema:ut}); }catch(e){} if(cat){ delete S.fl[cat]; } S.ut=null; render(); }
+      return r; }; }
+  if(typeof threadReal==='function'){ const _tr50=threadReal;
+    threadReal=function(){ let h=_tr50.apply(this,arguments); try{ (S.fl[S.thread]||[]).forEach(t=>{ if(!t.unterthema) return; const k=`<div id="fq${t.id}" class="card p-5 mb-3">`;
+      h=h.replace(k,k+`<p class="text-[11px] uppercase tracking-wider text-gold font-semibold mb-2">${E(t.unterthema)}</p>`); }); }catch(e){} return h; }; }
+
+  /* ---------- Nach jedem Zeichnen ---------- */
+  const _rd50=render; render=function(){ const r=_rd50.apply(this,arguments); try{ fzScan(); fixBl(); }catch(e){} return r; };
+  setInterval(()=>{ try{ fzScan(); fixBl(); }catch(e){} },1500);
+  try{ if(route()==='feed') render(); }catch(e){}
 })();

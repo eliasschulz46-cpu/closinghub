@@ -748,6 +748,176 @@
       document.body.appendChild(d); };
   }
 
+  /* ===== r50 · Block C: Mitmach-Karten per CSV, Stand je Format, Recycling-Hinweis, Salesplace-Beiträge mit Laufzeit ===== */
+  if(typeof PAGES==='object' && typeof PAGES.mitmachx==='function'){
+    const MKT={dc:'Daily Close',sd:'Schätz den Deal',wb:'Wisch-Battle',uf:'Umfrage'};
+    const KOPF={
+      dc:['einwand','antwort1','antwort2','antwort3','richtig','erklaerung'],
+      sd:['frage','fakt1_name','fakt1_wert','fakt2_name','fakt2_wert','fakt3_name','fakt3_wert','fakt4_name','fakt4_wert','wert','max','erklaerung'],
+      wb:['frage','satz_a','satz_b','erklaerung'],
+      uf:['frage','option1','option2','option3','option4']};
+    const MC={csv:null, stand:undefined, busy:false};
+    const len=s=>Array.from(String(s||'')).length;
+    const norm=s=>String(s||'').trim().replace(/\s+/g,' ').toLowerCase();
+    const tagTxt=d=>{ if(!d) return '–'; const x=new Date(d+'T12:00:00'); return x.toLocaleDateString('de-DE',{weekday:'short',day:'2-digit',month:'2-digit'}); };
+
+    // CSV lesen: UTF-8 (BOM erlaubt), Semikolon (Komma als Ersatz), "…" mit "" für Anführungszeichen, Zeilenumbrüche in Feldern
+    function csvParse(txt){
+      txt=String(txt||'').replace(/^\uFEFF/,'');
+      let first='', q=false; for(const ch of txt){ if(ch==='"') q=!q; else if((ch==='\n'||ch==='\r')&&!q) break; first+=ch; }
+      const zahl=c=>{ let q2=false,n=0; for(const ch of first){ if(ch==='"') q2=!q2; else if(ch===c&&!q2) n++; } return n; };
+      const d = zahl(';')>0 ? ';' : zahl(',')>0 ? ',' : ';';
+      const rows=[]; let row=[], f='', inQ=false;
+      for(let i=0;i<txt.length;i++){ const c=txt[i];
+        if(inQ){ if(c==='"'){ if(txt[i+1]==='"'){ f+='"'; i++; } else inQ=false; } else f+=c; }
+        else if(c==='"') inQ=true;
+        else if(c===d){ row.push(f); f=''; }
+        else if(c==='\r'){ if(txt[i+1]!=='\n'){ row.push(f); rows.push(row); row=[]; f=''; } }
+        else if(c==='\n'){ row.push(f); rows.push(row); row=[]; f=''; }
+        else f+=c; }
+      if(f!==''||row.length){ row.push(f); rows.push(row); }
+      return {d, rows:rows.filter(r=>r.some(x=>String(x).trim()!==''))};
+    }
+    const kopfPasst=(h,t)=>{ const k=KOPF[t], x=h.map(v=>norm(v)); while(x.length>k.length&&x[x.length-1]==='') x.pop();
+      if(t==='uf'&&x.length>=3&&x.length<=k.length) return x.every((v,i)=>k[i]===v);   // Umfrage: Option 3/4 dürfen fehlen
+      return x.length===k.length&&k.every((v,i)=>x[i]===v); };
+    function zeile(t,v){ const g=i=>String(v[i]==null?'':v[i]).trim(), F=[];
+      const max=(n,s,m)=>{ if(len(s)>m) F.push(`${n} zu lang (${len(s)} von max. ${m} Zeichen)`); };
+      const pflicht=(n,s)=>{ if(!s) F.push(n+' fehlt'); };
+      let d=null;
+      if(t==='dc'){ const e=g(0), a=[g(1),g(2),g(3)], r=g(4), x=g(5);
+        pflicht('Einwand',e); max('Einwand',e,200); a.forEach((s,i)=>{ pflicht('Antwort '+(i+1),s); max('Antwort '+(i+1),s,160); });
+        if(!/^[123]$/.test(r)) F.push('richtig muss 1, 2 oder 3 sein'); max('Erklärung',x,300);
+        d={einwand:e,a,richtig:(+r||1)-1,erklaerung:x}; }
+      if(t==='sd'){ const fr=g(0), x=g(11), w=g(9).replace(/\s/g,''), m=g(10).replace(/\s/g,''), fk=[];
+        pflicht('Frage',fr); max('Frage',fr,140);
+        for(let i=0;i<4;i++){ const n=g(1+i*2), wv=g(2+i*2); if(!n&&!wv) continue;
+          if(!n||!wv){ F.push(`Fakt ${i+1} unvollständig (Name und Wert nötig)`); continue; }
+          max(`Fakt ${i+1} Name`,n,24); max(`Fakt ${i+1} Wert`,wv,40); fk.push([n,wv]); }
+        if(!/^\d+$/.test(w)) F.push('wert: nur ganze Zahl ohne Punkt und €');
+        if(!/^\d+$/.test(m)) F.push('max: nur ganze Zahl ohne Punkt und €');
+        else if(+m<100) F.push('max muss mindestens 100 sein'); else if(+m>1000000) F.push('max höchstens 1000000');
+        if(/^\d+$/.test(w)&&/^\d+$/.test(m)&&+w>+m) F.push('wert ist größer als max');
+        max('Erklärung',x,300);
+        d={frage:fr,fakten:fk,wert:+w,max:+m,erklaerung:x}; }
+      if(t==='wb'){ const fr=g(0)||'Welcher Satz bringt dich weiter?', a=g(1), b=g(2), x=g(3);
+        max('Frage',fr,140); pflicht('Satz A',a); pflicht('Satz B',b); max('Satz A',a,240); max('Satz B',b,240); max('Erklärung',x,300);
+        d={frage:fr,a,b,erklaerung:x}; }
+      if(t==='uf'){ const fr=g(0), o=[g(1),g(2),g(3),g(4)].filter(Boolean);
+        pflicht('Frage',fr); max('Frage',fr,140); o.forEach((s,i)=>max('Option '+(i+1),s,60)); if(o.length<2) F.push('mindestens 2 Optionen');
+        d={frage:fr,a:o}; }
+      return {d,F}; }
+    const haupt=(t,d)=>t==='dc'?d.einwand:t==='sd'?d.frage+(d.fakten&&d.fakten.length?' · '+d.fakten.map(f=>f.join(': ')).join(' · '):''):t==='wb'?d.a+' ↔ '+d.b:d.frage;
+    const schl=(t,d)=>norm(t==='dc'?d.einwand:t==='sd'?d.frage+' | '+(d.fakten||[]).map(f=>f[0]+':'+f[1]).join(' | '):t==='wb'?d.a+' | '+d.b:d.frage);
+
+    async function standLaden(){ try{ MC.stand=await RPC('mitmach_admin_stand'); }catch(e){ MC.stand=null; } if(route()==='mitmachx') render(); }
+    ZP.mcWahl=()=>{ const i=document.getElementById('mc-datei'); if(i){ i.value=''; i.click(); } };
+    ZP.mcDatei=async inp=>{ const f=inp.files&&inp.files[0]; if(!f) return; const t=D.mkTab||'dc';
+      let txt=''; try{ txt=await f.text(); }catch(e){ return toast('Datei konnte nicht gelesen werden'); }
+      const p=csvParse(txt);
+      if(!p.rows.length){ MC.csv={t,name:f.name,fehler:'Die Datei ist leer.'}; return render(); }
+      const h=p.rows[0];
+      if(!kopfPasst(h,t)){ const and=Object.keys(KOPF).find(k=>kopfPasst(h,k));
+        MC.csv={t,name:f.name,fehler: and ? `Diese Datei gehört zum Reiter „${MKT[and]}“, du bist gerade bei „${MKT[t]}“. Wechsle oben den Reiter und importiere sie dort.`
+          : `Die Spaltennamen passen nicht. Erste Zeile muss genau so lauten: ${KOPF[t].join(';')}`}; return render(); }
+      const rows=p.rows.slice(1).map((v,i)=>{ const z=zeile(t,v); return {nr:i+2,d:z.d,F:z.F,st:z.F.length?'fehler':'ok'}; });
+      const seen=new Set(); rows.forEach(r=>{ if(r.st!=='ok') return; const k=schl(t,r.d); if(seen.has(k)){ r.st='doppelt'; r.F=['steht doppelt in der Datei']; } else seen.add(k); });
+      MC.csv={t,name:f.name,rows,trenn:p.d,pruef:true}; render();
+      const ok=rows.filter(r=>r.st==='ok');
+      if(ok.length){ try{ const j=await RPC('mitmach_admin_import',{p_typ:t,p_liste:ok.map(r=>r.d),p_probe:true});
+          if(j&&j.ok){ (j.doppelt||[]).forEach(i=>{ ok[i].st='doppelt'; ok[i].F=['gibt es schon (Warteschlange, live oder gelaufen)']; });
+            (j.ungueltig||[]).forEach(i=>{ ok[i].st='fehler'; ok[i].F=['von der Datenbank abgelehnt (Format prüfen)']; }); }
+          else MC.csv.fehler='Prüfung in der Datenbank fehlgeschlagen. Ist salesplace-runde50-block-c.sql ausgeführt?';
+        }catch(e){ MC.csv.fehler='Prüfung in der Datenbank fehlgeschlagen. Ist salesplace-runde50-block-c.sql ausgeführt?'; } }
+      MC.csv.pruef=false; if(route()==='mitmachx') render(); };
+    ZP.mcWeg=()=>{ MC.csv=null; render(); };
+    ZP.mcImport=async b=>{ const c=MC.csv; if(!c||!c.rows) return; const ok=c.rows.filter(r=>r.st==='ok'); if(!ok.length) return;
+      b.disabled=true; b.textContent='Speichert …';
+      try{ const j=await RPC('mitmach_admin_import',{p_typ:c.t,p_liste:ok.map(r=>r.d),p_probe:false}); if(!j||!j.ok) throw 0;
+        const ueber=(j.doppelt||[]).length+(j.ungueltig||[]).length;
+        toast(`${j.neu} ${j.neu===1?'Karte':'Karten'} in der Warteschlange`+(ueber?` · ${ueber} übersprungen`:''));
+        MC.csv=null; D.mkz=undefined; MC.stand=undefined; render();
+      }catch(e){ b.disabled=false; b.textContent='Nochmal versuchen'; toast('⚠️ Import hat nicht geklappt'); } };
+
+    function standBox(t){
+      if(MC.stand===undefined){ MC.stand=null; standLaden(); }
+      const s=(MC.stand||[]).find(x=>x.typ===t); if(!s) return '';
+      const n=+s.warteschlange||0;
+      const zeile1 = n ? `<b>${n} ${n===1?'Karte':'Karten'}</b> in der Warteschlange · reicht bis <b>${tagTxt(s.bis)}</b> (1 pro Tag, Wechsel um 0 Uhr)`
+                       : `<b>Warteschlange leer.</b> ${+s.recycelbar?`Ab 0 Uhr kommt eine ältere Karte zurück (Recycling, ${s.recycelbar} verfügbar).`:'Nichts zum Recyceln (erst nach 60 Tagen), die aktuelle Karte bleibt stehen.'}`;
+      const rec = s.live_recycelt ? `<div style="margin-top:6px;color:#B8892E;font-weight:600">♻️ Die Live-Karte läuft gerade aus dem Recycling. Lege neue Karten nach.</div>` : '';
+      const alle=(MC.stand||[]).map(x=>`<span class="pill ${+x.warteschlange>=7?'p-ok':''}" style="${+x.warteschlange<3?'color:#e5484d':''}">${MKT[x.typ]}: ${x.warteschlange}${x.live_recycelt?' ♻️':''}</span>`).join(' ');
+      return `<div class="card" style="margin-bottom:16px"><div class="row between" style="gap:10px;flex-wrap:wrap"><div style="font-size:13.5px">${zeile1}${rec}</div>
+        <div class="row" style="gap:6px"><input type="file" id="mc-datei" accept=".csv,text/csv,text/plain" style="display:none" onchange="ZP.mcDatei(this)"><button class="btn sm gold-b" onclick="ZP.mcWahl()">CSV importieren</button></div></div>
+        <div class="row" style="gap:6px;flex-wrap:wrap;margin-top:10px">${alle}</div></div>`;
+    }
+    function csvBox(t){ const c=MC.csv; if(!c) return '';
+      if(c.t!==t) return `<div class="card" style="margin-bottom:16px;border-color:#D9B45A"><div class="row between"><span>Offener CSV-Import für „${MKT[c.t]}“ (${esc(c.name)}).</span><div class="row" style="gap:6px"><button class="btn sm" onclick="D.mkTab='${c.t}';render()">Dorthin wechseln</button><button class="btn sm" onclick="ZP.mcWeg()">Verwerfen</button></div></div></div>`;
+      const kopf=`<div class="row between" style="gap:8px;flex-wrap:wrap;margin-bottom:10px"><h3 style="margin:0">CSV-Vorschau · ${esc(c.name)}</h3><button class="btn sm" onclick="ZP.mcWeg()">Verwerfen</button></div>`;
+      if(!c.rows) return `<div class="card" style="margin-bottom:16px;border-color:#e5484d">${kopf}<p style="margin:0">⚠️ ${esc(c.fehler)}</p></div>`;
+      const ok=c.rows.filter(r=>r.st==='ok').length, fe=c.rows.filter(r=>r.st==='fehler').length, dp=c.rows.filter(r=>r.st==='doppelt').length;
+      const st={ok:['✓ ok','#087A4B'],fehler:['✗ Fehler','#e5484d'],doppelt:['⟳ doppelt','#B8892E']};
+      const tr=c.rows.map(r=>`<tr><td style="padding:6px 8px;color:#7A8494">${r.nr}</td><td style="padding:6px 8px;max-width:520px">${esc(haupt(c.t,r.d)).slice(0,220)}</td><td style="padding:6px 8px;white-space:nowrap;color:${st[r.st][1]};font-weight:700">${st[r.st][0]}</td><td style="padding:6px 8px;font-size:12.5px">${r.F.map(esc).join('<br>')}</td></tr>`).join('');
+      return `<div class="card" style="margin-bottom:16px;border-color:#D9B45A">${kopf}
+        <p class="muted" style="font-size:12.5px;margin:0 0 8px">Trennzeichen erkannt: „${c.trenn}“ · ${c.rows.length} Zeilen · ${ok} ok · ${fe} mit Fehler · ${dp} doppelt${c.pruef?' · prüfe Doppelte in der Datenbank …':''}</p>
+        ${c.fehler?`<p style="color:#e5484d;font-size:13px">⚠️ ${esc(c.fehler)}</p>`:''}
+        <div style="overflow:auto;max-height:420px;border:1px solid var(--line,#e5e5e5);border-radius:10px"><table style="width:100%;border-collapse:collapse;font-size:13px"><thead><tr style="text-align:left;background:var(--bg2)"><th style="padding:6px 8px">Zeile</th><th style="padding:6px 8px">Karte</th><th style="padding:6px 8px">Status</th><th style="padding:6px 8px">Grund</th></tr></thead><tbody>${tr}</tbody></table></div>
+        <p class="muted" style="font-size:12px;margin:8px 0 0">Zeilen mit Fehler und doppelte Karten werden nicht importiert.</p>
+        <div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn gold-b" ${ok&&!c.pruef&&!c.fehler?'':'disabled'} onclick="ZP.mcImport(this)">${ok} ${ok===1?'Karte':'Karten'} in die Warteschlange</button></div></div>`; }
+
+    const _mmx=PAGES.mitmachx;
+    PAGES.mitmachx=function(){ let h=_mmx.apply(this,arguments); const t=D.mkTab||'dc'; if(typeof h!=='string'||!MKT[t]) return h;
+      h=h.replace(/<p class="sub">Etwa jeder 10\. Post[\s\S]*?<\/p>/,'<p class="sub">Etwa jeder 15. Inhalt im Feed und im Player ist eine Mitmach-Karte. Jedes Mitglied sieht nur Karten, die es noch nicht beantwortet hat. Jeden Tag um 0 Uhr rückt pro Format die nächste Karte aus der Warteschlange nach. Ist die Warteschlange leer, kommt die Karte zurück, die am längsten nicht lief (frühestens nach 60 Tagen). Solange noch nichts eingestellt ist, zeigt die App Beispiel-Karten.</p>');
+      const k='<div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:16px">', i=h.indexOf(k);
+      if(i>=0){ const e=h.indexOf('</div>',i)+6; h=h.slice(0,e)+standBox(t)+csvBox(t)+h.slice(e); }
+      return h; };
+    ZP.mcCsv=csvParse; ZP.mcZeile=zeile;  // für Tests
+  }
+
+  if(typeof PAGES==='object' && typeof PAGES.feedx==='function'){
+    const SPB={liste:undefined, media:null, up:false};
+    const dl=d=>{ const x=new Date(d.getTime()-d.getTimezoneOffset()*6e4); return x.toISOString().slice(0,16); };
+    const zt=t=>new Date(t).toLocaleString('de-DE',{dateStyle:'short',timeStyle:'short'});
+    async function spLaden(){ try{ SPB.liste=await RPC('sp_beitrag_admin_liste'); SPB.err=0; }catch(e){ SPB.liste=[]; SPB.err=1; } if(route()==='feedx') render(); }
+    ZP.spDatei=async inp=>{ const f=inp.files&&inp.files[0]; if(!f) return;
+      const typ=/^video\//.test(f.type)?'video':/^image\//.test(f.type)?'bild':null; if(!typ) return toast('Bitte ein Bild oder Video wählen');
+      if(f.size>50*1024*1024) return toast('Die Datei ist größer als 50 MB');
+      SPB.up=true; const lab=document.getElementById('sp-up'); if(lab) lab.textContent='Lädt hoch …';
+      try{ const ext=(f.name.split('.').pop()||'bin').toLowerCase().replace(/[^a-z0-9]/g,''), path=`${zUid()}/salesplace/${Date.now()}.${ext}`;
+        const r=await fetch(`${SB_URL}/storage/v1/object/medien/${path}`,{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+await zToken(),'Content-Type':f.type,'x-upsert':'false'},body:f});
+        if(!r.ok) throw new Error('Hochladen fehlgeschlagen ('+r.status+')');
+        SPB.media={url:`${SB_URL}/storage/v1/object/public/medien/${path}`,typ,name:f.name}; if(lab) lab.textContent='✓ '+f.name;
+      }catch(e){ SPB.media=null; if(lab) lab.textContent='⚠️ '+e.message; }
+      SPB.up=false; };
+    ZP.spSave=async b=>{ if(SPB.up) return toast('Datei lädt noch hoch …');
+      const t=(document.getElementById('sp-t')||{}).value||'', s=(document.getElementById('sp-s')||{}).value, e=(document.getElementById('sp-e')||{}).value;
+      if(!t.trim()&&!SPB.media) return toast('Bitte Text oder Datei angeben'); if(!e) return toast('Bitte ein Ende wählen');
+      b.disabled=true;
+      try{ const j=await RPC('sp_beitrag_admin_speichern',{p_id:null,p_text:t,p_media_url:SPB.media?SPB.media.url:null,p_media_typ:SPB.media?SPB.media.typ:null,p_start:s?new Date(s).toISOString():null,p_ende:new Date(e).toISOString()});
+        if(!j||!j.ok) throw new Error(j&&j.grund==='zeit'?'Das Ende muss nach dem Start liegen':'Speichern hat nicht geklappt');
+        toast('Salesplace-Beitrag gespeichert'); SPB.media=null; ['sp-t','sp-s','sp-e'].forEach(id=>{ const x=document.getElementById(id); if(x){ x.value=x.defaultValue=''; } });
+        SPB.liste=undefined; render();
+      }catch(err){ b.disabled=false; toast('⚠️ '+err.message); } };
+    ZP.spEnde=async(id,b)=>{ if(!confirm('Diesen Salesplace-Beitrag jetzt beenden? Er verschwindet aus Feed und Player.')) return; b.disabled=true;
+      try{ await RPC('sp_beitrag_admin_beenden',{p_id:id}); toast('Beendet'); SPB.liste=undefined; render(); }catch(e){ b.disabled=false; } };
+    function spCard(){ if(SPB.liste===undefined){ SPB.liste=null; spLaden(); }
+      const now=Date.now(), l=SPB.liste||[];
+      const st=p=>new Date(p.start_at)>now?['Geplant','#B8892E']:new Date(p.ende_at)>now?['Läuft','#087A4B']:['Beendet','#7A8494'];
+      const row=p=>{ const [s,c]=st(p); return `<div class="item"><div style="flex:1;min-width:0"><b style="display:block">${esc((p.text||'').slice(0,90))||(p.media_typ==='video'?'🎬 Video':'🖼️ Bild')}</b><span class="muted" style="font-size:12.5px">${p.media_typ?(p.media_typ==='video'?'🎬 Video · ':'🖼️ Bild · '):''}${zt(p.start_at)} bis ${zt(p.ende_at)}</span></div><span style="color:${c};font-weight:700;font-size:12.5px;margin-right:8px">${s}</span>${s!=='Beendet'?`<button class="btn sm red" onclick="ZP.spEnde(${p.id},this)">Beenden</button>`:''}</div>`; };
+      const jetzt=new Date(), bis=new Date(jetzt.getTime()+7*864e5);
+      return `<div class="card" style="margin-top:16px"><h3>Salesplace-Beiträge</h3>
+        <p class="muted" style="font-size:12.5px;margin-top:0">Erscheinen nur, solange sie laufen: der neueste an 2. Stelle in Feed und Player, weitere etwa an jeder 20. Stelle. Ohne laufenden Beitrag gibt es keine Salesplace-Beiträge im Feed.</p>
+        ${SPB.err?'<p style="color:#e5484d;font-size:13px">Fehlt noch: salesplace-runde50-block-c.sql in Supabase ausführen.</p>':''}
+        <div class="grid g2" style="gap:12px">
+          <div><label class="f">Text<textarea id="sp-t" class="in" rows="4" maxlength="2000" placeholder="Was soll die Community sehen?"></textarea></label>
+            <p class="muted" style="font-size:12.5px;margin:10px 0 4px">Bild oder Video (optional)</p><div class="row" style="gap:8px"><input type="file" accept="image/*,video/*" onchange="ZP.spDatei(this)"><span id="sp-up" class="muted" style="font-size:12.5px">${SPB.media?'✓ '+esc(SPB.media.name):''}</span></div></div>
+          <div><label class="f">Start<input id="sp-s" class="in" type="datetime-local" value="${dl(jetzt)}"></label>
+            <label class="f" style="margin-top:10px">Ende<input id="sp-e" class="in" type="datetime-local" value="${dl(bis)}"></label>
+            <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn gold-b" onclick="ZP.spSave(this)">Beitrag einstellen</button></div></div></div>
+        <div style="margin-top:14px">${SPB.liste===null?'<p class="muted">Lädt …</p>':l.length?l.map(row).join(''):'<p class="muted" style="font-size:13px">Noch keine Salesplace-Beiträge.</p>'}</div></div>`; }
+    const _fx=PAGES.feedx; PAGES.feedx=function(){ const h=_fx.apply(this,arguments); return typeof h==='string'?h+spCard():h; };
+  }
+
   /* ---------- Start ---------- */
   drawNav(); liveDraw();
   if(LOADED){ if(['affiliate','mitteilungen','live','mitmachx','punktex','bonuslauf'].includes(route())) render(); }
