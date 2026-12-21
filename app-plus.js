@@ -2526,3 +2526,12 @@ try{ if(typeof MB_ST!=='undefined' && !MB_ST.vergeben) MB_ST.vergeben=['Geschlos
   // Abo aus der Einladung merken (member_einladung liefert es mit)
   if(S.invite&&typeof rpc==='function') rpc('member_einladung',{p_token:S.invite.token}).then(j=>{ if(j&&j.ok&&S.invite) S.invite.abo=j.abo; }).catch(()=>{});
 })();
+
+/* ===== r51c · Helping Hand: neuer Text auch in der Abzeichen-Galerie ===== */
+(function(){
+  const ALT='3 Verbesserungsvorschläge für Salesplace gegeben', NEU='Ein Verbesserungsvorschlag, den Salesplace umsetzt';
+  function fix(){ const r=document.getElementById('app')||document.body; if(!r||!(r.textContent||'').includes(ALT)) return;
+    const w=document.createTreeWalker(r,NodeFilter.SHOW_TEXT); let n; while((n=w.nextNode())) if(n.nodeValue.includes(ALT)) n.nodeValue=n.nodeValue.split(ALT).join(NEU); }
+  const _rd=render; render=function(){ const x=_rd.apply(this,arguments); try{ fix(); }catch(e){} return x; };
+  setInterval(()=>{ try{ fix(); }catch(e){} },1500);
+})();
