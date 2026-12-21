@@ -441,6 +441,7 @@
     ['abzeichen','Abzeichen','Was in deinem Profil zu sehen ist','medaille',t=>/^(Welche Abzeichen|Abzeichen mit Partner)/.test(t)],
     ['einladen','Freunde einladen','Dein persönlicher Einladungslink','handschlag',t=>/^Member einladen/.test(t)],
     ['benachrichtigungen','Benachrichtigungen','Was du mitbekommst','mitteilungen',t=>/^Benachrichtigung/.test(t)],
+    ['blockiert','Blockiert','Mitglieder, die du blockiert hast','verboten',t=>/^Blockiert/.test(t)],
     ['konto','Konto','Abo, Abmelden und Rechtliches','einstellungen',t=>/^Konto/.test(t)]
   ];
   const _settings = PAGES.einstellungen;
@@ -1047,7 +1048,7 @@
         if(typeof plusModal==='function') return plusModal(e.typ==='gast'?'bei Gastbeiträgen live dabei sein':e.typ==='vortrag'?'bei Partner-Vorträgen live dabei sein':'beim Motivations-Call live dabei sein');
         return lockSheet(e);
       }
-      LV.open={id,termin}; LV.sent=0; LV.seenT=Date.now();
+      LV.open={id,termin}; LV.sent=0; LV.seenT=Date.now(); LV.t0=0; LV.hb=0;
       let o=$('chlvo'); if(o) o.remove();
       o=document.createElement('div'); o.id='chlvo';
       o.innerHTML=`<div class="lvo-in"><div class="lvo-h"><span class="lv-dot" style="display:none"></span><span style="min-width:0"><b>${esc2(e.titel)}</b><small>${esc2(label(e))} · ${hm(e.s)}–${hm(e.e)}</small></span><button class="lvo-x" aria-label="Schließen" onclick="APLUS_lvClose()">×</button></div>
@@ -1077,7 +1078,10 @@
       if(!e || T(e.e)<=now()){ const b=$('lvo-v'); if(b&&b.dataset.m!=='end'){ b.dataset.m='end'; b.innerHTML='<div class="lvo-wait"><b style="font-size:20px;color:#fff">Danke fürs Dabeisein!</b><span style="opacity:.7;font-size:13px">Der Call ist vorbei.</span></div>'; } return; }
       const c=document.querySelector('[data-lvo-cd]'); if(c) c.textContent=cd(T(e.s)-now());
       drawVideo(false);
-      if(!LV.sent && T(e.s)<=now() && Date.now()-LV.seenT>5*60000){ LV.sent=1; rpc('live_dabei',{p_event:e.id}).catch(()=>{}); }
+      /* r51: Lernstunde – der Server misst die Zeit (Morgen-Call ab 5 Min., Vortrag/Gastbeitrag ab 15 Min.) */
+      if(T(e.s)<=now() && Date.now()-(LV.hb||0)>60000){ LV.hb=Date.now(); if(!LV.t0) LV.t0=Date.now(); rpc('live_offen',{p_event:e.id}).catch(()=>{}); }
+      { const need=(e.typ==='motivation'?5:15)*60000+20000;
+        if(!LV.sent && LV.t0 && Date.now()-LV.t0>need){ LV.sent=1; rpc('live_dabei',{p_event:e.id}).then(j=>{ if(!j||!j.ok){ LV.sent=0; LV.t0=Date.now()-need+60000; } }).catch(()=>{ LV.sent=0; }); } }
       if(e.fragen && Date.now()-LV.qt>6000) loadQ();
     }
     window.APLUS_lvClose=function(){ const o=$('chlvo'); if(o) o.remove(); LV.open=null; document.documentElement.style.overflow=''; try{ if(S.player){ S.player.paused=false; } }catch(e){} };
@@ -2353,4 +2357,172 @@ try{ if(typeof MB_ST!=='undefined' && !MB_ST.vergeben) MB_ST.vergeben=['Geschlos
   const _rd50=render; render=function(){ const r=_rd50.apply(this,arguments); try{ fzScan(); fixBl(); }catch(e){} return r; };
   setInterval(()=>{ try{ fzScan(); fixBl(); }catch(e){} },1500);
   try{ if(route()==='feed') render(); }catch(e){}
+})();
+
+/* ===== r51 · Block D: Posten oben im Feed, Feed-Reihenfolge, Blockieren, Monatsumsatz im Job, Medaillen-Texte, Beispielprofil ===== */
+(function(){
+  const E=s=>esc(String(s??'')), $=id=>document.getElementById(id), msg=t=>{ try{ toastMsg(t); }catch(e){ alert(t); } };
+  const vn=n=>String(n||'').trim().split(/\s+/)[0]||'';
+  const meAv=(px)=>`<span class="rounded-full overflow-hidden shrink-0 inline-block" style="width:${px}px;height:${px}px">${avatar(ME.name)}</span>`;
+
+  /* ---------- 1) Feld „Was gibt's Neues?“ + Fenster mit Bestätigung ---------- */
+  const THEMEN=['Erfolg','Learning','Frage','Alltag'];
+  let CP=null;
+  function cpBox(){ if(!S.member||S.onePost) return '';
+    return `<div class="card p-3 flex items-center gap-3" id="cpBox">${meAv(40)}
+      <button type="button" class="flex-1 text-left rounded-full border border-line px-4 py-2.5 text-sm text-muted" style="background:rgb(var(--panel))" onclick="APLUS_cpOpen()">Was gibt's Neues, ${E(vn(ME.name))}?</button>
+      <button type="button" class="p-2 text-muted" title="Bild hinzufügen" aria-label="Bild hinzufügen" onclick="APLUS_cpOpen(1)"><svg class="ci"><use href="#i-bild"/></svg></button></div>`; }
+  function cpShell(inner){ $('modal').innerHTML=`<div class="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4" onclick="APLUS_cpClose()">
+      <div class="card w-full max-w-md p-5 relative max-h-[92vh] overflow-y-auto" onclick="event.stopPropagation()">${inner}</div></div>`; }
+  function cpDraw(){ if(!CP) return;
+    if(CP.step===2){
+      cpShell(`<p class="font-semibold mb-1">Bereit zum Veröffentlichen?</p><p class="text-xs text-muted mb-4">So sehen alle Mitglieder deinen Beitrag. Er ist sofort online.</p>
+        <div class="rounded-xl border border-line overflow-hidden"><div class="p-3 flex items-center justify-between gap-2"><span class="inline-flex items-center gap-2">${meAv(32)}<b class="text-sm">${E(vn(ME.name))}</b></span>
+          <span class="text-[10px] uppercase tracking-wider text-gold border border-line rounded-full px-2 py-0.5">${E(CP.kat)}</span></div>
+          ${CP.prev?`<img src="${CP.prev}" class="w-full block" style="max-height:340px;object-fit:cover">`:''}
+          ${CP.text?`<p class="p-3 text-sm" style="white-space:pre-wrap;overflow-wrap:anywhere">${E(CP.text)}</p>`:''}</div>
+        <p id="cpErr" class="text-sm mt-3" style="color:#e5484d;min-height:1em"></p>
+        <div class="grid grid-cols-2 gap-2 mt-1"><button type="button" class="btn-ghost" onclick="APLUS_cpBack()">Zurück</button>
+          <button type="button" class="btn-gold" id="cpGo" onclick="APLUS_cpPost(this)">Jetzt veröffentlichen</button></div>`);
+      return; }
+    cpShell(`<div class="flex items-center justify-between mb-3"><span class="inline-flex items-center gap-2">${meAv(36)}<b>${E(vn(ME.name))}</b></span>
+        <button type="button" class="text-muted text-xl" onclick="APLUS_cpClose()" aria-label="Schließen"><svg class="ci"><use href="#i-schliessen"/></svg></button></div>
+      <textarea id="cpT" maxlength="1000" class="input text-sm w-full" style="min-height:130px" placeholder="Was gibt's Neues, ${E(vn(ME.name))}?" oninput="APLUS_cpIn(this)">${E(CP.text)}</textarea>
+      <div class="flex justify-end text-[11px] text-muted mt-1"><span id="cpN">${CP.text.length} / 1000</span></div>
+      ${CP.prev?`<div class="relative mt-2"><img src="${CP.prev}" class="w-full rounded-xl block" style="max-height:260px;object-fit:cover"><button type="button" onclick="APLUS_cpNoImg()" class="absolute top-2 right-2 rounded-full px-2 py-1 text-xs" style="background:rgba(0,0,0,.7);color:#fff" aria-label="Bild entfernen">✕</button></div>`:''}
+      <p class="text-xs text-muted mt-3 mb-2">Thema</p>
+      <div class="flex flex-wrap gap-2">${THEMEN.map(t=>`<button type="button" onclick="APLUS_cpKat('${t}')" class="text-sm px-3 py-1.5 rounded-full border" style="${CP.kat===t?'background:#087A4B;border-color:#087A4B;color:#fff':'border-color:rgb(var(--line))'}">${t}</button>`).join('')}</div>
+      <p id="cpErr" class="text-sm mt-3" style="color:#e5484d;min-height:1em"></p>
+      <div class="flex items-center justify-between gap-3 mt-1">
+        <label class="btn-ghost text-sm cursor-pointer inline-flex items-center gap-1.5"><svg class="ci"><use href="#i-bild"/></svg> ${CP.prev?'Anderes Bild':'Bild'}<input id="cpF" type="file" accept="image/*" class="hidden" onchange="APLUS_cpImg(this)"></label>
+        <button type="button" class="btn-gold" onclick="APLUS_cpNext()">Weiter</button></div>
+      <p class="text-[11px] text-muted mt-3">Höchstens 2 Beiträge pro Tag. Bitte keine Kontaktdaten, keine Werbung.</p>`);
+    const t=$('cpT'); if(t){ t.focus(); t.setSelectionRange(t.value.length,t.value.length); } }
+  window.APLUS_cpOpen=function(img){ if(!S.member){ go('login'); return; } CP=CP||{text:'',kat:null,file:null,prev:null,step:1}; CP.step=1; cpDraw();
+    if(img){ const f=$('cpF'); if(f) f.click(); } };
+  window.APLUS_cpClose=function(){ if(CP&&CP.step===1&&(CP.text.trim()||CP.file)&&!confirm('Entwurf verwerfen?')) return; if(CP&&CP.prev) URL.revokeObjectURL(CP.prev); CP=null; $('modal').innerHTML=''; };
+  window.APLUS_cpIn=function(t){ CP.text=t.value; const n=$('cpN'); if(n) n.textContent=t.value.length+' / 1000'; };
+  window.APLUS_cpKat=function(k){ CP.kat=k; cpDraw(); };
+  window.APLUS_cpImg=function(inp){ const f=inp.files&&inp.files[0]; if(!f) return;
+    if(!/^image\//.test(f.type)){ const e=$('cpErr'); if(e) e.textContent='Bitte ein Bild auswählen.'; return; }
+    if(f.size>15*1024*1024){ const e=$('cpErr'); if(e) e.textContent='Das Bild ist größer als 15 MB.'; return; }
+    if(CP.prev) URL.revokeObjectURL(CP.prev); CP.file=f; CP.prev=URL.createObjectURL(f); cpDraw(); };
+  window.APLUS_cpNoImg=function(){ if(CP.prev) URL.revokeObjectURL(CP.prev); CP.file=null; CP.prev=null; cpDraw(); };
+  window.APLUS_cpNext=function(){ const e=$('cpErr'); CP.text=($('cpT')||{}).value||CP.text;
+    if(!CP.text.trim()&&!CP.file){ e.textContent='Schreib etwas oder füge ein Bild hinzu.'; return; }
+    if(!CP.kat){ e.textContent='Bitte wähl ein Thema: Erfolg, Learning, Frage oder Alltag.'; return; }
+    CP.text=CP.text.trim(); CP.step=2; cpDraw(); };
+  window.APLUS_cpBack=function(){ CP.step=1; cpDraw(); };
+  window.APLUS_cpPost=async function(b){ if(!CP||CP.busy) return; CP.busy=1; const e=$('cpErr'); b.disabled=true; b.textContent=CP.file?'Lädt hoch … 0 %':'Wird veröffentlicht …';
+    try{ let url=null; if(CP.file) url=await upload(CP.file,pr=>{ b.textContent='Lädt hoch … '+Math.round(pr*100)+' %'; });
+      const j=await rpc('post_neu',{p_kategorie:CP.kat,p_text:CP.text,p_media_url:url,p_media_typ:url?'bild':null});
+      if(!j||!j.ok) throw new Error(j&&j.grund==='limit'?'Du hast heute schon 2 Beiträge gepostet. Morgen geht es weiter!':j&&j.grund==='kategorie'?'Dieses Thema ist noch nicht freigeschaltet. Bitte versuch es später noch einmal.':'Veröffentlichen hat nicht geklappt. Bitte versuch es noch einmal.');
+      if(CP.prev) URL.revokeObjectURL(CP.prev); CP=null; $('modal').innerHTML=''; S.myPosts=null; try{ window.scrollTo({top:0,behavior:'smooth'}); }catch(x){}
+      await feedLoad(); msg('Veröffentlicht ✓');
+    }catch(x){ CP.busy=0; b.disabled=false; b.textContent='Jetzt veröffentlichen'; if(e) e.textContent=x.message||'Veröffentlichen hat nicht geklappt.'; } };
+
+  /* ---------- 2) Feed-Reihenfolge: Gefolgte + Entdecken (Server) ---------- */
+  const _rpc51=rpc;
+  rpc=async function(fn,body){
+    if(fn==='feed_laden'&&S.member&&body&&body.p_member==null&&!S.onePost){
+      const more=!!body.p_vor, have=new Set((more?(S.rp||[]):[]).map(p=>p.rid));
+      const r=await _rpc51.call(this,'feed_mix',{p_offset:more?(S.rp||[]).length:0,p_limit:body.p_limit||20,p_kats:body.p_kats||null});
+      return Array.isArray(r)?r.filter(p=>!have.has(p.id)):r;
+    }
+    const r=await _rpc51.apply(this,arguments);
+    if(fn==='profil_laden'&&body&&r){ S.pl51=S.pl51||{}; S.pl51[+body.p_member]=r; }
+    if((fn==='chat_starten'||fn==='nachricht_senden'||fn==='kommentar_neu'||fn==='kommentar_antwort')&&r&&r.grund==='blockiert') throw new Error('Das geht nicht: Ihr habt euch blockiert.');
+    return r;
+  };
+
+  /* ---------- 3) Blockieren ---------- */
+  window.APLUS_blk=async function(mid,name){ if(!S.member) return;
+    const n=vn(name)||'dieses Mitglied';
+    if(!confirm(`${n} blockieren?\n\nIhr seht euch dann gegenseitig nicht mehr: keine Beiträge, Kommentare, Nachrichten und Kontaktvorschläge. ${n} erfährt davon nichts. Aufheben kannst du das jederzeit in den Einstellungen unter „Blockiert“.`)) return;
+    try{ const j=await rpc('block_umschalten',{p_member:+mid}); if(!j||!j.ok) throw 0;
+      if(j.blockiert===false){ await rpc('block_umschalten',{p_member:+mid}); }
+      S.rp=(S.rp||[]).filter(p=>+p.mid!==+mid); if(Array.isArray(S.kv)) S.kv=S.kv.filter(m=>+m.id!==+mid); S.bl51=null;
+      try{ closeSheet(); }catch(e){} try{ closeModal(); }catch(e){} render(); msg(n+' ist blockiert.'); feedLoad();
+    }catch(e){ msg('Blockieren hat nicht geklappt. Bitte versuch es noch einmal.'); } };
+  window.APLUS_unblk=async function(mid,btn){ if(btn) btn.disabled=true;
+    try{ const j=await rpc('block_umschalten',{p_member:+mid}); if(!j||!j.ok) throw 0; if(j.blockiert===true) await rpc('block_umschalten',{p_member:+mid});
+      S.bl51=null; msg('Blockierung aufgehoben'); try{ closeModal(); }catch(e){} render(); feedLoad();
+    }catch(e){ if(btn) btn.disabled=false; msg('Aufheben hat nicht geklappt.'); } };
+  window.APLUS_postMenu=function(id){ const p=(S.feedList||S.rp||[]).find(x=>x.id===id)||(S.rp||[]).find(x=>x.id===id); if(!p) return;
+    sheet(`<div class="flex justify-between items-center"><p class="font-semibold">Beitrag von ${E(vn(p.full||p.a))}</p><button onclick="closeSheet()" class="text-muted text-xl"><svg class="ci"><use href="#i-schliessen"/></svg></button></div>
+      <div class="mt-3 space-y-2"><button class="btn-ghost w-full text-left" onclick="closeSheet();reportPost(${id})"><svg class="ci"><use href="#i-hinweis"/></svg> Beitrag melden</button>
+      <button class="btn-ghost w-full text-left" style="color:#e5484d" onclick="APLUS_blk(${+p.mid},'${E(String(p.full||p.a).replace(/'/g,''))}')"><svg class="ci"><use href="#i-verboten"/></svg> ${E(vn(p.full||p.a))} blockieren</button></div>`); };
+  function decoFeed(){ if(!S.member||route()!=='feed') return;
+    document.querySelectorAll('#app article.card').forEach(a=>{ if(a.dataset.bm51) return; const b=a.querySelector('[onclick*="toggleLike("]'); if(!b) return;
+      const m=(b.getAttribute('onclick')||'').match(/toggleLike\((\d+),/); if(!m) return; a.dataset.bm51='1'; const id=+m[1];
+      const p=(S.feedList||[]).find(x=>x.id===id)||(S.rp||[]).find(x=>x.id===id); if(!p||!p.real||p.mine) return;
+      const head=a.firstElementChild, right=head&&head.lastElementChild; if(!right) return;
+      right.insertAdjacentHTML('beforeend',`<button type="button" class="text-muted px-1" style="font-size:18px;line-height:1" title="Mehr" aria-label="Mehr Optionen" onclick="event.stopPropagation();APLUS_postMenu(${id})">⋯</button>`); }); }
+  // Profil-Fenster: Melden / Blockieren bzw. Blockierung aufheben
+  if(typeof memberModal==='function'){ const _mm51=memberModal;
+    memberModal=async function(mid){ const r=await _mm51.apply(this,arguments);
+      try{ if(!S.member||+mid===+S.member.id) return r; const p=(S.pl51||{})[+mid]; const box=document.querySelector('#modal .card'); if(!p||!box||box.querySelector('[data-blk51]')) return r;
+        const n=vn(p.name);
+        if(p.blockiert){ box.querySelectorAll('#mmBtn,[onclick^="startChat"]').forEach(x=>x.style.display='none');
+          box.insertAdjacentHTML('afterbegin',`<div data-blk51 class="rounded-xl p-3 mb-3 text-sm" style="background:rgba(229,72,77,.08);border:1px solid rgba(229,72,77,.35)">Du hast ${E(n)} blockiert. Ihr seht euch gegenseitig nicht. <button class="text-gold underline" onclick="APLUS_unblk(${+mid},this)">Aufheben</button></div>`); }
+        else box.insertAdjacentHTML('beforeend',`<div data-blk51 class="flex justify-center gap-5 mt-4 text-xs text-muted"><button onclick="mReport('member',${+mid},'dieses Profil')">Profil melden</button><button onclick="APLUS_blk(${+mid},'${E(String(p.name).replace(/'/g,''))}')">${E(n)} blockieren</button></div>`);
+      }catch(e){} return r; }; }
+  // Einstellungen: Liste „Blockiert“
+  function blkCard(){ if(!S.member) return '';
+    if(S.bl51===undefined||S.bl51===null){ if(!S._bl51L){ S._bl51L=1; rpc('blockiert_liste',{}).then(l=>{ S.bl51=Array.isArray(l)?l:[]; }).catch(()=>{ S.bl51=[]; }).finally(()=>{ S._bl51L=0; if(route()==='einstellungen'&&S.setSub==='blockiert') render(); }); } }
+    const l=S.bl51||[];
+    return `<div class="card p-4"><p class="font-semibold mb-1">Blockiert</p><p class="text-xs text-muted mb-2">Mit blockierten Mitgliedern seht ihr euch gegenseitig nicht: keine Beiträge, Kommentare, Nachrichten oder Vorschläge.</p>
+      ${S.bl51==null?'<p class="text-sm text-muted">Lädt …</p>':l.length?l.map(m=>`<div class="flex items-center justify-between gap-3 py-2 border-t border-line"><span class="inline-flex items-center gap-2 min-w-0"><span class="w-8 h-8 rounded-full overflow-hidden shrink-0">${m.avatar_url?`<img src="${E(m.avatar_url)}" class="w-full h-full object-cover">`:initAv(m.name)}</span><span class="text-sm truncate">${E(m.name)}</span></span><button class="btn-ghost text-xs" onclick="APLUS_unblk(${+m.id},this)">Aufheben</button></div>`).join(''):'<p class="text-sm text-muted">Du hast niemanden blockiert.</p>'}</div>`; }
+  if(typeof notifCard==='function'){ const _nc51=notifCard; notifCard=function(){ return _nc51.apply(this,arguments)+blkCard(); }; }
+
+  /* ---------- 4) Job: „Angestrebter Monatsumsatz“ ---------- */
+  S.ums51={};
+  fetch(`${SB_URL}/rest/v1/jobs_public?select=id,umsatz_ziel`,{headers:{apikey:SB_KEY}}).then(r=>r.ok?r.json():[]).then(l=>{ (l||[]).forEach(x=>{ if(x.umsatz_ziel) S.ums51[100000+x.id]=x.umsatz_ziel; }); if(route()==='jobs') render(); }).catch(()=>{});
+  if(typeof jobDetail==='function'){ const _jd51=jobDetail;
+    jobDetail=function(j){ let h=_jd51.apply(this,arguments); const u=j&&S.ums51[j.id];
+      if(u){ const fact=`<div class="rounded-xl px-3 py-2.5 border border-line" style="background:rgb(var(--panel))"><p class="text-[10px] uppercase tracking-wider text-muted">Angestrebter Monatsumsatz</p><p class="text-sm font-semibold mt-0.5 leading-snug">${E(u)}</p></div>`;
+        const k='<div class="grid grid-cols-2 gap-2 mt-3">'; h=h.includes(k)?h.replace(k,k+fact):h; }
+      return h; }; }
+
+  /* ---------- 5) Medaillen- und Abzeichen-Texte ---------- */
+  try{ const set=(n,t)=>{ const m=MEDALS.find(x=>x[0]===n); if(m) m[1]=t; };
+    set('Top-Beitrag','Ein Beitrag, den 25 % aller Mitglieder geliked haben'); set('Sozialisiert','5 Mitglieder im Monat bewertet (1 pro Tag zählt)');
+    set('Lernstunde','12 Morgen-Calls (ab 5 Min.) oder 3 Livevorträge (ab 15 Min.) im Monat');
+    BADGES.forEach(g=>g[1].forEach(b=>{ if(b[0]==='Helping Hand') b[1]='Ein Verbesserungsvorschlag, den Salesplace umsetzt'; })); }catch(e){}
+
+  /* ---------- 6) Beispielprofil vor der Anmeldung (keine echte Person) ---------- */
+  const DEMO={ name:'David', rank:'Rainmaker', role:'Closer', years:7, country:'Deutschland', langs:'DE, EN', bio:'High-Ticket Closer für Coaching & B2B-Software · Remote · Fokus auf ehrliche Gespräche statt Druck', followers:1284, following:211, rating:4.9,
+    badges:['Day One','Premium','Identität geprüft','High-Ticket','Hired via Salesplace','Challenger'],
+    medals:[['Dranbleiber',6],['Creator',4],['Kommentator',5],['Helfer',3],['Lernstunde',4],['Top-Beitrag',2],['Punktejäger',3],['Vermittelt',2],['Erfolgsnachweis',3]] };
+  function demoMe(){ if(S.user) return; Object.assign(ME,DEMO,{badges:DEMO.badges.slice(),medals:DEMO.medals.map(m=>m.slice())}); S.badgesShown=DEMO.badges.slice(0,5); }
+  const NW_DEMO=[['Provisionsabrechnungen','12 Monate, geprüft'],['High-Ticket-Abschluss','ab 5.000 €, geprüft'],['Ausbildungszertifikat','geprüft'],['Identität','Ausweis geprüft']];
+  if(PAGES&&typeof PAGES.profile==='function'){ const _pp51=PAGES.profile;
+    PAGES.profile=function(){ demoMe(); let h=_pp51.apply(this,arguments);
+      if(!S.user){ const k='<div class="mt-7"><p class="text-xs uppercase tracking-wider text-muted mb-3">Abzeichen und Medaillen</p>';
+        const nw=`<div class="mt-7"><p class="text-xs uppercase tracking-wider text-muted mb-3">Geprüfte Nachweise</p><div class="grid grid-cols-2 gap-2">${NW_DEMO.map(([t,d])=>`<div class="rounded-xl border border-line p-3" style="background:rgb(var(--panel))"><p class="text-sm font-semibold"><svg class="ci" style="color:#087A4B"><use href="#i-erledigt"/></svg> ${t}</p><p class="text-xs text-muted mt-0.5">${d}</p></div>`).join('')}</div></div>`;
+        if(h.includes(k)) h=h.replace(k,nw+k); }
+      return h; }; }
+  demoMe();
+
+  /* ---------- Feed: Feld oben + „⋯“ an Beiträgen ---------- */
+  if(PAGES&&typeof PAGES.feed==='function'){ const _pf51=PAGES.feed;
+    PAGES.feed=function(){ const h=_pf51.apply(this,arguments); const k='<section class="w-full max-w-[480px] py-6 space-y-6">';
+      return h.includes(k)?h.replace(k,k+cpBox()):h; }; }
+  const _rd51=render; render=function(){ const r=_rd51.apply(this,arguments); try{ decoFeed(); }catch(e){} return r; };
+  setInterval(()=>{ try{ decoFeed(); }catch(e){} },1500);
+  try{ if(route()==='feed'||route()==='profile') render(); }catch(e){}
+})();
+
+/* ===== r51b · Bestätigungs-Mail: Vorname, Abo und Einladung mitschicken (für die passende Anrede) ===== */
+(function(){
+  if(typeof authCall!=='function') return; const _ac=authCall;
+  authCall=function(path,body){
+    try{ if(path==='signup'&&body){ const d=Object.assign({},body.data||{}); const v=S.invite&&S.invite.st==='ok'?S.invite:null;
+        if(v){ if(!d.name&&v.name) d.name=v.name; d.einladung=v.token; if(v.abo) d.abo=v.abo; }
+        if(d.name&&!d.vorname) d.vorname=String(d.name).trim().split(/\s+/)[0];
+        body=Object.assign({},body,{data:d}); } }catch(e){}
+    return _ac.call(this,path,body);
+  };
+  // Abo aus der Einladung merken (member_einladung liefert es mit)
+  if(S.invite&&typeof rpc==='function') rpc('member_einladung',{p_token:S.invite.token}).then(j=>{ if(j&&j.ok&&S.invite) S.invite.abo=j.abo; }).catch(()=>{});
 })();

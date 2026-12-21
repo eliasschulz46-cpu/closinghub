@@ -285,7 +285,7 @@ async function loadAll(){
   let rows = await q(`clients?select=*&user_id=eq.${SESSION.uid}`);
   if(!rows.length){
     const m=SESSION.meta||{};
-    rows = await q('clients',{ method:'POST', prefer:'return=representation', body:{ user_id:SESSION.uid, firma:(m.firma||'Meine Firma').slice(0,160), kontakt_name:m.name||null, email:SESSION.email||null } });
+    rows = await q('clients',{ method:'POST', prefer:'return=representation', body:{ user_id:SESSION.uid, firma:(m.firma||'Meine Firma').slice(0,160), kontakt_name:m.name||null, telefon:m.telefon?String(m.telefon).slice(0,40):null, email:SESSION.email||null } });
   }
   ME = rows[0];
   const [jobs, invs, st] = await Promise.all([
@@ -310,7 +310,8 @@ function authView(){
     <div class="tabs" style="justify-content:center"><button class="${reg?'':'on'}" onclick="authMode='login';render()">Anmelden</button><button class="${reg?'on':''}" onclick="authMode='register';render()">Registrieren</button></div>
     <form id="af" class="grid" style="gap:12px" novalidate>
       ${reg?`<label class="f">Firma<input class="in" id="aFirma" autocomplete="organization" required></label>
-      <label class="f">Dein Name<input class="in" id="aName" autocomplete="name" required></label>`:''}
+      <label class="f">Dein Name<input class="in" id="aName" autocomplete="name" required></label>
+      <label class="f">Telefon<input class="in" id="aTel" type="tel" autocomplete="tel" placeholder="für Rückfragen zu deinem ersten Auftrag" required></label>`:''}
       <label class="f">E-Mail<input class="in" id="aMail" type="email" autocomplete="username" required></label>
       <label class="f">Passwort${reg?' (mind. 8 Zeichen)':''}<input class="in" id="aPw" type="password" autocomplete="${reg?'new-password':'current-password'}" required></label>
       ${reg?`<label style="display:flex;gap:8px;font-size:12.5px;color:var(--muted);align-items:flex-start"><input type="checkbox" id="aOk" style="margin-top:3px"><span>Ich akzeptiere die <a href="#" class="lglink" onclick="event.preventDefault();event.stopPropagation();rechtOpen('agb')">AGB</a> und die <a href="#" class="lglink" onclick="event.preventDefault();event.stopPropagation();rechtOpen('datenschutz')">Datenschutzerklärung</a> von Salesplace.</span></label>`:''}
@@ -329,11 +330,12 @@ document.addEventListener('submit', async e=>{
   const label=b.textContent; b.disabled=true; b.textContent='Einen Moment …';
   try{
     if(authMode==='register'){
-      const firma=$('aFirma').value.trim(), name=$('aName').value.trim();
+      const firma=$('aFirma').value.trim(), name=$('aName').value.trim(), telefon=($('aTel')||{value:''}).value.trim();
       if(!firma||!name){ fail('Bitte Firma und Namen ausfüllen.'); return; }
+      if(telefon.replace(/\D/g,'').length<6){ fail('Bitte gib eine Telefonnummer an, damit wir dich bei Rückfragen erreichen.'); return; }
       if(pw.length<8){ fail('Das Passwort braucht mindestens 8 Zeichen.'); return; }
       if(!$('aOk').checked){ fail('Bitte akzeptiere AGB und Datenschutzerklärung.'); return; }
-      const j = await authCall('signup',{ email, password:pw, data:{ firma, name, rolle:'auftraggeber' } });
+      const j = await authCall('signup',{ email, password:pw, data:{ firma, name, telefon, rolle:'auftraggeber' } });
       if(j.access_token){ takeSession(j); LOADED=false; render(); }
       else { ok.textContent='Fast geschafft! Wir haben dir eine E-Mail geschickt. Bestätige den Link darin und melde dich danach hier an.'; ok.style.display='block'; }
     } else {
@@ -361,7 +363,7 @@ function dashboard(){
   return `<div class="row between"><div><h1 class="h1">${greet}${ME.kontakt_name?', '+esc(ME.kontakt_name.split(' ')[0]):''}</h1><p class="sub">${esc(ME.firma)} · Kunde seit ${dt(ME.created_at)}</p></div>
     ${ME.status==='aktiv'?`<button class="btn gold-b" onclick="jobForm()">${ic('plus',15)} Stellenangebot einreichen</button>`:''}</div>
   ${closedNote()}
-  ${bNeu()?`<div class="card" style="border-color:var(--gold);margin-bottom:14px"><div class="row between"><div><b class="gold">${bNeu()} neue Bewerbung${bNeu()>1?'en':''}</b><div class="muted" style="font-size:12.5px">Schau sie dir an und schalte die besten Kandidaten frei.</div></div><a class="btn gold-b sm" href="#jobs">Ansehen</a></div></div>`:''}
+  ${bNeu()?`<div class="card" style="border-color:#087A4B;background:#E6F4EC;margin-bottom:14px"><div class="row between"><div><b style="color:#087A4B">${bNeu()} neue Bewerbung${bNeu()>1?'en':''}</b><div style="font-size:12.5px;color:#2E5A44">Schau sie dir an und schalte die besten Kandidaten frei.</div></div><a class="btn sm" style="background:#087A4B;border-color:#087A4B;color:#fff" href="#jobs">Ansehen</a></div></div>`:''}
   ${ME.status==='aktiv'?JOBS.filter(j=>j.status==='freigabe').map(j=>`<div class="card" style="border-color:var(--gold);margin-bottom:14px"><div class="row between"><div><b class="gold">Deine Anzeige ist bereit</b><div style="margin-top:2px">${esc(j.titel||'Stellenangebot')}</div><div class="muted" style="font-size:12.5px">Bitte kurz prüfen. Danach kannst du sie mit einem Klick veröffentlichen.</div></div><button class="btn gold-b" onclick="reviewJob(${j.id})">Anzeige prüfen & veröffentlichen</button></div></div>`).join(''):''}
   <div class="grid g4">
     ${kpi('Jobs online', live.length, soon.length?soon.length+' laufen bald aus':'alles im grünen Bereich', soon.length?'down':'')}
@@ -395,6 +397,7 @@ const FIELDS=[
   ['umfang','Umfang','text','z. B. Freelance, ca. 20 Std./Woche'],
   ['start_text','Start','text','z. B. ab sofort'],
   ['auftragsdauer','Wie lange?','text','z. B. 3 Monate oder unbefristet'],
+  ['umsatz_ziel','Angestrebter Monatsumsatz (optional)','text','z. B. 8.000 € pro Monat'],
 ];
 function jobsPage(){
   return `<div class="row between"><div><h1 class="h1">Stellenangebote</h1><p class="sub">Reiche Jobs ein und verfolge ihren Status. Wir bereiten jede Anzeige auf, du prüfst sie und veröffentlichst sie selbst.</p></div>
@@ -429,7 +432,7 @@ function reviewJob(id){
   const j=JOBS.find(x=>x.id===id); if(!j) return;
   const cost=fee('fee_job') + (j.top ? (j.kosten_top!==null&&j.kosten_top!==undefined ? +j.kosten_top : fee('fee_top')) : 0);
   const unl=(j.kosten_freischaltung!==null&&j.kosten_freischaltung!==undefined)?+j.kosten_freischaltung:fee('fee_unlock');
-  const rows=[['Gesucht',j.rolle],['Branche',j.branche],['Produkt',j.produkt],['Preis des Produkts',j.ticket],['Provision',j.provision],['Fixum',j.fixum],['Arbeitsmodell',j.modell],['Region',j.region],['Umfang',j.umfang],['Start',j.start_text],['Dauer',j.auftragsdauer]].filter(r=>r[1]);
+  const rows=[['Gesucht',j.rolle],['Branche',j.branche],['Produkt',j.produkt],['Preis des Produkts',j.ticket],['Provision',j.provision],['Fixum',j.fixum],['Arbeitsmodell',j.modell],['Region',j.region],['Umfang',j.umfang],['Start',j.start_text],['Dauer',j.auftragsdauer],['Angestrebter Monatsumsatz',j.umsatz_ziel]].filter(r=>r[1]);
   openModal(`<h3 style="font-size:18px">Anzeige prüfen</h3>
   <p class="muted" style="font-size:13px;margin:4px 0 14px">So erscheint dein Stellenangebot in der Jobbörse. Dein Firmenname bleibt für Bewerber anonym.</p>
   <div style="border:1px solid var(--line);border-radius:14px;padding:16px;background:var(--bg2)">
@@ -494,6 +497,7 @@ function jobForm(id, copyId){
     <input type="checkbox" id="jTop" ${src.top_wunsch||src.top?'checked':''} onchange="jobCost()" style="width:20px;height:20px;margin-top:2px;flex:none;accent-color:#087A4B">
     <span><b>★ Als Top-Job buchen <span class="gold">+ ${eur(ft)} netto</span></b><br><span class="muted" style="font-size:12.5px">Dein Job steht ganz oben in der Jobbörse und ist gold markiert. So sehen ihn die meisten Closer und Setter zuerst.</span></span></label>
   <p class="muted" style="font-size:12.5px;margin-top:12px">Kosten bei Veröffentlichung: <b class="gold" id="jCost" data-f="${f}" data-t="${ft}"></b> · Freischaltung pro Kandidat: <b class="gold">${eur(fee('fee_unlock'))} netto</b>${+PRICES.hire>0?` · Bei Einstellung: <b class="gold">${eur(+PRICES.hire)} netto</b>`:' · Keine Gebühr bei Einstellung'}</p>`}
+  ${!id&&!ME.telefon?`<label class="f" style="margin-top:12px">Deine Telefonnummer<input class="in" id="jTel" type="tel" autocomplete="tel" placeholder="für Rückfragen zu deinem Auftrag"></label>`:''}
   <p id="jErr" class="down" style="display:none;font-size:13px;margin-top:8px"></p>
   <div class="row" style="justify-content:flex-end;margin-top:14px"><button class="btn" onclick="closeModal()">Abbrechen</button><button class="btn gold-b" onclick="saveJob(${id||0},this)">${live?'Änderung zur Prüfung senden':id?'Änderungen speichern':'Zur Prüfung einreichen'}</button></div>`);
   jobCost();
@@ -516,6 +520,8 @@ async function saveJob(id,b){
   if(!v.provision) return fail('Bitte gib die Provision an.');
   if(!v.anfrage_text || v.anfrage_text.length<30) return fail('Bitte beschreib den Job in ein paar Sätzen.');
   if(v.anfrage_text.length>4800) return fail('Die Beschreibung ist zu lang (max. 4.800 Zeichen).');
+  if(!id && !ME.telefon){ const t=(($('jTel')||{}).value||'').trim(); if(t.replace(/\D/g,'').length<6) return fail('Bitte gib deine Telefonnummer an, damit wir dich bei Rückfragen erreichen.');
+    try{ await q(`clients?id=eq.${ME.id}`,{method:'PATCH',body:{telefon:t.slice(0,40)}}); ME.telefon=t.slice(0,40); }catch(e){ return fail('Telefonnummer konnte nicht gespeichert werden. Bitte versuch es noch einmal.'); } }
   b.disabled=true;
   try{
     const send = body => id ? api(`jobs?id=eq.${id}`,{method:'PATCH',prefer:'return=representation',body})
@@ -630,14 +636,16 @@ async function openKandidat(bid,jobId,nr){
   let k=null; try{ k=await api('rpc/client_kandidat_profil',{method:'POST',body:{p_bewerbung:bid}}); }catch(e){}
   if(!k){ openModal('<p>Profil nicht verfügbar.</p><div class="row" style="justify-content:flex-end"><button class="btn" onclick="openBewerbungen('+jobId+')">Zurück</button></div>'); return; }
   const facts=[k.rolle, RANG[(k.rang||1)-1]+' (Rang '+(k.rang||1)+')', k.erfahrung?k.erfahrung+' Jahre Erfahrung':null, k.land, k.sprachen, k.einstellungen?k.einstellungen+'× über Salesplace eingestellt':null].filter(Boolean);
-  /* Für Auftraggeber nur, was Erfahrung belegt: geprüfte Abzeichen, keine Aktivitäts-Medaillen, Punkte, Streak oder Follower */
-  const abzG=(k.abzeichen||[]).filter(a=>/^(Identität geprüft|High-Ticket|Ausgebildet von|Hired via Salesplace|Nachweis)/.test(String(a)));
-  const nw=k.nachweise||[]; window._docs=nw.filter(n=>n.vorschau_url).map(n=>({u:n.vorschau_url,t:(P_ART[n.art]||n.art)+(n.monate?' · '+n.monate+' Mon.':'')}));
+  /* Vor der Freischaltung: Ausbildungszertifikat, Lebenslauf, Abzeichen und Medaillen mit Anzahl – nichts, was auf die Person schließen lässt */
+  const abzG=(k.abzeichen||[]).map(a=>String(a).replace('ClosingHub','Salesplace')).filter(a=>a!=='Partner');
+  const medG=(k.medaillen||[]).filter(m=>Array.isArray(m)&&m[0]&&+m[1]>0);
+  const NW_ORD={ausbildung:0,lebenslauf:1}; const nw=(k.nachweise||[]).slice().sort((a,b)=>(NW_ORD[a.art]??9)-(NW_ORD[b.art]??9)); window._docs=nw.filter(n=>n.vorschau_url).map(n=>({u:n.vorschau_url,t:(P_ART[n.art]||n.art)+(n.monate?' · '+n.monate+' Mon.':'')}));
   openModal(`<div class="row between"><button class="btn sm" onclick="openBewerbungen(${jobId})">← Alle Bewerbungen</button>${pill(...(B_ST[k.status]||[k.status,'']))}</div>
     <div class="row" style="gap:14px;margin-top:14px;align-items:center">${k.frei&&k.avatar_url?`<img src="${esc(k.avatar_url)}" style="width:64px;height:64px;border-radius:50%;object-fit:cover">`:SILHOUETTE}
       <div><h3 style="font-size:19px;margin:0">${k.frei?esc(k.name):'Kandidat '+nr}</h3><div class="muted" style="font-size:12.5px">${k.frei?`<a class="gold" href="mailto:${esc(k.email)}">${esc(k.email)}</a>`:'Name, Bild, Beiträge und Kontakt werden nach der Freischaltung sichtbar.'}</div></div></div>
     <div class="row" style="gap:6px;margin-top:12px;flex-wrap:wrap">${facts.map(f=>pill(f)).join('')}</div>
-    ${abzG.length?`<div style="margin-top:12px"><b style="font-size:13px">Geprüfte Abzeichen</b><div class="row" style="gap:6px;margin-top:6px;flex-wrap:wrap">${abzG.map(a=>`<span class="pill p-gold" title="von Salesplace geprüft">${IC_ABZ}${esc(a)}</span>`).join('')}</div></div>`:''}
+    ${abzG.length?`<div style="margin-top:12px"><b style="font-size:13px">Abzeichen</b><div class="row" style="gap:6px;margin-top:6px;flex-wrap:wrap">${abzG.map(a=>`<span class="pill p-gold" title="${esc(ABZ_TXT[a]||'Abzeichen von Salesplace')}">${abzIc(a)}${esc(a)}</span>`).join('')}</div></div>`:''}
+    ${medG.length?`<div style="margin-top:12px"><b style="font-size:13px">Medaillen</b> <span class="muted" style="font-size:12px">· für Aktivität in der Community</span><div class="row" style="gap:6px;margin-top:6px;flex-wrap:wrap">${medG.map(m=>`<span class="pill" title="${esc(m[0])}: ${+m[1]}× erhalten">${medIc(m[0])}${esc(m[0])} <b style="margin-left:4px">×${+m[1]}</b></span>`).join('')}</div></div>`:''}
     ${k.frei&&k.bio?`<p style="margin-top:12px;font-size:13.5px">${esc(k.bio)}</p>`:''}
     <div style="margin-top:14px"><b style="font-size:13px">Geprüfte Nachweise (${nw.length})</b>${nw.length?' <span class="muted" style="font-size:12px">· persönliche Daten geschwärzt · zum Vergrößern antippen</span>':''}
       ${nw.length?`<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px;margin-top:8px">${nw.map(n=>`<div class="card" style="padding:8px"><div style="aspect-ratio:4/3;border-radius:6px;overflow:hidden;background:#0E1A2B;display:flex;align-items:center;justify-content:center;color:#C9D3E3;font-size:12px;font-weight:700">${n.vorschau_url?`<button type="button" onclick="docView(${window._docs.findIndex(d=>d.u===n.vorschau_url)})" title="Geschwärzte Version ansehen" style="display:block;width:100%;height:100%;padding:0;border:0;cursor:zoom-in;position:relative;background:#fff"><img src="${esc(n.vorschau_url)}" style="width:100%;height:100%;object-fit:cover;object-position:top"><span style="position:absolute;left:6px;bottom:6px;background:rgba(14,26,43,.85);color:#fff;font-size:11px;font-weight:700;padding:3px 8px;border-radius:99px">Ansehen</span></button>`:'<span style="text-align:center;padding:8px">Geschwärzte Vorschau folgt</span>'}</div><div style="font-size:12.5px;margin-top:6px"><b>${esc(P_ART[n.art]||n.art)}</b>${n.monate?' · '+n.monate+' Mon.':''}</div><div class="muted" style="font-size:11.5px">✓ von Salesplace geprüft${n.gegengeprueft?' · gegengeprüft':''}</div></div>`).join('')}</div>`:'<p class="muted" style="font-size:13px;margin-top:4px">Noch keine geprüften Nachweise.</p>'}</div>
@@ -647,6 +655,26 @@ async function openKandidat(bid,jobId,nr){
 }
 
 const IC_ABZ='<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:4px"><path d="M12 2l7 3v6c0 4.6-3 8.6-7 10-4-1.4-7-5.4-7-10V5z"/><path d="M8.8 12l2.2 2.2 4.4-4.4"/></svg>';
+/* Abzeichen- und Medaillen-Icons wie in der App */
+const ABZ_P={b_found:'<path d="M3 21h18M4 10h16M12 3 4 7h16zM6 10v8M10 10v8M14 10v8M18 10v8"/>',b_id:'<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2"/><path d="M6 16c.5-1.6 1.6-2.4 3-2.4s2.5.8 3 2.4M14 10h4M14 13h3"/>',
+  b_diamond:'<path d="M6 4h12l3 5-9 11L3 9zM3 9h18M9.5 4 8 9l4 11 4-11-1.5-5"/>',b_star:'<path d="m12 3 2.7 5.6 6.1.8-4.5 4.3 1.1 6.1L12 16.9 6.6 19.8l1.1-6.1L3.2 9.4l6.1-.8z"/>',
+  b_circle:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2"/>',b_cap:'<path d="m2 9 10-5 10 5-10 5z"/><path d="M6 11.5V16c0 1.4 2.7 3 6 3s6-1.6 6-3v-4.5M22 9v6"/>',
+  b_brief:'<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M3 13h18"/>',b_userplus:'<circle cx="9" cy="8" r="4"/><path d="M2 21c0-3.9 3.1-7 7-7s7 3.1 7 7M19 8v6M16 11h6"/>',
+  b_bulb:'<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.6.5 1 1.2 1 2V16h5.2v-.2c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/>',b_shield:'<path d="M12 3 5 6v5c0 4.5 3 8.2 7 10 4-1.8 7-5.5 7-10V6z"/><path d="m9 12 2 2 4-4"/>',
+  sun:'<circle cx="12" cy="12" r="3.9"/><path d="M12 3.2v2M12 18.8v2M3.2 12h2M18.8 12h2M5.8 5.8l1.4 1.4M16.8 16.8l1.4 1.4M5.8 18.2l1.4-1.4M16.8 7.2l1.4-1.4"/>'};
+const ABZ_MAP={'Day One':'b_found','Gründungsmitglied':'b_found','Premium':'b_star','Inner Circle':'b_circle','Identität geprüft':'b_id','High-Ticket':'b_diamond','Ausgebildet von …':'b_cap',
+  'Hired via Salesplace':'b_brief','Spotlight':'sun','Challenger':'b_star','Recruiter':'b_userplus','Helping Hand':'b_bulb'};
+const ABZ_TXT={'Day One':'Einer der ersten Member','Premium':'Aktives Premium-Abo','Identität geprüft':'Ausweis von Salesplace geprüft','High-Ticket':'Nachgewiesener Abschluss ab 5.000 €','Ausgebildet von …':'Abschluss einer Vertriebsausbildung, Zertifikat geprüft',
+  'Hired via Salesplace':'Schon einmal über Salesplace eingestellt','Spotlight':'Meiste Punkte im eigenen Rang in einem Monat','Challenger':'Start-Challenge geschafft','Recruiter':'Hat Member geworben','Helping Hand':'Hat Salesplace mit einem Vorschlag verbessert'};
+const svgI=(p,c)=>`<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="${c||'currentColor'}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:5px">${p}</svg>`;
+const abzIc=a=>svgI(ABZ_P[ABZ_MAP[String(a).startsWith('Ausgebildet von')?'Ausgebildet von …':a]||'b_shield']);
+const MED_P={'Dranbleiber':'<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4M9 15l2 2 4-4"/>','Creator':'<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',
+  'Kommentator':'<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/><path d="M8.5 11h7M8.5 14h4"/>','Helfer':'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.5"/><path d="M5.6 5.6l3.9 3.9M14.5 14.5l3.9 3.9M18.4 5.6l-3.9 3.9M9.5 14.5l-3.9 3.9"/>',
+  'Lernstunde':'<path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11.5V16c0 1.4 2.7 2.8 6 2.8s6-1.4 6-2.8v-4.5M22 9v6"/>','Sozialisiert':'<circle cx="8.5" cy="8" r="3.2"/><circle cx="16.5" cy="9" r="2.6"/><path d="M2.5 19v-.6a6 6 0 0 1 12 0v.6M15.5 14a5 5 0 0 1 6 4.6v.4"/>',
+  'Punktejäger':'<path d="M3 17l5.5-5.5 4 4L21 7"/><path d="M15 7h6v6"/>','Top-Beitrag':'<path d="M12 3c.6 3 4.5 4.6 4.5 9.2A4.5 4.5 0 0 1 12 17a4.5 4.5 0 0 1-4.5-4.8c0-1.8 1-3 1.8-3.7.2 1.4.9 2.2 1.7 2.5C10.6 8.4 10.8 5.5 12 3z"/><path d="M8 20.5h8"/>',
+  'Vermittelt':'<rect x="3" y="7.5" width="18" height="12" rx="2"/><path d="M9 7.5V6a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v1.5M3 13h18M11 13v1.5h2V13"/>','Erfolgsnachweis':'<path d="M7 3h8l4 4v14H7z"/><path d="M15 3v4h4M9.5 14l2 2 3.5-4"/>',
+  'Werber':'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20v-.8a6.5 6.5 0 0 1 13 0V20M19 8v6M16 11h6"/>'};
+const medIc=n=>svgI(MED_P[n]||'<circle cx="12" cy="12" r="5"/>','#087A4B');
 const IC_MED='<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:4px"><path d="M8 2l2.5 6M16 2l-2.5 6"/><circle cx="12" cy="14.5" r="6"/><path d="M12 11.6l.9 1.9 2 .3-1.5 1.4.4 2-1.8-1-1.8 1 .4-2-1.5-1.4 2-.3z"/></svg>';
 /* Geschwärzte Nachweise groß ansehen – direkt im Portal */
 // AGB / Datenschutz lesen (Text aus der Zentrale, sonst Text der Startseite)

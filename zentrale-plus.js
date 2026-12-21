@@ -918,8 +918,68 @@
     const _fx=PAGES.feedx; PAGES.feedx=function(){ const h=_fx.apply(this,arguments); return typeof h==='string'?h+spCard():h; };
   }
 
+  /* ---------- r51 · Block D: Blockierungen, Helping Hand, Top-Beitrag in Prozent, Monatsumsatz im Job ---------- */
+  try{
+    /* Job-Feld „Angestrebter Monatsumsatz“ (Auftraggeber gibt ihn an, Prüfung wie die übrigen Felder) */
+    if(typeof JOB_FIELDS!=='undefined' && !JOB_FIELDS.some(f=>f[0]==='umsatz_ziel')) JOB_FIELDS.push(['umsatz_ziel','Angestrebter Monatsumsatz (optional)','text','z. B. 8.000 € pro Monat']);
+    if(typeof SUM_KEYS!=='undefined' && !SUM_KEYS.includes('umsatz_ziel')) SUM_KEYS.push('umsatz_ziel');
+    if(typeof jobDiff==='function'){ const _jd=jobDiff; jobDiff=function(){ return String(_jd.apply(this,arguments)).replace(/>umsatz_ziel</g,'>Angestrebter Monatsumsatz<'); }; }
+
+    /* Top-Beitrag: Grenze ist jetzt „Prozent aller Mitglieder“ – alter Hinweis „auf 50 Likes erhöhen“ entfällt */
+    const nv=(typeof NAV!=='undefined')&&NAV.find(n=>n[0]==='punktex');
+    if(nv) nv[3]=()=>{ const P=D.ptz; if(!P||!P.gutscheine) return 0; return P.gutscheine.filter(g=>g.status==='eingeloest').length; };
+
+    /* Helping Hand: Elias vergibt es für einen angenommenen Vorschlag */
+    D.hh51=undefined;
+    async function hhLoad(){ D.hh51=null; try{ D.hh51=await RPC('helping_hand_liste'); }catch(e){ D.hh51=[]; } if(route()==='punktex') render(); }
+    ZP.hhSet=async function(id,an,btn){ if(btn) btn.disabled=true; const n=an?(($('hh-n')||{}).value||'').trim():null;
+      try{ const j=await RPC('helping_hand_setzen',{p_member:+id,p_an:!!an,p_notiz:n||null}); if(!j||!j.ok) throw new Error('Nicht erlaubt');
+        toast(an?'Helping Hand vergeben – das Mitglied bekommt eine Mitteilung':'Helping Hand entfernt'); hhLoad(); }
+      catch(e){ if(btn) btn.disabled=false; toast('⚠️ '+e.message); } };
+    ZP.hhAdd=function(btn){ const v=($('hh-m')||{}).value; if(!v){ toast('Bitte ein Mitglied wählen'); return; } ZP.hhSet(+v,true,btn); };
+    const _pk51=PAGES.punktex;
+    if(typeof _pk51==='function') PAGES.punktex=function(){
+      let h=_pk51.apply(this,arguments);
+      h=h.replace(/<div class="card" style="border-color:#D9B45A;margin-bottom:16px"><div class="row between"><span>🔔 <b>Ihr habt [\s\S]*?Top-Beitrag[\s\S]*?<\/div><\/div>/,'');
+      if(D.hh51===undefined) hhLoad();
+      const l=D.hh51||[], have=new Set(l.map(x=>+x.id)), mem=(D.members||[]).filter(m=>!have.has(+m.id)).sort((a,b)=>String(a.name).localeCompare(String(b.name)));
+      const card=`<div class="card" style="margin-bottom:16px"><h3>💡 Abzeichen „Helping Hand“</h3>
+        <p class="muted" style="font-size:12.5px">Gibt es ab 1 Verbesserungsvorschlag, den ihr umsetzt (z. B. aus dem Feedback am 14. Challenge-Tag oder per Mail). Das Mitglied bekommt eine Mitteilung.</p>
+        <div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap;align-items:flex-end"><label class="f" style="min-width:220px;flex:1">Mitglied<select class="in" id="hh-m"><option value="">– wählen –</option>${mem.map(m=>`<option value="${+m.id}">${esc(m.name||'')}</option>`).join('')}</select></label>
+          <label class="f" style="min-width:220px;flex:2">Welcher Vorschlag? (nur intern)<input class="in" id="hh-n" maxlength="300" placeholder="z. B. Filter im Forum"></label>
+          <button class="btn gold-b" onclick="ZP.hhAdd(this)">Vergeben</button></div>
+        ${D.hh51===null?'<p class="muted" style="margin-top:10px">Lädt …</p>':l.length?l.map(x=>`<div class="row between" style="padding:7px 0;border-top:1px solid var(--line);margin-top:8px"><span><b>${esc(x.name)}</b> <span class="muted" style="font-size:12px">· ${new Date(x.at).toLocaleDateString('de-DE')}${x.notiz?' · '+esc(x.notiz):''}</span></span><button class="btn sm" onclick="if(confirm('Helping Hand bei ${esc(String(x.name).replace(/'/g,''))} entfernen?'))ZP.hhSet(${+x.id},false,this)">Entfernen</button></div>`).join(''):'<p class="muted" style="margin-top:10px;font-size:13px">Noch niemand.</p>'}</div>`;
+      const i=h.indexOf('</p>'); return i<0?h+card:h.slice(0,i+4)+card+h.slice(i+4);
+    };
+
+    /* Blockierungen: wer wen blockiert hat */
+    D.blk51=undefined;
+    async function blkLoad(){ D.blk51=null; try{ const j=await RPC('blockierungen_admin'); D.blk51=(j&&j.liste)||[]; }catch(e){ D.blk51=[]; } if(route()==='moderation') render(); }
+    ZP.blkReload=()=>blkLoad();
+    const _mo51=PAGES.moderation;
+    if(typeof _mo51==='function') PAGES.moderation=function(){
+      const h=_mo51.apply(this,arguments); if(D.blk51===undefined) blkLoad(); const l=D.blk51||[];
+      const card=`<div class="card" style="margin-top:16px"><div class="row between"><h3>Blockierungen</h3><button class="btn sm" onclick="ZP.blkReload()">Aktualisieren</button></div>
+        <p class="muted" style="font-size:12.5px">Wer wen in der App blockiert hat. Blockierte sehen sich gegenseitig nicht mehr (Feed, Kommentare, Chats, Kontaktvorschläge). Häufen sich Blockierungen bei einer Person, lohnt ein Blick auf ihre Beiträge.</p>
+        ${D.blk51===null?'<p class="muted">Lädt …</p>':l.length?`<div class="tw"><table><thead><tr><th>Wer</th><th>hat blockiert</th><th>seit</th></tr></thead><tbody>${l.map(x=>`<tr><td>${esc(x.von_name)}</td><td><b>${esc(x.blockiert_name)}</b>${x.gegenseitig?' <span class="muted" style="font-size:12px">(gegenseitig)</span>':''}</td><td class="muted">${new Date(x.at).toLocaleDateString('de-DE')}</td></tr>`).join('')}</tbody></table></div>`:'<p class="muted" style="font-size:13px">Noch keine Blockierungen.</p>'}</div>`;
+      return h+card;
+    };
+
+    /* Erster Auftrag eines Auftraggebers: Telefonnummer direkt daneben */
+    if(typeof stellenBlock==='function'){ const _sb51=stellenBlock;
+      stellenBlock=function(){ let h=_sb51.apply(this,arguments);
+        try{ (D.jobs||[]).filter(j=>j.status==='anfrage'&&j.client_id).forEach(j=>{
+            const frueher=(D.jobs||[]).some(x=>x.client_id===j.client_id&&x.id!==j.id&&new Date(x.created_at)<new Date(j.created_at));
+            if(frueher) return; const c=clById(j.client_id)||{}; const tel=(c.telefon||'').trim();
+            const box=`<div style="margin-top:8px;padding:8px 12px;border-radius:10px;background:#E6F4EC;border:1px solid #087A4B;font-size:13px"><b style="color:#087A4B">Neuer Auftraggeber · erster Auftrag</b> · ${tel?`Telefon <a href="tel:${esc(tel.replace(/[^\d+]/g,''))}" style="color:#087A4B;font-weight:700">${esc(tel)}</a>`:'<span class="muted">keine Telefonnummer hinterlegt</span>'}${c.kontakt_name?' · '+esc(c.kontakt_name):''}</div>`;
+            const m=`editJob(${j.id})`, i=h.indexOf(m); if(i<0) return;
+            const st=h.lastIndexOf('<div class="card"><div class="row between">',i); const mk='<div class="muted" style="font-size:12px;margin-top:4px">'; const at=h.indexOf(mk,st);
+            if(st<0||at<0||at>i) return; const end=h.indexOf('</div>',at)+6; h=h.slice(0,end)+box+h.slice(end); });
+        }catch(e){} return h; }; }
+  }catch(e){ console.warn('r51', e); }
+
   /* ---------- Start ---------- */
   drawNav(); liveDraw();
-  if(LOADED){ if(['affiliate','mitteilungen','live','mitmachx','punktex','bonuslauf'].includes(route())) render(); }
+  if(LOADED){ if(['affiliate','mitteilungen','live','mitmachx','punktex','bonuslauf','moderation','auftraggeber','stellen'].includes(route())) render(); }
   setTimeout(()=>poll(true), 300);
 })();
