@@ -442,6 +442,7 @@
     ['einladen','Freunde einladen','Dein persönlicher Einladungslink','handschlag',t=>/^Member einladen/.test(t)],
     ['benachrichtigungen','Benachrichtigungen','Was du mitbekommst','mitteilungen',t=>/^Benachrichtigung/.test(t)],
     ['blockiert','Blockiert','Mitglieder, die du blockiert hast','verboten',t=>/^Blockiert/.test(t)],
+    ['support','Support','Fragen, Fehler und Ideen','hilfe',t=>/^Support/.test(t)],
     ['konto','Konto','Abo, Abmelden und Rechtliches','einstellungen',t=>/^Konto/.test(t)]
   ];
   const _settings = PAGES.einstellungen;
@@ -454,17 +455,18 @@
   }
   PAGES.einstellungen = function(){
     const G=setCards(), sub=S.setSub, def=SET.find(s=>s[0]===sub);
-    if(sub && (G[sub]||sub==='konto')){
+    if(sub && (G[sub]||sub==='konto'||sub==='support')){
       const title=def?def[1]:'Weitere Einstellungen';
       let extra='';
       if(sub==='konto'){ const abo=S.member&&S.member.abo; const L={basic:'Basic (kostenlos)',dayone:'Day One',plus:'Plus',premium:'Premium'};
         extra=`${S.member?`<div class="card p-4 flex items-center justify-between gap-3"><div><p class="font-semibold">Dein Abo</p><p class="text-sm text-muted">${L[abo]||abo||'–'}</p></div>${abo==='basic'&&typeof plusModal==='function'?`<button class="btn-gold text-sm" onclick="plusModal('alle Funktionen nutzen')">Abo wählen</button>`:''}</div>`:''}
           <div class="card p-4 text-sm space-y-2"><p class="font-semibold">Rechtliches</p><p class="text-muted">${typeof LEGAL==='function'?LEGAL():''} · <button class="hover:underline" onclick="legalOpen('widerruf')">Widerruf</button></p></div>
           ${S.user?`<button onclick="doLogout()" class="btn-ghost w-full">Abmelden</button>`:''}`; }
+      if(sub==='support') extra=typeof APLUS_supCard==='function'?APLUS_supCard():'';
       return `<div class="ch-left sm px-4 py-6 space-y-4"><button class="set-back" onclick="S.setSub=null;render();scrollTo(0,0)">‹ Einstellungen</button>
         <h1 class="font-serif text-2xl" style="margin-top:0">${esc2(title)}</h1>${(G[sub]||[]).filter(h=>!(sub==='konto'&&/Sprache · Datenschutz/.test(h))).join('')}${extra}</div>`;
     }
-    const tiles=SET.filter(s=>G[s[0]]||s[0]==='konto');
+    const tiles=SET.filter(s=>G[s[0]]||s[0]==='konto'||(s[0]==='support'&&S.member));
     if(G.weitere) tiles.push(['weitere','Weitere','Alle übrigen Einstellungen','menue']);
     return `<div class="ch-left sm px-4 py-6">${window.innerWidth<768?'<a class="set-back" href="#profile">‹ Profil</a>':''}<h1 class="font-serif text-2xl mb-4">Einstellungen</h1>
       <div class="set-grid">${tiles.map(s=>`<button class="set-t" onclick="S.setSub='${s[0]}';render();scrollTo(0,0)"><span class="i"><svg class="ci" style="width:20px;height:20px"><use href="#i-${s[3]}"/></svg></span><span><b>${s[1]}</b><span class="s">${s[2]}</span></span></button>`).join('')}</div></div>`;
@@ -2534,4 +2536,93 @@ try{ if(typeof MB_ST!=='undefined' && !MB_ST.vergeben) MB_ST.vergeben=['Geschlos
     const w=document.createTreeWalker(r,NodeFilter.SHOW_TEXT); let n; while((n=w.nextNode())) if(n.nodeValue.includes(ALT)) n.nodeValue=n.nodeValue.split(ALT).join(NEU); }
   const _rd=render; render=function(){ const x=_rd.apply(this,arguments); try{ fix(); }catch(e){} return x; };
   setInterval(()=>{ try{ fix(); }catch(e){} },1500);
+})();
+
+/* ===== r52 · Block E: Mitglieder werben (30 € je Mitglied), Support, „Ausgebildet von [Name]“, Abzeichen-Texte ===== */
+(function(){
+  const E=s=>esc(String(s??'')), $=id=>document.getElementById(id), msg=t=>{ try{ toastMsg(t); }catch(e){ alert(t); } };
+  const dt=x=>{ const d=new Date(x); return isNaN(d)?'':d.toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric'}); };
+  function shell(inner){ $('modal').innerHTML=`<div class="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4" onclick="APLUS_m52Close()">
+      <div class="card w-full max-w-md p-5 relative max-h-[92vh] overflow-y-auto" onclick="event.stopPropagation()">${inner}</div></div>`; }
+  window.APLUS_m52Close=function(){ $('modal').innerHTML=''; };
+
+  /* ---------- 1) Abzeichen- und Medaillen-Texte ---------- */
+  try{ BADGES.forEach(g=>g[1].forEach(b=>{ if(b[0]==='Recruiter') b[1]='3 Mitglieder geworben und die erste Prämie eingefordert'; }));
+    const m=MEDALS.find(x=>x[0]==='Werber'); if(m) m[1]='Jede weitere eingeforderte Werbeprämie (3 geworbene Mitglieder)'; }catch(e){}
+  const TX=[['3 Member über deinen Einladungslink geworben','3 Mitglieder geworben und die erste Prämie eingefordert'],['3 Member geworben','Erste Werbeprämie eingefordert'],
+    ['Je 3 geworbene Mitglieder','Jede weitere eingeforderte Werbeprämie']];
+  function fixTx(){ [$('app')||document.body,$('modal')].forEach(r=>{ if(!r) return; const all=r.textContent||''; if(!TX.some(([a])=>all.includes(a))) return;
+    const w=document.createTreeWalker(r,NodeFilter.SHOW_TEXT); let n; while((n=w.nextNode())){ let v=n.nodeValue; TX.forEach(([a,b])=>{ if(v.includes(a)) v=v.split(a).join(b); }); if(v!==n.nodeValue) n.nodeValue=v; } }); }
+
+  /* ---------- 2) „Ausgebildet von [Name]“ je Mitglied (Name trägt Elias beim Freigeben ein) ---------- */
+  let AN=null, CTX=null;
+  function anLoad(){ if(AN||!S.user||typeof rpc!=='function') return; AN={}; rpc('ausbilder_namen').then(j=>{ AN=j||{}; if(Object.keys(AN).length) try{ render(); }catch(e){} }).catch(()=>{}); }
+  try{ AUSB=function(){ return ''; }; }catch(e){}
+  try{ const _bi=badgeIcon; badgeIcon=function(b,act){ const m=/openMedalsFor\((\d+)\)/.exec(act||''); CTX=m?+m[1]:(S.member&&S.member.id); try{ return _bi.apply(this,arguments); } finally{ CTX=null; } }; }catch(e){}
+  try{ const _an=abzName; abzName=function(b){ if(b==='Ausgebildet von …'&&CTX!=null&&AN&&AN[CTX]) return E('Ausgebildet von '+AN[CTX]); return _an.apply(this,arguments); }; }catch(e){}
+
+  /* ---------- 3) Mitglieder werben ---------- */
+  try{ const q=new URLSearchParams(location.search).get('ref'); if(q&&/^m\d{1,12}$/i.test(q)) localStorage.setItem('ch_ref',q.toLowerCase()); }catch(e){}
+  function refSend(){ try{ if(!S.member||S.member.partner||typeof rpc!=='function') return; const c=(localStorage.getItem('ch_ref')||'').toLowerCase();
+    if(!/^m\d{1,12}$/.test(c)||localStorage.getItem('ch_ref_done')===c) return; localStorage.setItem('ch_ref_done',c);
+    rpc('werben_zuordnen',{p_code:c}).catch(()=>{}); }catch(e){} }
+  let WB=null;
+  function wbLoad(force){ if(!S.member||typeof rpc!=='function') return; if(WB&&!force) return; WB=WB||{lade:1};
+    rpc('werben_status').then(j=>{ WB=j||{}; if(route()==='einstellungen') render(); }).catch(()=>{ WB={fehler:1}; }); }
+  function wbCard(){
+    const w=WB||{}, link=inviteLink(), g=+w.geworben||0, r=+w.reif||0, o=+w.offen||0, A=w.anforderungen||[];
+    const ST={neu:'wird bearbeitet',erledigt:'erledigt'};
+    return `<div class="card p-4"><p class="font-semibold mb-1">Member einladen</p><p class="text-xs text-muted mb-3">Für jedes Mitglied, das über deinen Link zu Salesplace kommt, bekommst du <b>30&nbsp;€</b>. Sobald 3 geworbene Mitglieder mindestens 2 Wochen dabei sind, kannst du hier deine Prämie einfordern: <b>90&nbsp;€ Auszahlung</b> oder <b>6 Monate Premium</b>. Mit der ersten Prämie bekommst du das Abzeichen „Recruiter“, für jede weitere die Medaille „Werber“.</p>
+      <div class="flex gap-2"><input id="invLink" readonly value="${E(link)}" onclick="this.select()" class="flex-1 min-w-0 rounded-lg border border-line bg-panel px-3 py-2 text-sm"><button onclick="copyInvite(this)" class="btn-gold text-sm whitespace-nowrap">Kopieren</button></div>
+      <div class="flex items-center justify-between gap-3 mt-3 flex-wrap"><a class="btn-ghost text-sm" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent('Schau dir Salesplace an, die Plattform für Closer, Setter und Vertriebler. Hier ist mein Einladungslink: '+link)}">Per WhatsApp teilen</a>
+        <span class="text-xs text-muted">${w.lade?'Lädt …':`Bisher geworben: <b>${g}</b>${o?` · für die nächste Prämie: <b>${Math.min(r,3)} von 3</b> mind. 2 Wochen dabei`:''}`}</span></div>
+      ${r>=3?`<button onclick="APLUS_wbAsk()" class="w-full mt-3 rounded-xl py-3 font-semibold text-white" style="background:#087A4B">Einfordern</button>`:''}
+      ${w.premium_bis?`<p class="text-xs mt-3" style="color:#087A4B">Premium aus deiner Prämie bis ${dt(w.premium_bis)}</p>`:''}
+      ${A.length?`<div class="mt-3 border-t border-line pt-2">${A.map(a=>`<div class="flex justify-between text-xs py-1"><span>${dt(a.at)} · ${a.art==='premium'?'6 Monate Premium':'Auszahlung '+(+a.betrag||90)+' €'}</span><span class="${a.status==='erledigt'?'':'text-muted'}" style="${a.status==='erledigt'?'color:#087A4B':''}">${ST[a.status]||E(a.status)}</span></div>`).join('')}</div>`:''}</div>`;
+  }
+  window.APLUS_wbAsk=function(){ shell(`<h3 class="font-serif text-xl mb-1">Prämie einfordern</h3><p class="text-sm text-muted mb-4">3 deiner geworbenen Mitglieder sind seit mindestens 2 Wochen dabei. Wie möchtest du deine Prämie haben?</p>
+      <div class="space-y-2"><button class="w-full rounded-xl border border-line p-4 text-left" onclick="APLUS_wbGo('auszahlung',this)"><b>Auszahlung · 90 €</b><span class="block text-xs text-muted mt-1">Wir melden uns bei dir wegen der Überweisung.</span></button>
+      <button class="w-full rounded-xl border border-line p-4 text-left" onclick="APLUS_wbGo('premium',this)"><b>6 Monate Premium</b><span class="block text-xs text-muted mt-1">Ein halbes Jahr alles freigeschaltet.</span></button></div>
+      <button class="btn-ghost w-full mt-3" onclick="APLUS_m52Close()">Abbrechen</button>`); };
+  window.APLUS_wbGo=async function(art,b){ document.querySelectorAll('#modal button').forEach(x=>x.disabled=true);
+    try{ const j=await rpc('werben_einfordern',{p_art:art});
+      if(!j||!j.ok) throw new Error(j&&j.grund==='zu_wenig'?'Gerade sind noch keine 3 Mitglieder 2 Wochen dabei.':'Das hat nicht geklappt. Bitte versuch es später noch einmal.');
+      APLUS_m52Close(); msg(j.recruiter?'🎉 Eingefordert! Du hast das Abzeichen „Recruiter“ bekommen. Wir melden uns bei dir.':'🎉 Eingefordert! Du hast die Medaille „Werber“ bekommen. Wir melden uns bei dir.');
+      WB=null; wbLoad(true); try{ if(typeof mbLoad==='function') mbLoad(); }catch(e){}
+    }catch(e){ document.querySelectorAll('#modal button').forEach(x=>x.disabled=false); msg('⚠️ '+e.message); } };
+
+  /* ---------- 4) Support ---------- */
+  let TK=null;
+  const KAT=[['Verbesserungsvorschlag','Verbesserungsvorschlag'],['Technischer Defekt','Technischer Defekt'],['Zahlung','Zahlung'],['Mitglied','Mitglied (z. B. Verhalten eines Mitglieds)'],['Sonstiges','Sonstiges']];
+  window.APLUS_supCard=function(){
+    if(!S.member) return '<div class="card p-4 text-sm text-muted">Melde dich an, um uns zu schreiben.</div>';
+    if(TK===null&&typeof rpc==='function'){ TK=undefined; rpc('meine_tickets').then(j=>{ TK=j||[]; if(route()==='einstellungen') render(); }).catch(()=>{ TK=[]; }); }
+    const SL={offen:['Offen',''],wartet:['Beantwortet','color:#087A4B'],'gelöst':['Erledigt','color:#087A4B']};
+    const L=Array.isArray(TK)?TK:[];
+    return `<div class="card p-4"><p class="font-semibold mb-1">Support</p><p class="text-xs text-muted mb-3">Schreib uns, was dir auffällt, was nicht funktioniert oder was du dir wünschst. Wir melden uns bei dir per Mail. Gute Verbesserungsvorschläge, die wir umsetzen, bringen dir das Abzeichen „Helping Hand“.</p>
+      <label class="text-xs text-muted" for="supK">Worum geht es?</label>
+      <select id="supK" class="w-full rounded-lg border border-line bg-panel px-3 py-2 text-sm mt-1 mb-3">${KAT.map(([v,l])=>`<option value="${v}">${l}</option>`).join('')}</select>
+      <label class="text-xs text-muted" for="supT">Deine Nachricht</label>
+      <textarea id="supT" rows="5" maxlength="2000" placeholder="Beschreib kurz dein Anliegen …" class="w-full rounded-lg border border-line bg-panel px-3 py-2 text-sm mt-1"></textarea>
+      <button onclick="APLUS_supSend(this)" class="btn-gold w-full mt-3">Absenden</button></div>
+      ${L.length?`<div class="card p-4"><p class="font-semibold mb-2">Deine Anfragen</p>${L.map(t=>{ const s=SL[t.status]||[E(t.status),'']; const an=(t.messages||[]).filter(m=>m&&m.me);
+        return `<div class="py-2 border-t border-line first:border-0"><div class="flex justify-between text-xs"><span><b>${E(t.kategorie||'Anfrage')}</b> · ${dt(t.at)}</span><span style="${s[1]}">${s[0]}</span></div>
+          ${an.map(m=>`<p class="text-sm mt-1" style="white-space:pre-wrap"><span class="text-xs text-muted">Antwort von Salesplace:</span><br>${E(m.t)}</p>`).join('')}</div>`; }).join('')}</div>`:''}`;
+  };
+  window.APLUS_supSend=async function(b){ const k=$('supK').value, t=($('supT').value||'').trim();
+    if(t.length<10){ msg('Bitte schreib ein paar Worte mehr (mindestens 10 Zeichen).'); return; }
+    b.disabled=true;
+    try{ const j=await rpc('ticket_erstellen',{p_kategorie:k,p_text:t});
+      if(!j||!j.ok) throw new Error(j&&j.grund==='limit'?'Du hast heute schon 5 Anfragen geschickt. Bitte schreib uns morgen wieder.':'Senden hat nicht geklappt. Bitte versuch es später noch einmal.');
+      msg('✓ Danke! Deine Anfrage ist bei uns angekommen.'); TK=null; render();
+    }catch(e){ b.disabled=false; msg('⚠️ '+e.message); } };
+
+  /* ---------- Einhängen ---------- */
+  if(PAGES&&typeof PAGES.einstellungen==='function'){ const _pe52=PAGES.einstellungen;
+    PAGES.einstellungen=function(){ let h=_pe52.apply(this,arguments);
+      const re=/<div class="card p-4"><p class="font-semibold mb-1">Member einladen<\/p>[\s\S]*?von 3<\/b><\/span><\/div><\/div>/;
+      if(re.test(h)){ if(S.member&&!S.member.partner) wbLoad(); h=h.replace(re,()=>wbCard()); }
+      return h; }; }
+  const _rd52=render; render=function(){ const x=_rd52.apply(this,arguments); try{ fixTx(); refSend(); anLoad(); }catch(e){} return x; };
+  setInterval(()=>{ try{ fixTx(); refSend(); }catch(e){} },1500);
 })();

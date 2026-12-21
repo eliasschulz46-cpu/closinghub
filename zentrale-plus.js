@@ -474,6 +474,10 @@
   ZP.lvAusDazu = () => { const e=$('lv-aus-d'); if(!e||!e.value) return; LV.aus=[...new Set([...(LV.aus||[]),e.value])].sort(); e.value=''; ZP.lvUpd(); };
   ZP.lvAusWeg = x => { LV.aus=(LV.aus||[]).filter(y=>y!==x); ZP.lvUpd(); };
   ZP.lvPartner = sel => { const P=(LV.d&&LV.d.partner)||[], p=P.find(x=>String(x.id)===sel.value), s=$('lv-spr'); if(p&&s&&!s.value) s.value=p.n||''; };
+  ZP.lvDel = async (id,b) => { const e=((LV.d&&LV.d.events)||[]).find(x=>x.id===id); if(!e) return; const vorbei=Date.parse(e.start_at)<=Date.now();
+    if(!confirm(vorbei?`„${e.titel}“ ausblenden? Der Termin hat schon stattgefunden. Er verschwindet aus der App, die Punkte der Teilnehmer bleiben.`:`„${e.titel}“ endgültig löschen? Das lässt sich nicht rückgängig machen.`)) return;
+    b.disabled=true; try{ const j=await RPC('live_event_loeschen',{p_id:id}); if(!j||!j.ok) throw 0; toast(j.aktion==='geloescht'?'Gelöscht':'Ausgeblendet – Punkte bleiben erhalten'); LV.edit=null; ZP.typed=0; await lvLoad(); }
+    catch(x){ b.disabled=false; toast('⚠️ Hat nicht geklappt. Ist salesplace-runde52 ausgeführt?'); } };
   ZP.lvSave = async b => {
     const p=lvLesen();
     if(!p.titel||!p.start_at){ toast('Titel, Datum und Uhrzeit fehlen'); return; }
@@ -516,7 +520,7 @@
         <label class="row" style="gap:8px;align-items:center;font-size:13px"><input type="checkbox" id="lv-akt" ${!e||e.aktiv?'checked':''}> Aktiv (in der App sichtbar)</label>
       </div>
       <div style="margin-top:12px;padding:10px 12px;border-radius:12px;background:rgba(184,137,46,.08)"><div class="f" style="margin-bottom:6px">Vorschau: die nächsten Termine</div><div id="lv-vorschau"></div></div>
-      <div class="row" style="justify-content:flex-end;gap:8px;margin-top:12px"><button class="btn" onclick="ZLV.edit=null;ZP.typed=0;render()">Abbrechen</button><button class="btn gold-b" onclick="ZP.lvSave(this)">${e?'Speichern':'Anlegen'}</button></div></div>`;
+      <div class="row" style="justify-content:flex-end;gap:8px;margin-top:12px">${e?`<button class="btn" style="color:#c0392b;margin-right:auto" onclick="ZP.lvDel(${e.id},this)">${Date.parse(e.start_at)<=Date.now()?'Ausblenden':'Löschen'}</button>`:''}<button class="btn" onclick="ZLV.edit=null;ZP.typed=0;render()">Abbrechen</button><button class="btn gold-b" onclick="ZP.lvSave(this)">${e?'Speichern':'Anlegen'}</button></div></div>`;
   }
   PAGES.live = function(){
     if(LV.d===undefined){ LV.d=null; lvLoad(); }
@@ -978,8 +982,96 @@
         }catch(e){} return h; }; }
   }catch(e){ console.warn('r51', e); }
 
+  /* ---------- r52 · Block E: Rainmaker-Regel, „Ausgebildet von [Name]“, Werbeprämien, Support-Infos ---------- */
+  try{
+    /* Rainmaker: 5 Jahre + 24 Monate Abrechnungen + High-Ticket (kein telefonisches Gegenprüfen mehr) */
+    rankAuto=function(m){ const f=mbFacts(m); let r=1;
+      if(f.mon>=6||f.ausb) r=2; if(f.mon>=12&&f.abr>=3) r=3; if(f.mon>=36&&f.abr>=12&&f.ht) r=4; if(f.mon>=60&&f.abr>=24&&f.ht) r=5; return r; };
+    rankMissing=function(m){ const f=mbFacts(m), r=Math.max(m.rang,rankAuto(m)); if(r>=5) return [];
+      const need={2:[[f.mon>=6||f.ausb,'6 Monate im Vertrieb oder ein bestätigtes Ausbildungszertifikat']],
+        3:[[f.mon>=12,'1 Jahr im Vertrieb'],[f.abr>=3,'bestätigte Abrechnungen über mindestens 3 Monate']],
+        4:[[f.mon>=36,'3 Jahre im Vertrieb'],[f.abr>=12,'bestätigte Abrechnungen über mindestens 12 Monate'],[f.ht,'ein bestätigter High-Ticket-Abschluss ab 5.000 €']],
+        5:[[f.mon>=60,'5 Jahre im Vertrieb'],[f.abr>=24,'bestätigte Abrechnungen über mindestens 24 Monate'],[f.ht,'ein bestätigter High-Ticket-Abschluss ab 5.000 €']]}[r+1];
+      return need.filter(x=>!x[0]).map(x=>x[1]); };
+
+    /* Ausgebildet von: Fenster nach dem Freigeben eines Ausbildungszertifikats, Vorschlag aus der Texterkennung */
+    const _rr52=rdRules; rdRules=function(words,lines,name){ try{ ZP.ocr={t:lines.map(li=>li.map(w=>w.t)),name:String(name||'')}; }catch(e){} return _rr52.apply(this,arguments); };
+    const _re52=redEditor; redEditor=function(){ ZP.ocr=null; return _re52.apply(this,arguments); };
+    function ausbVorschlag(){ const o=ZP.ocr; if(!o||!o.t) return '';
+      const KW=/^(trainer|trainerin|ausbilder|ausbilderin|coach|dozent|dozentin|referent|referentin|mentor|mentorin|kursleiter|kursleiterin|lehrgangsleiter|lehrgangsleitung|geschäftsführer|geschäftsführerin|ceo|gründer|gründerin|founder|instructor)[:,]?$/i;
+      const VON=/^(ausgestellt|verliehen|geschult|trainiert|ausgebildet|unterzeichnet)$/i;
+      const me=o.name.toLowerCase().split(/\s+/).filter(x=>x.length>=2);
+      const nm=w=>/^[A-ZÄÖÜ][a-zäöüßéèáàçñ'\-]+\.?$/.test(w)&&!KW.test(w)&&!me.includes(w.toLowerCase().replace(/[.,]$/,''));
+      const grab=(L,i)=>{ const out=[]; for(let k=i;k<L.length&&out.length<3;k++){ const w=L[k].replace(/[,:;]$/,''); if(nm(w)) out.push(w); else if(out.length) break; } return out.length>=2?out.join(' '):''; };
+      for(let li=0;li<o.t.length;li++){ const L=o.t[li];
+        for(let i=0;i<L.length;i++){ const w=L[i]; let hit=KW.test(w)||(/^(von|durch)$/i.test(w)&&i>0&&VON.test(L[i-1]));
+          if(!hit) continue; const s=grab(L,i+1)||(o.t[li+1]?grab(o.t[li+1],0):'')||(li>0?grab(o.t[li-1],0):''); if(s) return s; } }
+      return ''; }
+    ZP.ausbAsk=function(pid){ const p=(D.proofs||[]).find(x=>x.id===pid); if(!p) return; const m=(D.members||[]).find(x=>x.id===p.member_id)||{};
+      const v=p.ausbilder_name||ausbVorschlag(), alt=[...new Set((D.proofs||[]).map(x=>x.ausbilder_name).filter(Boolean))];
+      openModal(`<h3 style="font-size:18px;margin:0 0 6px">Ausgebildet von</h3>
+        <p class="muted" style="font-size:13px;margin:0 0 12px">Wer hat <b>${esc(m.name||'das Mitglied')}</b> ausgebildet? Der Name steht dann im Abzeichen „Ausgebildet von …“ in der App und im Auftraggeber-Portal.${v&&!p.ausbilder_name?' Vorschlag aus dem Zertifikat, bitte prüfen.':''}</p>
+        <input class="in" id="ausbN" list="ausbL" maxlength="80" value="${esc(v)}" placeholder="Vor- und Nachname oder Akademie"><datalist id="ausbL">${alt.map(a=>`<option value="${esc(a)}">`).join('')}</datalist>
+        <div class="row" style="justify-content:flex-end;gap:8px;margin-top:14px"><button class="btn" onclick="closeModal()">${p.ausbilder_name?'Abbrechen':'Später'}</button><button class="btn gold-b" onclick="ZP.ausbSave(${pid},this)">Speichern</button></div>`);
+      setTimeout(()=>{ const i=$('ausbN'); if(i){ i.focus(); i.select(); } },50); };
+    ZP.ausbSave=async function(pid,b){ const v=(($('ausbN')||{}).value||'').trim().replace(/\s+/g,' ');
+      b.disabled=true; try{ await api(`member_proofs?id=eq.${pid}`,{method:'PATCH',body:{ausbilder_name:v||null}});
+        const p=(D.proofs||[]).find(x=>x.id===pid); if(p) p.ausbilder_name=v||null; closeModal(); render(); toast(v?'Gespeichert – Abzeichen zeigt „Ausgebildet von '+v+'“':'Name entfernt'); }
+      catch(e){ b.disabled=false; toast('⚠️ Speichern hat nicht geklappt. Ist salesplace-runde52 ausgeführt?'); } };
+    const _mps52=mbProofSet; mbProofSet=async function(pid,patch){ const p0=(D.proofs||[]).find(x=>x.id===pid), war=p0&&p0.status;
+      const r=await _mps52.apply(this,arguments);
+      try{ const p=(D.proofs||[]).find(x=>x.id===pid); if(p&&p.art==='ausbildung'&&p.status==='bestaetigt'&&patch&&patch.status==='bestaetigt'&&war!=='bestaetigt') setTimeout(()=>ZP.ausbAsk(pid),350); }catch(e){}
+      return r; };
+    if(typeof PAGES.member==='function'){ const _pm52=PAGES.member;
+      PAGES.member=function(){ let h=_pm52.apply(this,arguments);
+        h=h.replace(/<div class="row between" style="padding:8px 0;border-top:1px solid var\(--line\)"><span class="muted">Per Anruf gegengeprüft<\/span><span style="text-align:right">[^<]*<\/span><\/div>/,'');
+        (D.proofs||[]).filter(p=>p.art==='ausbildung'&&p.status==='bestaetigt').forEach(p=>{
+          const k=`onclick="redEditor(${p.id})">✎ Schwärzung bearbeiten</button> `;
+          if(h.includes(k)) h=h.replace(k,k+`<button class="btn sm" onclick="ZP.ausbAsk(${p.id})">🎓 ${p.ausbilder_name?esc(p.ausbilder_name):'Ausbilder eintragen'}</button> `); });
+        return h; }; }
+
+    /* Mitglieder werben: Prämien oben in den KI-Mitteilungen */
+    D.wb52=undefined;
+    async function wbLoad(){ D.wb52=null; try{ D.wb52=await RPC('werbe_admin_liste'); }catch(e){ D.wb52=[]; } if(route()==='mitteilungen') render(); }
+    ZP.wbDone=async function(id,premium,b){
+      if(premium&&!confirm('6 Monate Premium jetzt zuordnen? Das Mitglied hat ab sofort Premium.')) return;
+      b.disabled=true; try{ const j=await RPC('werbe_erledigen',{p_id:id,p_premium:!!premium}); if(!j||!j.ok) throw 0;
+        toast(premium?'6 Monate Premium zugeordnet':'Als erledigt markiert'); await wbLoad(); try{ const ai=await api('ai_suggestions?select=*&order=created_at.desc'); D.ai=ai.map(a=>({ id:a.id, area:a.area||'Allgemein', title:a.title, text:a.text||'', why:a.why||'', impact:a.impact||'', st:a.status, t:fmtAt(a.created_at) })); render(); }catch(e){} }
+      catch(e){ b.disabled=false; toast('⚠️ Hat nicht geklappt. Ist salesplace-runde52 ausgeführt?'); } };
+    if(typeof PAGES.mitteilungen==='function'){ const _pmi52=PAGES.mitteilungen;
+      PAGES.mitteilungen=function(){ let h=_pmi52.apply(this,arguments); if(D.wb52===undefined) wbLoad();
+        const L=D.wb52||[], neu=L.filter(a=>a.status==='neu'), alt=L.filter(a=>a.status!=='neu').slice(0,8); if(!L.length) return h;
+        const d=x=>new Date(x).toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric'});
+        const card=`<div class="card" style="margin-bottom:16px;border-color:#087A4B"><h3 style="margin:0 0 4px">Werbeprämien${neu.length?` <span class="zp-new">${neu.length} neu</span>`:''}</h3>
+          <p class="muted" style="font-size:12.5px;margin:0 0 10px">Ein Mitglied hat 3 geworbene Mitglieder, die mindestens 2 Wochen dabei sind, und fordert 90 € oder 6 Monate Premium. Bei Auszahlung schreibst du dem Mitglied wegen der Überweisung und hakst dann ab.</p>
+          ${neu.map(a=>`<div class="item" style="align-items:flex-start;gap:12px;padding:10px 0"><div style="flex:1;min-width:0"><b>${esc(a.name)}</b> · <span class="pill ${a.art==='premium'?'p-gold':'p-ok'}">${a.art==='premium'?'6 Monate Premium':'Auszahlung '+a.betrag+' €'}</span>
+              <div class="muted" style="font-size:12px;margin-top:3px">${d(a.at)} · Abo ${esc(a.abo||'')} · geworben: ${esc(a.mitglieder||'')}</div></div>
+            <div class="row" style="gap:6px;flex-wrap:wrap;justify-content:flex-end">${a.email?`<a class="btn sm" href="mailto:${esc(a.email)}?subject=${encodeURIComponent('Deine Werbeprämie bei Salesplace')}">✉ Schreiben</a>`:''}
+              <button class="btn sm gold-b" onclick="ZP.wbDone(${a.id},true,this)">6 Monate Premium zuordnen</button><button class="btn sm" onclick="ZP.wbDone(${a.id},false,this)">✓ Überwiesen / erledigt</button></div></div>`).join('')||'<p class="muted" style="font-size:13px">Keine offenen Prämien.</p>'}
+          ${alt.length?`<div class="muted" style="font-size:12px;margin-top:8px">Zuletzt erledigt: ${alt.map(a=>`${esc(a.name)} (${a.art==='premium'?'Premium'+(a.premium_bis?' bis '+d(a.premium_bis):''):'Auszahlung'}, ${d(a.erledigt_at||a.at)})`).join(' · ')}</div>`:''}</div>`;
+        const k='<div class="tabs">'; return h.includes(k)?h.replace(k,card+k):card+h; }; }
+
+    /* Support: Mitglieds-Infos am Ticket und „Helping Hand vergeben“ bei Verbesserungsvorschlägen */
+    D.tk52=undefined;
+    async function tkLoad(){ D.tk52=null; try{ const r=await api('tickets?select=id,member_id,kategorie,info'); D.tk52=Object.fromEntries((r||[]).map(x=>[x.id,x])); }catch(e){ D.tk52={__f:1}; } if(route()==='support') render(); }
+    ZP.tkHH=async function(mid,tid,b){ b.disabled=true;
+      try{ const j=await RPC('helping_hand_setzen',{p_member:+mid,p_an:true,p_notiz:'Verbesserungsvorschlag (Ticket #'+tid+')'}); if(!j||!j.ok) throw 0;
+        toast('Helping Hand vergeben – das Mitglied bekommt eine Mitteilung'); b.textContent='✓ Helping Hand vergeben'; D.hh51=undefined; }
+      catch(e){ b.disabled=false; toast('⚠️ Hat nicht geklappt'); } };
+    if(typeof PAGES.support==='function'){ const _ps52=PAGES.support;
+      PAGES.support=function(){ let h=_ps52.apply(this,arguments);
+        if(D.tk52===undefined||(D.tk52&&!D.tk52.__f&&(D.tickets||[]).some(t=>!(t.id in D.tk52)))) tkLoad();
+        const t=(D.tickets||[]).find(x=>x.id===tSel)||(D.tickets||[])[0]; const x=t&&D.tk52&&D.tk52[t.id]; if(!x||!x.info) return h;
+        const i=x.info, AB={basic:'Basic',plus:'Plus',premium:'Premium',dayone:'Day One'};
+        const box=`<div style="margin:0 0 12px;padding:10px 12px;border-radius:10px;background:var(--bg2);font-size:13px">
+          ${x.kategorie?`<span class="pill ${x.kategorie==='Verbesserungsvorschlag'?'p-ok':x.kategorie==='Technischer Defekt'||x.kategorie==='Zahlung'?'p-bad':''}">${esc(x.kategorie)}</span> `:''}<b>${esc(i.name||'')}</b>
+          <div class="muted" style="margin-top:4px">Beitritt ${i.beitritt?new Date(i.beitritt).toLocaleDateString('de-DE'):'–'} · Abo ${esc(AB[i.abo]||i.abo||'–')} · Rang ${esc(i.rang_name||i.rang||'–')} · ${esc(i.email||'')}</div>
+          ${x.kategorie==='Verbesserungsvorschlag'&&x.member_id?`<button class="btn sm gold-b" style="margin-top:8px" onclick="ZP.tkHH(${x.member_id},${t.id},this)">🤝 Helping Hand vergeben</button>`:''}</div>`;
+        const k='<div class="chat">'; return h.includes(k)?h.replace(k,box+k):h; }; }
+  }catch(e){ console.warn('r52', e); }
+
   /* ---------- Start ---------- */
   drawNav(); liveDraw();
-  if(LOADED){ if(['affiliate','mitteilungen','live','mitmachx','punktex','bonuslauf','moderation','auftraggeber','stellen'].includes(route())) render(); }
+  if(LOADED){ if(['affiliate','mitteilungen','live','mitmachx','punktex','bonuslauf','moderation','auftraggeber','stellen','support','member'].includes(route())) render(); }
   setTimeout(()=>poll(true), 300);
 })();
