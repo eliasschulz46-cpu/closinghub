@@ -189,6 +189,34 @@ window.tailwind=window.tailwind||{}; tailwind.config = { theme: { extend: {
   .chlogo .l2{font-family:'Bebas Neue',sans-serif;font-size:1.12em;letter-spacing:.01em;background:linear-gradient(120deg,#E3F1EA,#087A4B 35%,#06603B 70%,#06603B);-webkit-background-clip:text;background-clip:text;color:transparent}
   .rk{font-size:max(11px,.7em);line-height:1.25;padding:.12em .5em;border-radius:.4em;border:1px solid;font-weight:500}
 
+  /* r59 · Rang-Etikett als Stufen-Balken, eigene Animation je Rang */
+  .rkb{display:inline-flex;align-items:center;gap:.42em;font-size:max(11px,.7em);line-height:1.25;font-weight:600;font-family:Archivo,sans-serif;white-space:nowrap}
+  .rkb .t{color:var(--a)}.rkb i{display:inline-flex;gap:.17em;align-items:flex-end;height:1.08em;color:var(--a);position:relative}
+  .rkb i u{display:block;width:.25em;border-radius:.13em;background:currentColor;opacity:.18;transform-origin:bottom;position:relative;text-decoration:none}
+  .rkb i u:nth-child(1){height:.33em}.rkb i u:nth-child(2){height:.54em}.rkb i u:nth-child(3){height:.75em}.rkb i u:nth-child(4){height:.92em}.rkb i u:nth-child(5){height:1.08em}
+  .rkb i u.on{opacity:1;background:linear-gradient(to top,var(--m),var(--ad))}
+  .rkb.r1{--a:#C3C9D0;--m:#6B7280;--ad:#C3C9D0}.rkb.r2{--a:#FFAA66;--m:#F7883A;--ad:#FFAA66}.rkb.r3{--a:#7DB6FF;--m:#4D93F0;--ad:#7DB6FF}.rkb.r4{--a:#C39BFF;--m:#9C68EE;--ad:#C39BFF}.rkb.r5{--a:#F2CD6B;--m:#E0AE33;--ad:#F2CD6B}
+  html.light .rkb.r1{--a:#4B5563;--m:#374151;--ad:#6B7280}html.light .rkb.r2{--a:#D9620F;--m:#B24A06;--ad:#F7883A}html.light .rkb.r3{--a:#1E6FD9;--m:#1450A3;--ad:#4D93F0}html.light .rkb.r4{--a:#7B3FD1;--m:#5A2AA3;--ad:#9C68EE}html.light .rkb.r5{--a:#B8860B;--m:#8C6508;--ad:#E0AE33}
+  html.light #modal .bg-gradient-to-t .rkb.r1{--a:#C3C9D0;--m:#6B7280;--ad:#C3C9D0}html.light #modal .bg-gradient-to-t .rkb.r2{--a:#FFAA66;--m:#F7883A;--ad:#FFAA66}html.light #modal .bg-gradient-to-t .rkb.r3{--a:#7DB6FF;--m:#4D93F0;--ad:#7DB6FF}html.light #modal .bg-gradient-to-t .rkb.r4{--a:#C39BFF;--m:#9C68EE;--ad:#C39BFF}html.light #modal .bg-gradient-to-t .rkb.r5{--a:#F2CD6B;--m:#E0AE33;--ad:#F2CD6B}
+  .rkb.r1 i u.top{animation:rk1 3s ease-in-out infinite}.rkb.r1 i u:not(.on){animation:rk1b 3s ease-in-out infinite}.rkb.r1 i u:nth-child(2){animation-delay:.15s}.rkb.r1 i u:nth-child(3){animation-delay:.3s}.rkb.r1 i u:nth-child(4){animation-delay:.45s}.rkb.r1 i u:nth-child(5){animation-delay:.6s}
+  @keyframes rk1{0%,100%{transform:translateY(0);opacity:1}30%{transform:translateY(-.15em);opacity:.75}55%{transform:translateY(0);opacity:1}}
+  @keyframes rk1b{0%,30%,100%{opacity:.18}50%{opacity:.4}}
+  .rkb.r2 i u.top{animation:rk2 2.6s ease-in-out infinite}
+  @keyframes rk2{0%,100%{transform:scaleY(1);opacity:1}50%{transform:scaleY(.6);opacity:.55}}
+  .rkb.r3 i u.on{animation:rk3 2.6s ease-in-out infinite}.rkb.r3 i u.on:nth-child(2){animation-delay:.12s}.rkb.r3 i u.on:nth-child(3){animation-delay:.24s}
+  @keyframes rk3{0%,45%,100%{transform:scaleY(1)}15%{transform:scaleY(1.2)}30%{transform:scaleY(.88)}}
+  .rkb.r4 i u.on{animation:rk4 2.2s ease-in-out infinite}.rkb.r4 i u.on:nth-child(2){animation-delay:.1s}.rkb.r4 i u.on:nth-child(3){animation-delay:.2s}.rkb.r4 i u.on:nth-child(4){animation-delay:.3s}.rkb.r4 i{animation:rk4g 2.2s ease-in-out infinite}
+  @keyframes rk4{0%,50%,100%{transform:scaleY(1);filter:brightness(1)}15%{transform:scaleY(1.3);filter:brightness(1.35)}30%{transform:scaleY(.85)}}
+  @keyframes rk4g{0%,50%,100%{filter:drop-shadow(0 0 0 transparent)}18%{filter:drop-shadow(0 0 3px var(--m))}}
+  .rkb.r5 i u.on{animation:rk5 2s ease-in-out infinite,rk5s 2s ease-in-out infinite;background-image:linear-gradient(100deg,transparent 40%,rgba(255,255,255,.9) 50%,transparent 60%),linear-gradient(to top,var(--m),var(--ad));background-size:400% 100%,100% 100%;background-repeat:no-repeat}
+  .rkb.r5 i u.on:nth-child(2){animation-delay:.08s,.04s}.rkb.r5 i u.on:nth-child(3){animation-delay:.16s,.08s}.rkb.r5 i u.on:nth-child(4){animation-delay:.24s,.12s}.rkb.r5 i u.on:nth-child(5){animation-delay:.32s,.16s}.rkb.r5 i{animation:rk5g 2s ease-in-out infinite}
+  @keyframes rk5{0%,55%,100%{transform:scaleY(1);filter:brightness(1)}12%{transform:scaleY(1.35);filter:brightness(1.45)}24%{transform:scaleY(.9)}36%{transform:scaleY(1.2);filter:brightness(1.3)}}
+  @keyframes rk5s{0%,40%{background-position:100% 0,0 0}75%,100%{background-position:0% 0,0 0}}
+  @keyframes rk5g{0%,55%,100%{filter:drop-shadow(0 0 1px var(--m))}12%,36%{filter:drop-shadow(0 0 5px var(--m)) drop-shadow(0 0 2px #FFF3C4)}}
+  .rkb.r5 i::after{content:"";position:absolute;right:-.33em;top:-.42em;width:.33em;height:.33em;background:#FFE39A;clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);opacity:0;animation:rk5f 2s ease-in-out infinite}
+  @keyframes rk5f{0%,8%,40%,100%{opacity:0;transform:scale(.3) rotate(0)}18%{opacity:1;transform:scale(1.4) rotate(45deg)}30%{opacity:0;transform:scale(.6) rotate(90deg)}}
+  @media (prefers-reduced-motion:reduce){.rkb i,.rkb i u,.rkb i::after{animation:none!important}}
+
   /* Logo-Animation: Linien von „sales“ leuchten nach und nach auf wie ein LED-Band (≈6 s) */
   .l1{position:relative;display:inline-block}
   .l1 .ink{display:inline-block;opacity:.38}
@@ -930,6 +958,8 @@ const RANKS = ['Starter','Rising','Performer','Dealmaker','Rainmaker'];
 const RKN = {Starter:1,Rising:2,Performer:3,Dealmaker:4,Rainmaker:5};
 const RK_OLD = {Rookie:'Starter',Pro:'Performer',Elite:'Dealmaker',Legend:'Rainmaker'};
 const rkLabel = r => (RKN[r]?RKN[r]+' ':'')+r;
+// r59 · Rang-Etikett als Stufen-Balken
+function rkTag(r,extra){ const k=RKN[r]; if(!k) return `<span class="rk" style="${RKC[r]||''}">${r}${extra||''}</span>`; return `<span class="rkb r${k}" title="Rang ${k} von 5: ${r}"><i aria-hidden="true">${[1,2,3,4,5].map(j=>`<u class="${j<=k?'on':''}${j===k?' top':''}"></u>`).join('')}</i><span class="t">${r}${extra||''}</span></span>`; }
 const rkChip = r => `<span class="inline-flex items-center gap-1 whitespace-nowrap text-[11px] leading-none px-2 py-1 rounded-full border border-line text-muted"><b class="text-gold">${RKN[r]||''}</b>${r}</span>`;
 const RKC = {Starter:'color:#8A8A93;border-color:#232327',Rising:'color:#7dd3fc;border-color:#0c4a6e',Performer:'color:#6ee7b7;border-color:#064e3b',Dealmaker:'color:#087A4B;border-color:#06603B',Rainmaker:'color:#7FD1A8;border-color:#087A4B;background:#E3F1EA'};
 
@@ -992,7 +1022,7 @@ document.addEventListener('click', e=>{
 function nameRank(n, r, medals){
   const total = medals ? medals.reduce((s,m)=>s+m[1],0) : 0;
   if(n==='Salesplace') return `<span class="inline-flex items-baseline gap-[.3em]"><span class="font-semibold">${n}</span><sup class="text-white font-semibold" style="font-size:max(10px,.6em);letter-spacing:.03em">Present</sup></span>`;
-  return `<span class="inline-flex items-center gap-[.4em]"><span class="font-semibold">${n}</span>${isPartnerName(n)?partnerChip(n):`<span class="rk" style="${RKC[r]}">${rkLabel(r)}</span>`}</span>`;
+  return `<span class="inline-flex items-center gap-[.4em]"><span class="font-semibold">${n}</span>${isPartnerName(n)?partnerChip(n):rkTag(r)}</span>`;
 }
 // Bewertungen aus drei Quellen (Beispieldaten)
 const REVIEWS = [
@@ -3442,7 +3472,7 @@ function drawPlayer(){
     ${p.paused?`<div class="absolute inset-0 flex items-center justify-center pointer-events-none"><svg width="64" height="64" viewBox="0 0 64 64" style="filter:drop-shadow(0 2px 10px rgba(0,0,0,.45))" aria-label="Pausiert"><rect x="17" y="12" width="10" height="40" rx="3" fill="#fff"/><rect x="37" y="12" width="10" height="40" rx="3" fill="#fff"/></svg></div>`:''}
     <div class="absolute bottom-0 inset-x-0 p-4 bg-gradient-to-t from-black/90 to-transparent">
       <div ${post.real?`onclick="memberModal(${post.mid})" class="cursor-pointer"`:(post.a!=='Salesplace'&&window.APLUS_demoProfil)?`onclick="event.stopPropagation();APLUS_demoProfil('${post.a}')" class="cursor-pointer"`:''}>${nameRank(post.a,post.r,null,post.real?post.mid:null)}</div>${post.real&&S.member?(post.mine?`<span class="flex gap-4 mt-1"><button onclick="event.stopPropagation();hlToggle(${post.id},this)" class="text-xs font-semibold" style="color:${post.hl?'#F1D58A':'rgba(255,255,255,.85)'}">${post.hl?'<svg class="ci"><use href="#i-stern_voll"/></svg> Highlight':'<svg class="ci"><use href="#i-stern"/></svg> Highlight'}</button><button onclick="event.stopPropagation();profToggle(${post.id},this)" class="text-xs" style="color:rgba(255,255,255,.75)">${post.imp===false?'Im Profil zeigen':'Nur im Feed'}</button><button onclick="event.stopPropagation();postEdit(${post.id})" class="text-xs" style="color:rgba(255,255,255,.75)">Bearbeiten</button><button onclick="event.stopPropagation();delPost(${post.id})" class="text-xs" style="color:rgba(255,255,255,.75)">Zurückziehen</button></span>`:`<button onclick="event.stopPropagation();reportPost(${post.id})" class="text-xs mt-1" style="color:rgba(255,255,255,.75)">Melden</button>`):''}${(post.vid!==undefined||post.img||post.video)?`<p class="text-sm mt-1 text-white/90">${post.t}</p>`:''}
-      ${post.foto?`<p class="text-sm mt-2" style="color:#fff;line-height:1.45">${post.t}</p>`:''}<div class="mt-3">${actionBar(post,'player')}</div>
+      <div class="mt-3">${actionBar(post,'player')}</div>
     </div>`;
   document.getElementById('modal').innerHTML = `
   <div class="dark-zone fixed inset-0 z-50 bg-black flex items-center justify-center">
@@ -3991,7 +4021,7 @@ function zentrale(){
         <div class="card p-4"><p class="font-semibold mb-3">Umsatz nach Quelle (Monat)</p>
           ${[['Freischaltungen (25 €)',3850],['Marktplatz-Gebühr 9,9 %',1240],['Werbung (Leiste/Feed)',1490],['Top-Jobs',350]].map(([k,v])=>`<div class="mb-2"><div class="flex justify-between text-sm"><span>${k}</span><span class="text-gold">${v.toLocaleString('de-DE')} €</span></div><div class="h-1.5 bg-line rounded mt-1"><div class="h-1.5 rounded gold-bg" style="width:${v/38.5}%"></div></div></div>`).join('')}</div>
         <div class="card p-4"><p class="font-semibold mb-3">Ränge & Regionen</p>
-          <div class="flex gap-2 flex-wrap mb-4">${[['Starter',820],['Rising',260],['Performer',112],['Dealmaker',41],['Rainmaker',7]].map(([r,n])=>`<span class="rk" style="${RKC[r]}">${rkLabel(r)} · ${n}</span>`).join('')}</div>
+          <div class="flex gap-2 flex-wrap mb-4">${[['Starter',820],['Rising',260],['Performer',112],['Dealmaker',41],['Rainmaker',7]].map(([r,n])=>rkTag(r,' · '+n)).join('')}</div>
           ${[['Bayern',312],['NRW',284],['Berlin',190],['Balearen',96]].map(([r,n])=>`<div class="flex justify-between text-sm py-1 border-t border-line"><span>${r}</span><span class="text-muted">${n} Member</span></div>`).join('')}</div></div>`,
     queue:`<div class="space-y-3">${[['<svg class="ci"><use href="#i-video"/></svg> Video','„Einwand Zeitmangel“ von Felix','KI unsicher: 62 % Themenbezug'],['<svg class="ci"><use href="#i-gebaeude"/></svg> Auftraggeber','Solar GmbH (Rechtsform GmbH, 12 MA)','KI: Website passt, USt-ID prüfen'],['<svg class="ci"><use href="#i-beleg"/></svg> Erfolgsnachweis','Lena · Provisionsabrechnung 8.400 €','KI: keine Manipulation erkannt'],['<svg class="ci"><use href="#i-markt"/></svg> Marktplatz','„Closing-Skript Solar“ von Tobias','KI: ok']].map(([t,n,k])=>`<div class="card p-4 flex flex-wrap justify-between items-center gap-3"><div><p class="text-xs text-gold">${t}</p><p class="font-semibold text-sm">${n}</p><p class="text-xs text-muted">${k}</p></div><div class="flex gap-2"><button class="btn-gold text-xs" onclick="this.parentElement.innerHTML='<span class=text-emerald-400>✓ Freigegeben</span>'">Freigeben</button><button class="btn-ghost text-xs" onclick="this.parentElement.innerHTML='<span class=text-muted>Abgelehnt</span>'">Ablehnen</button></div></div>`).join('')}</div>`,
     reports:`<div class="space-y-3">${[['Beitrag gemeldet','„Schnell reich mit…“ – 4 Meldungen (Spam)','Ausblenden'],['Mahnung 2/3','Member „max_sales“ – Telefonnummer in Bewerbung','Profil ansehen'],['Werbeanfrage','Headset-Shop · Vorteils-Leiste · 149 €/Monat','Angebot senden']].map(([t,n,a])=>`<div class="card p-4 flex flex-wrap justify-between items-center gap-3"><div><p class="text-xs text-gold">${t}</p><p class="text-sm">${n}</p></div><button class="btn-ghost text-xs">${a}</button></div>`).join('')}</div>`,
