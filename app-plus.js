@@ -2377,7 +2377,7 @@ try{ if(typeof MB_ST!=='undefined' && !MB_ST.vergeben) MB_ST.vergeben=['Geschlos
     return `<div class="card p-3 flex items-center gap-3" id="cpBox">${meAv(40)}
       <button type="button" class="flex-1 text-left rounded-full border border-line px-4 py-2.5 text-sm text-muted" style="background:rgb(var(--panel))" onclick="APLUS_cpOpen()">Was gibt's Neues, ${E(vn(ME.name))}?</button>
       <button type="button" class="p-2 text-muted" title="Bild hinzufügen" aria-label="Bild hinzufügen" onclick="APLUS_cpOpen(1)"><svg class="ci"><use href="#i-bild"/></svg></button></div>`; }
-  function cpShell(inner){ $('modal').innerHTML=`<div class="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4" onclick="APLUS_cpClose()">
+  function cpShell(inner){ $('modal').innerHTML=`<div class="cp58 fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4" onclick="APLUS_cpClose()">
       <div class="card w-full max-w-md p-5 relative max-h-[92vh] overflow-y-auto" onclick="event.stopPropagation()">${inner}</div></div>`; }
   function cpDraw(){ if(!CP) return;
     if(CP.step===2){
@@ -3151,4 +3151,106 @@ try{ if(typeof MB_ST!=='undefined' && !MB_ST.vergeben) MB_ST.vergeben=['Geschlos
   if(typeof PAGES==='object'&&typeof PAGES.mitglied==='function'){ const _pm57=PAGES.mitglied;
     PAGES.mitglied=function(){ if(!S.member&&S.mpDemo&&DP[S.mpDemo]) return seite(S.mpDemo); return _pm57.apply(this,arguments); }; }
   try{ const _op57=openProfile; openProfile=function(){ S.mpDemo=null; return _op57.apply(this,arguments); }; }catch(e){}
+})();
+
+
+/* ===== r58 · Handy-App: kein Flackern mehr (nur Geändertes wird erneuert), Inhalte vorladen, flüssige Abstimmungen,
+   Status-Hinweis neben dem Profilbild, kein Zoom beim Tippen, Beitragstext unter dem Bild, Zahnrad für eigene Beiträge ===== */
+(function(){
+  if(window.APLUS_R58) return; window.APLUS_R58=1;
+  const APP=document.getElementById('app'); if(!APP) return;
+  const IH=Object.getOwnPropertyDescriptor(Element.prototype,'innerHTML'), OH=Object.getOwnPropertyDescriptor(Element.prototype,'outerHTML');
+
+  /* ---------- 1) Schonend aktualisieren: gleiche Elemente bleiben stehen, nur Änderungen werden übernommen.
+     Bilder laden dadurch nicht neu, Videos laufen weiter, Balken gleiten statt zu springen. ---------- */
+  function parse(html){ const t=document.createElement('template'); IH.set.call(t,String(html)); return t.content; }
+  function same(a,b){
+    if(a.nodeType!==b.nodeType) return false; if(a.nodeType!==1) return a.nodeType===3||a.nodeType===8;
+    if(a.tagName!==b.tagName) return false;
+    if((a.id||b.id)&&a.id!==b.id) return false;
+    if(/^(IMG|VIDEO|IFRAME|SOURCE|AUDIO)$/.test(a.tagName)&&a.getAttribute('src')!==b.getAttribute('src')) return false;
+    if(a.tagName==='INPUT'&&a.type!==b.type) return false;
+    return true; }
+  const strong=(a,b)=>same(a,b)&&(a.nodeType!==1||a.getAttribute('class')===b.getAttribute('class'));
+  function attrs(a,b){ const keep=a.tagName==='VIDEO';   // Videos: eigene Lade-Markierungen behalten (sonst lädt das Video neu)
+    for(const at of [...a.attributes]){ if(b.hasAttribute(at.name)) continue; if(keep&&/^data-/.test(at.name)) continue;
+      if(at.namespaceURI) a.removeAttributeNS(at.namespaceURI,at.localName); else a.removeAttribute(at.name); }
+    for(const at of [...b.attributes]){ if(a.getAttribute(at.name)===at.value) continue;
+      if(at.namespaceURI) a.setAttributeNS(at.namespaceURI,at.name,at.value); else a.setAttribute(at.name,at.value); } }
+  function kids(a,b){
+    const ids=new Map(), used=new Set(); for(let c=a.firstChild;c;c=c.nextSibling) if(c.nodeType===1&&c.id) ids.set(c.id,c);
+    let cur=a.firstChild;
+    for(const n of [...b.childNodes]){
+      let m=null;
+      if(n.nodeType===1&&n.id){ const o=ids.get(n.id); if(o&&!used.has(o)&&o.parentNode===a&&same(o,n)) m=o; }
+      else { if(cur&&strong(cur,n)) m=cur;
+        else { for(let c=cur;c;c=c.nextSibling){ if(c.nodeType===1&&c.id) continue; if(strong(c,n)){ m=c; break; } }
+          if(!m&&cur&&!(cur.nodeType===1&&cur.id)&&same(cur,n)) m=cur; } }
+      if(m){ used.add(m); if(m===cur) cur=cur.nextSibling; else a.insertBefore(m,cur); patch(m,n); }
+      else a.insertBefore(n,cur);
+    }
+    while(cur){ const nx=cur.nextSibling; a.removeChild(cur); cur=nx; } }
+  function patch(a,b){
+    if(a.nodeType!==1){ if(a.nodeValue!==b.nodeValue) a.nodeValue=b.nodeValue; return; }
+    attrs(a,b); const t=a.tagName;
+    if(t==='TEXTAREA'){ const v=b.defaultValue; if(a.defaultValue!==v) a.defaultValue=v; if(a.value!==v) a.value=v; return; }
+    if(t==='INPUT'){ if(a.type==='checkbox'||a.type==='radio') a.checked=b.defaultChecked; else if(a.type!=='file'){ const v=b.getAttribute('value')||''; if(a.value!==v) a.value=v; } return; }
+    kids(a,b);
+    if(t==='SELECT'){ const o=[...b.querySelectorAll('option')].find(x=>x.hasAttribute('selected')); const v=o?o.value:(a.options[0]&&a.options[0].value); if(v!=null&&a.value!==v) a.value=v; } }
+  window.APLUS_morph=function(el,html){ kids(el,parse(html)); };
+  // #app: beim Wechsel auf eine andere Seite wie bisher komplett neu, auf derselben Seite nur die Änderungen
+  try{ Object.defineProperty(APP,'innerHTML',{configurable:true,get(){ return IH.get.call(this); },
+    set(v){ let ok=false; try{ if(S._lastR===route()&&!S._r58full&&this.firstChild){ kids(this,parse(v)); ok=true; } }catch(e){ ok=false; }
+      if(!ok) IH.set.call(this,v); S._r58full=false; }}); }catch(e){}
+  // Einzelne Karten (Battle, Mitmach, Spotlight, Status-Leiste …) innerhalb der App ebenfalls schonend
+  try{ Object.defineProperty(Element.prototype,'outerHTML',{configurable:true,get(){ return OH.get.call(this); },
+    set(v){ try{ if(this!==APP&&this.isConnected&&APP.contains(this)){ const f=parse(v), real=[...f.childNodes].filter(n=>!(n.nodeType===3&&!n.nodeValue.trim()));
+          if(real.length===1&&real[0].nodeType===1&&same(this,real[0])){ patch(this,real[0]); return; } } }catch(e){}
+      OH.set.call(this,v); }}); }catch(e){}
+
+  /* ---------- 2) Inhalte vorladen: Bilder der nächsten Beiträge und Profilbilder liegen schon bereit ---------- */
+  const PRE=new Set();
+  function pre(u){ if(!u||PRE.has(u)||PRE.size>400||!/^(https?:|\/)/.test(u)) return; PRE.add(u); const i=new Image(); i.decoding='async'; i.src=u; }
+  function preFeed(){ try{ (S.rp||[]).slice(0,40).forEach(p=>{ pre(p.img); (p.imgs||[]).forEach(pre); pre(p.thumb); pre(p.av); });
+      (S.st||[]).forEach(g=>pre(g.avatar_url)); }catch(e){} }
+  if(typeof feedLoad==='function'){ const _fl58=feedLoad; feedLoad=function(){ const r=_fl58.apply(this,arguments); Promise.resolve(r).then(preFeed).catch(()=>{}); return r; }; }
+  if(typeof stLoad==='function'){ const _sl58=stLoad; stLoad=function(){ const r=_sl58.apply(this,arguments); Promise.resolve(r).then(preFeed).catch(()=>{}); return r; }; }
+  setTimeout(preFeed,1500);
+
+  /* ---------- 3) Beitragstext unter das Bild (wie in der Demo), eigene Beiträge mit Zahnrad ---------- */
+  if(typeof mapPost==='function'){ const _mp58=mapPost; mapPost=function(p){ const o=_mp58.apply(this,arguments);
+      try{ if(o&&o.real&&(o.img||o.video||o.imgs)&&!o.vor) o.foto=true; }catch(e){} return o; }; }
+  const GEAR=id=>`<button type="button" onclick="event.stopPropagation();APLUS_myPostMenu(${id})" class="text-muted p-1 -m-1 inline-flex items-center" title="Beitrag bearbeiten oder löschen" aria-label="Beitrag bearbeiten oder löschen"><svg class="ci" style="width:18px;height:18px"><use href="#i-einstellungen"/></svg></button>`;
+  function gearHtml(h){ if(typeof h!=='string'||h.indexOf('postEdit(')<0&&h.indexOf('delPost(')<0) return h;
+    return h.replace(/(?:<button onclick="event\.stopPropagation\(\);postEdit\((\d+)\)" class="text-muted text-xs">Bearbeiten<\/button>)?<button onclick="event\.stopPropagation\(\);delPost\((\d+)\)" class="text-muted text-xs" aria-label="Beitrag löschen">Löschen<\/button>/g,(m,a,b)=>GEAR(b)); }
+  window.APLUS_myPostMenu=function(id){
+    const all=[...(S.rp||[]),...(S.myPosts||[]),...(S.feedList||[]),...((S.mp&&S.mp.posts)||[]),...(S.onePost?[S.onePost]:[])], p=all.find(x=>x&&x.id===id);
+    const canEdit=!!(p&&p.real&&typeof postEdit==='function');
+    sheet(`<div class="flex justify-between items-center"><p class="font-semibold">Dein Beitrag</p><button onclick="closeSheet()" class="text-muted text-xl" aria-label="Schließen"><svg class="ci"><use href="#i-schliessen"/></svg></button></div>
+      <div class="mt-3 space-y-2">${canEdit?`<button class="btn-ghost w-full text-left" onclick="closeSheet();postEdit(${id})"><svg class="ci"><use href="#i-bearbeiten"/></svg> Bearbeiten</button>`:''}
+      <button class="btn-ghost w-full text-left" style="color:#e5484d" onclick="closeSheet();delPost(${id})"><svg class="ci"><use href="#i-loeschen"/></svg> Löschen</button></div>`); };
+  ['feed','profile','mitglied'].forEach(k=>{ if(PAGES&&typeof PAGES[k]==='function'){ const _p=PAGES[k]; PAGES[k]=function(){ return gearHtml(_p.apply(this,arguments)); }; } });
+  if(typeof onePostView==='function'){ const _ov58=onePostView; onePostView=function(h){ return _ov58.call(this,gearHtml(h)); }; }
+  // Bilder im Feed nicht erst beim Hinscrollen anfordern (sind ohnehin vorgeladen)
+  if(PAGES&&typeof PAGES.feed==='function'){ const _pf58=PAGES.feed; PAGES.feed=function(){ const h=_pf58.apply(this,arguments);
+      return typeof h==='string'?h.replace(/(<img src="[^"]*" class="absolute inset-0 w-full h-full object-cover") loading="lazy">/g,'$1 decoding="async">'):h; }; }
+
+  /* ---------- 4) Kein Zoom beim Tippen (iPhone), Feld „Was gibt's Neues?“ weiter oben ---------- */
+  try{ const vp=document.querySelector('meta[name="viewport"]'); if(vp&&!/maximum-scale/.test(vp.content)) vp.content=vp.content+', maximum-scale=1'; }catch(e){}
+
+  /* ---------- 5) Aussehen: Status-Hinweis mittig neben dem Profilbild, weiche Übergänge ---------- */
+  try{ const st=document.createElement('style'); st.textContent=`
+#strow > span.text-xs{align-self:flex-start!important;height:68px;display:flex!important;align-items:center;line-height:1.35}
+@media (max-width:767px){ #cpT{font-size:16px!important} }
+.mk-opt{transition:border-color .3s ease,background-color .3s ease,transform .15s ease}
+.mk-opt:not([disabled]):active,.bt-c:active,.wb54-btns button:active{transform:scale(.97)}
+.mk-bar{will-change:width}
+@keyframes r58grow{from{width:0}}
+.mk-opt.win .mk-bar,.mk-opt.mine .mk-bar,div.mk-opt .mk-bar{animation:r58grow .8s cubic-bezier(.2,.8,.2,1)}
+.gw-bar i{transition:width .8s cubic-bezier(.2,.8,.2,1)}
+#app article.card img{background:rgb(var(--line) / .35)}
+html,body{-webkit-tap-highlight-color:transparent}
+@media (max-width:767px){ .cp58{align-items:flex-start!important;padding-top:calc(env(safe-area-inset-top) + 18px)!important} }
+`; document.head.appendChild(st); }catch(e){}
+  try{ if(route()==='feed') render(); }catch(e){}
 })();
