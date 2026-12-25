@@ -2703,7 +2703,7 @@ try{ if(typeof MB_ST!=='undefined' && !MB_ST.vergeben) MB_ST.vergeben=['Geschlos
 
   /* ---------- 2) Gäste: Feld „Was gibt's Neues?“ und ein laufendes Einwand-Battle als Vorschau ---------- */
   function cpGuest(){ if(S.user||S.onePost) return '';
-    return `<div class="card p-3 flex items-center gap-3" id="cpBox"><span class="rounded-full overflow-hidden shrink-0 inline-block" style="width:40px;height:40px;background:rgb(var(--line))"></span>
+    return `<div class="card p-3 flex items-center gap-3" id="cpBox"><span class="rounded-full overflow-hidden shrink-0 inline-block" style="width:40px;height:40px;background:rgb(var(--line))">${avatar(ME.name)}</span>
       <button type="button" class="flex-1 text-left rounded-full border border-line px-4 py-2.5 text-sm text-muted" style="background:rgb(var(--panel))" onclick="go('login')">Was gibt's Neues?</button>
       <button type="button" class="p-2 text-muted" aria-label="Bild hinzufügen" onclick="go('login')">${IC('bild')}</button></div>`; }
   function btDemo(){ if(S.user) return; try{ if(bState()) return; const d=new Date(); d.setDate(d.getDate()-1);
@@ -2778,14 +2778,14 @@ try{ if(typeof MB_ST!=='undefined' && !MB_ST.vergeben) MB_ST.vergeben=['Geschlos
             :`<div class="mk-ft"><span>${n&&n!=='0'?IC('gruppe')+' '+n+' haben schon geraten':'Sei der Erste'}</span></div>`}</div></article>`; }
   if(typeof mkHtml==='function'){ const _mh54=mkHtml; mkHtml=function(c){ try{ if(c&&c.typ==='wb'&&!(c.daten&&(c.daten.a||c.daten.b))) return wbHtml(c); if(c&&c.typ==='rc') return rcHtml(c); }catch(e){} return _mh54.apply(this,arguments); }; }
   // Timer: startet, sobald die Karte zur Hälfte zu sehen ist, und läuft dann weiter
-  const wbIO='IntersectionObserver' in window?new IntersectionObserver(es=>es.forEach(e=>{ if(e.isIntersecting&&e.intersectionRatio>=.5){ try{ const id=JSON.parse(e.target.dataset.wbt); if(!TM[id]) TM[id]=Date.now(); }catch(x){} } }),{threshold:[.5]}):null;
+  const wbIO='IntersectionObserver' in window?new IntersectionObserver(es=>es.forEach(e=>{ if(e.isIntersecting&&e.intersectionRatio>=.5){ try{ const id=JSON.parse(e.target.dataset.wbo||e.target.dataset.wbt); if(!TM[id]) TM[id]=Date.now(); }catch(x){} } }),{threshold:[.5]}):null;
   function wbMiss(id){ if(MISS[id]) return; MISS[id]=Date.now();
     if(typeof id!=='string'&&S.member&&typeof rpc==='function') rpc('mitmach_verpasst_melden',{p_karte:id}).catch(()=>{});
     try{ mkRefresh('wb'); }catch(e){}
     setTimeout(()=>{ MISS[id]='weg'; document.querySelectorAll('[data-mk="wb"].wb54-miss').forEach(el=>{ el.classList.add('wb54-gone'); el.style.maxHeight=el.offsetHeight+'px';
       requestAnimationFrame(()=>{ el.style.opacity=0; el.style.maxHeight='0px'; el.style.marginTop='0'; el.style.paddingTop='0'; el.style.paddingBottom='0'; }); setTimeout(()=>el.remove(),700); }); },7000); }
-  setInterval(()=>{ document.querySelectorAll('[data-wbt]').forEach(el=>{ let id; try{ id=JSON.parse(el.dataset.wbt); }catch(e){ return; }
-      if(!el.dataset.o&&wbIO){ el.dataset.o=1; wbIO.observe(el.closest('.mk')||el); el.closest('.mk')&&(el.closest('.mk').dataset.wbt=el.dataset.wbt); }
+  setInterval(()=>{ document.querySelectorAll('i[data-wbt]').forEach(el=>{ let id; try{ id=JSON.parse(el.dataset.wbt); }catch(e){ return; }
+      if(!el.dataset.o&&wbIO){ el.dataset.o=1; wbIO.observe(el.closest('.mk')||el); el.closest('.mk')&&(el.closest('.mk').dataset.wbo=el.dataset.wbt); }
       if(!TM[id]) return; const c=(typeof mkCards==='function'?mkCards():[]).find(x=>x.id===id); if(c&&mkAns(c)!=null) return;
       const left=Math.max(0,30-(Date.now()-TM[id])/1000); el.style.transform=`scaleX(${left/30})`; el.parentNode.classList.toggle('warn',left<=10);
       const s=document.querySelector(`[data-wbs='${el.dataset.wbt}']`); if(s) s.textContent=Math.ceil(left)+' s';
