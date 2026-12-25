@@ -12,7 +12,7 @@ if (window.CH_DEMO) (function(){
   Storage.prototype.removeItem = function(k){ delete m[k]; };
   Storage.prototype.clear = function(){ m = {}; };
   var of = window.fetch.bind(window);
-  window.fetch = function(u, o){ var s = String(u && u.url || u); if (/supabase\.co|\/api\//.test(s) && !/\/rest\/v1\/rpc\/partner_liste$/.test(s)) return Promise.reject(new Error('Demo')); /* r59: Partner-Liste (öffentlich) auch in der Demo live */ return of(u, o); };
+  window.fetch = function(u, o){ var s = String(u && u.url || u); if (/supabase\.co|\/api\//.test(s) && !/\/rest\/v1\/(rpc\/partner_liste$|kategorie_woerter\?)/.test(s)) return Promise.reject(new Error('Demo')); /* r59: Partner-Liste (öffentlich) auch in der Demo live */ return of(u, o); };
   try { if (navigator.serviceWorker) navigator.serviceWorker.register = function(){ return Promise.reject(new Error('Demo')); }; } catch(e) {}
   try { window.Notification = undefined; } catch(e) {}
   document.documentElement.classList.add('ch-demo');
@@ -194,6 +194,10 @@ window.tailwind=window.tailwind||{}; tailwind.config = { theme: { extend: {
   section.max-w-\[480px\].py-6.space-y-6>.card:not(article.overflow-hidden):not(#cpBox),section.max-w-\[480px\].py-6.space-y-6>article.spx,section.max-w-\[480px\].py-6.space-y-6>div:not(.card):not(.storyrow)>.card{position:relative;border:1.5px solid rgb(var(--spx)/.5)!important;background-image:linear-gradient(180deg,rgb(var(--spx)/.075),rgb(var(--spx)/0) 160px);box-shadow:0 12px 30px -16px rgb(var(--spx)/.55)}
   section.max-w-\[480px\].py-6.space-y-6>.card:not(article.overflow-hidden):not(#cpBox)::before,section.max-w-\[480px\].py-6.space-y-6>article.spx::before,section.max-w-\[480px\].py-6.space-y-6>div:not(.card):not(.storyrow)>.card::before{content:'';position:absolute;left:0;right:0;top:0;height:3px;background:linear-gradient(90deg,rgb(var(--spx)),rgb(var(--spx2)));z-index:2;pointer-events:none;border-radius:12px 12px 0 0}
   section.max-w-\[480px\].py-6.space-y-6>#battle>.bt{box-shadow:0 0 0 1.5px rgb(var(--spx)/.6),0 12px 30px -16px rgb(var(--spx)/.55)}
+  /* r59 · Kategorie-Vorschläge beim Eintippen */
+  .kws{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.kws:empty{display:none}
+  .kwc{font-size:12.5px;line-height:1.2;padding:6px 11px;border-radius:999px;border:1px solid rgb(var(--line));background:rgb(var(--panel));color:inherit}
+  .kwc:hover,.kwc:focus-visible{border-color:#087A4B;color:#087A4B}html:not(.light) .kwc:hover{border-color:#5CC795;color:#5CC795}
   /* r59 · Rang-Etikett als Stufen-Balken, eigene Animation je Rang */
   .ptg{color:#5CC795}html.light .ptg{color:#087A4B}
   .rkn.r1{color:#C3C9D0}.rkn.r2{color:#FFAA66}.rkn.r3{color:#7DB6FF}.rkn.r4{color:#C39BFF}.rkn.r5{color:#F2CD6B}
@@ -608,15 +612,18 @@ const POSTS = [
   {vid:1,id:15,tg:['Palmen','Büro'],k:'Member-Video',a:'Marco',r:'Rising',t:'Mein erster 4.000 €-Deal – so lief der Call.',l:152,c:24,v:'0:44'},
   {id:202,foto:1,img:'posts/05_balkon-fruehstueck.jpg',tg:['Sonntag','Abschalten'],k:'Alltag',a:'Selin',r:'Starter',t:'Sonntagsfrühstück auf dem Balkon, Handy bleibt heute drinnen. Akku aufladen gehört auch zum Job. ☀️',l:96,c:2,cm:[['Hannah','Rising','Sieht so gemütlich aus ☀️'],['Mia','Starter','Handy drinnen lassen, das muss ich auch mal lernen.']]},
   {id:203,foto:1,img:'posts/24_spiegel-selfie-jubel.jpg',tg:['Erster Deal','Großraumbüro'],k:'Erfolg',a:'Niklas',r:'Starter',t:'Schnell aufs Klo gerannt, um nicht im Großraumbüro zu schreien. Deal ist durch!! 🔥',l:164,c:3,cm:[['Marco','Rising','Hahaha, kenn ich. Glückwunsch zum Deal! 🔥'],['Tobias','Dealmaker','Stark, Niklas. Der erste ist der wichtigste.'],['Amira','Starter','Ich wäre wahrscheinlich auch aufs Klo gerannt 😂']]},
+  {id:301,k:'Termine',a:'Jonas',r:'Performer',t:'Heute 3 Termine gesetzt, alle für morgen früh 💪',l:64,c:2,cm:[['Sofia','Performer','Stark! Welche Branche?'],['Marco','Rising','Läuft bei dir 🔥']]},
   {id:204,foto:1,img:'26_burger-diner.jpg',tg:['Belohnung','Wochenstart'],k:'Alltag',a:'Marco',r:'Rising',t:'Erster Abschluss der Woche = Burger-Tag. Regeln sind Regeln. 🍔',l:88,c:2,cm:[['Felix','Performer','Gute Regel. Bei mir ist es Döner 😄'],['Niklas','Starter','Und beim zweiten Abschluss Nachtisch?']]},
   {vid:5,id:16,tg:['Porträt','Studio'],k:'Member-Video',a:'Sofia',r:'Performer',t:'3 Sätze, mit denen ich jeden Termin bestätige.',l:118,c:13,v:'0:39'},
   {id:205,foto:1,img:'posts/07_skilift-selfie.jpg',tg:['Urlaub','Pipeline'],k:'Alltag',a:'Laura',r:'Rising',t:'Eine Woche raus aus dem Headset, rein in den Schnee. ⛷️ Ab Montag wieder volle Pipeline.',l:121,c:2,cm:[['Sofia','Performer','Wo seid ihr? Sieht traumhaft aus ⛷️'],['Selin','Starter','Genieß es, die Pipeline läuft nicht weg!']]},
   {id:206,foto:1,img:'posts/20_kunde-selfie.jpg',tg:['Kunde','Beziehung'],k:'Erfolg',a:'Stefan',r:'Dealmaker',t:'Erstes Jahr Zusammenarbeit mit diesem Kunden. Heute persönlich vorbeigeschaut – solche Momente machen den Job aus. ❤️',l:143,c:2,cm:[['Lena','Dealmaker','Genau darum geht es im Vertrieb ❤️'],['David','Performer','Ein Jahr Zusammenarbeit, Respekt. So sehen gute Kundenbeziehungen aus.']]},
+  {id:302,k:'Learning',a:'Hannah',r:'Rising',t:'Erster Call heute komplett ohne Skript geführt. Hat sich viel natürlicher angefühlt, und der Kunde hat sogar gelacht. Ich glaube, das war der Knoten.',l:112,c:3,cm:[['Lena','Dealmaker','Genau so fängt es an 👏'],['Tobias','Dealmaker','Willkommen im Club.'],['Amira','Starter','Wie hast du dich vorbereitet?']]},
   {id:207,foto:1,img:'29_pasta-abend.jpg',tg:['Belohnung','Familie'],k:'Alltag',a:'Mia',r:'Starter',t:'Zwei Abschlüsse diese Woche, also lade ich meine Schwester zum Italiener ein. Hat sie sich verdient, sie hört sich jeden Einwand von mir an. 🍝',l:79,c:2,cm:[['Amira','Starter','Beste Schwester 😄'],['Hannah','Rising','Zwei Abschlüsse, stark Mia!']]},
   {vid:4,id:2,tg:['Bühne', 'Publikum'],k:'Seminar-Ausschnitt',a:'Salesplace',r:'Rainmaker',t:'Die 3-Sekunden-Pause nach dem Preis: Wer zuerst spricht, verliert Verhandlungsmacht.',l:342,c:41,v:'0:48'},
   {id:208,foto:1,img:'posts/06_barber.jpg',tg:['Vor-Ort','Termin'],k:'Alltag',a:'Daniel',r:'Performer',t:'Morgen zwei Vor-Ort-Termine. Fresh cut muss sein. ✂️',l:72,c:2,cm:[['Kevin','Rising','Erster Eindruck zählt 💈'],['Stefan','Dealmaker','Viel Erfolg morgen bei den Terminen!']]},
   {id:209,foto:1,img:'posts/22_balkon-meer.jpg',tg:['Remote','Meer'],k:'Alltag',a:'Sofia',r:'Performer',t:'Remote-Woche am Meer. Gleiche Calls, besseres Wetter. 🌊',l:156,c:2,cm:[['Laura','Rising','Neid 😍 Wo ist das?'],['Marco','Rising','Das ist die Freiheit, von der alle reden.']]},
   {id:210,foto:1,img:'27_sofa-sonntag.jpg',tg:['Sonntag','Pause'],k:'Alltag',a:'Amira',r:'Starter',t:'Sonntag. Kein CRM, keine Calls, nur Tee und Serie. Montag kann kommen. ☕',l:64,c:2,cm:[['Selin','Starter','Genau so muss Sonntag 🫶'],['Mia','Starter','Welche Serie?']]},
+  {id:303,k:'Morgenroutine',a:'Kevin',r:'Rising',t:'Montag, 7:12 Uhr. Kaffee steht, Liste ist offen. Wer ist auch schon dran?',l:48,c:1,cm:[['Mia','Starter','Seit 6:45 😅']]},
   {vid:0,id:4,tg:['Headset', 'Büro'],k:'Member-Video',a:'Lena',r:'Dealmaker',t:'So frage ich als Setter nach dem Termin – live aus meinem Call-Setup.',l:203,c:18,v:'0:52'},
   {id:211,foto:1,img:'posts/08_weihnachtsmarkt.jpg',tg:['Team','Jahresabschluss'],k:'Alltag',a:'Sofia',r:'Performer',t:'Teamabend auf dem Weihnachtsmarkt. Glühwein auf ein starkes Jahr! 🎄',l:132,c:2,cm:[['Lena','Dealmaker','Prost! Starkes Jahr euch allen 🎄'],['Daniel','Performer','Glühwein geht immer.']]},
   {id:212,foto:1,img:'posts/19_bahn-laptop.jpg',tg:['Bahn','Nachfassen'],k:'Alltag',a:'Lena',r:'Dealmaker',t:'ICE-Verspätung 40 Minuten. Perfekte Zeit für Nachfass-Mails. 🚆',l:91,c:2,cm:[['Tobias','Dealmaker','Die Bahn als Büro, Klassiker 😅'],['Hannah','Rising','Nachfass-Mails im Zug sind die produktivsten.']]},
@@ -1095,7 +1102,7 @@ const CHMedal=(function(){
 const MEDALS=[['Dranbleiber','12 aktive Tage im Monat','Monat'],['Creator','8 Beiträge im Monat','Monat'],['Kommentator','25 Kommentare im Monat','Monat'],['Helfer','5 hilfreiche Antworten im Monat','Monat'],['Lernstunde','12 Morgen-Calls oder 3 Livevorträge im Monat','Monat'],['Sozialisiert','5 Mitglieder im Monat bewertet','Monat'],['Punktejäger','1.000 Punkte im Monat','Monat'],['Top-Beitrag','Ein Beitrag mit 25 Likes','Monat'],['Vermittelt','Job über Salesplace bekommen','Ereignis'],['Erfolgsnachweis','Je geprüftem Erfolgsnachweis','Ereignis'],['Werber','Je 3 geworbene Mitglieder','Ereignis']];
 function medalGrid(list,own){
   const cnt=n=>{const m=(list||[]).find(x=>x[0]===n);return m?m[1]:0};
-  const sec=(t,k)=>`<p class="text-xs uppercase tracking-wider text-gold mt-4 mb-2">${t}</p><div class="grid grid-cols-3 gap-2">${MEDALS.filter(m=>m[2]===k).map(([n,d])=>{const c=cnt(n);return `<div class="rounded-xl border border-line p-2 text-center relative ${own&&c?'cursor-pointer':''}" style="${c?'':'opacity:.45;filter:grayscale(1)'}" ${own&&c?`onclick="medalShare('${n.replace(/'/g,'')}')" title="Im Status teilen"`:''}><div class="flex justify-center">${CHMedal(n,52)}</div><p class="text-xs font-semibold mt-1">${n}</p><p class="text-[10px] text-muted leading-tight mt-0.5">${d}</p>${c?`<span class="absolute top-1.5 right-2 text-gold text-xs font-bold">${c}×</span>`:''}${own&&c?((S.mdShared||[]).includes(n)?'<span class="block text-[10px] text-muted mt-1"><svg class="ci"><use href="#i-erledigt"/></svg> Im Status geteilt</span>':'<span class="block text-[10px] font-semibold mt-1" style="color:#087A4B"><svg class="ci"><use href="#i-extern"/></svg> Im Status teilen</span>'):''}</div>`}).join('')}</div>`;
+  const sec=(t,k)=>`<p class="text-xs uppercase tracking-wider text-gold mt-4 mb-2">${t}</p><div class="grid grid-cols-3 gap-2">${MEDALS.filter(m=>m[2]===k).map(([n,d])=>{const c=cnt(n);return `<div class="rounded-xl border border-line p-2 text-center relative ${own&&c?'cursor-pointer':''}" style="${c?'':'opacity:.45;filter:grayscale(1)'}" ${own&&c?`onclick="medalShare('${n.replace(/'/g,'')}')" title="Als Moment teilen"`:''}><div class="flex justify-center">${CHMedal(n,52)}</div><p class="text-xs font-semibold mt-1">${n}</p><p class="text-[10px] text-muted leading-tight mt-0.5">${d}</p>${c?`<span class="absolute top-1.5 right-2 text-gold text-xs font-bold">${c}×</span>`:''}${own&&c?((S.mdShared||[]).includes(n)?'<span class="block text-[10px] text-muted mt-1"><svg class="ci"><use href="#i-erledigt"/></svg> Als Moment geteilt</span>':'<span class="block text-[10px] font-semibold mt-1" style="color:#087A4B"><svg class="ci"><use href="#i-extern"/></svg> Als Moment teilen</span>'):''}</div>`}).join('')}</div>`;
   return sec('Monats-Medaillen','Monat')+sec('Ereignis-Medaillen','Ereignis');
 }
 function medalRow(list){ return (list||[]).filter(m=>m[1]>0).map(([n,c])=>`<button type="button" onclick="openMedals()" title="${n}: ${c}×" class="relative" style="line-height:0">${CHMedal(n,34)}<span class="absolute -bottom-1 -right-1 text-[10px] font-bold text-gold bg-panel rounded-full px-1" style="line-height:1.4">${c}</span></button>`).join(''); }
@@ -1207,7 +1214,7 @@ function challengeCard(){
     <div class="flex items-center justify-between gap-2"><p class="text-xs uppercase tracking-wider text-gold font-semibold">Start-Challenge</p><span class="text-xs text-muted">Tag ${d} von 14</span></div>
     <p class="font-semibold mt-1">Deine Aufgabe für heute</p>
     <div class="mt-3" style="display:grid;grid-template-columns:repeat(14,minmax(0,1fr));gap:3px">${Array.from({length:14},(_,i)=>dot(i)).join('')}</div>
-    <div class="mt-3">${task(1,'1 Status posten')}${task(2,'1 Beitrag posten')}</div>
+    <div class="mt-3">${task(1,'1 Moment posten')}${task(2,'1 Beitrag posten')}</div>
     <p class="text-xs mt-2 ${full(today)?'text-gold font-semibold':'text-muted'}">${full(today)?'<svg class="ci"><use href="#i-feier"/></svg> Geschafft! +20 Punkte und +1 Los fürs Gewinnspiel':'Belohnung heute: +20 Punkte und +1 Los fürs Gewinnspiel'}</p>
     <p class="text-xs text-muted mt-2 border-t border-line pt-2">${cnt} von 10 Tagen geschafft. Schaffe 10 der 14 Tage und sichere dir das Abzeichen „${CH_BADGE}“.</p></div>`;
 }
@@ -2559,11 +2566,11 @@ function storiesReal(){
   const me=S.member;
   return `<div id="strow" class="storyrow flex gap-3 overflow-x-auto noscroll pt-1 pb-1 px-0.5">
     <div class="flex flex-col items-center gap-1 shrink-0" style="width:72px"><div class="relative">
-      <button onclick="${own?`stOpen(${l.indexOf(own)})`:`postMode('status')`}" aria-label="Dein Status">${ring(!!own,me&&me.avatar_url?`<img src="${esc(me.avatar_url)}" class="w-full h-full object-cover">`:initAv(ME.name))}</button>
-      <button onclick="postMode('status')" aria-label="Status posten" class="absolute rounded-full flex items-center justify-center" style="right:-2px;bottom:-2px;width:24px;height:24px;background:#087A4B;color:#fff;border:2px solid rgb(var(--bg));font-size:16px;line-height:1">+</button></div>
-      <span class="text-[11px] truncate w-full text-center">Dein Status</span></div>
+      <button onclick="${own?`stOpen(${l.indexOf(own)})`:`postMode('status')`}" aria-label="Dein Moment">${ring(!!own,me&&me.avatar_url?`<img src="${esc(me.avatar_url)}" class="w-full h-full object-cover">`:initAv(ME.name))}</button>
+      <button onclick="postMode('status')" aria-label="Moment posten" class="absolute rounded-full flex items-center justify-center" style="right:-2px;bottom:-2px;width:24px;height:24px;background:#087A4B;color:#fff;border:2px solid rgb(var(--bg));font-size:16px;line-height:1">+</button></div>
+      <span class="text-[11px] truncate w-full text-center">Dein Moment</span></div>
     ${others.map(g=>`<button onclick="stOpen(${l.indexOf(g)})" class="flex flex-col items-center gap-1 shrink-0" style="width:72px">${ring(g.ungesehen,av(g))}<span class="text-[11px] truncate w-full text-center ${g.ungesehen?'':'text-muted'}">${esc(String(g.name).split(' ')[0])}</span></button>`).join('')}
-    ${S.st===null?'<span class="text-xs text-muted self-center">Lädt …</span>':!others.length?'<span class="text-xs text-muted self-center pl-1" style="max-width:190px">Noch kein Status von anderen. Teil deinen ersten Erfolg des Tages!</span>':''}</div>`;
+    ${S.st===null?'<span class="text-xs text-muted self-center">Lädt …</span>':!others.length?'<span class="text-xs text-muted self-center pl-1" style="max-width:190px">Noch keine Moments von anderen. Teil deinen ersten Erfolg des Tages!</span>':''}</div>`;
 }
 function stOpen(gi){ const g=(S.st||[])[gi]; if(!g) return; let i=g.ich?0:Math.max(0,g.items.findIndex(x=>!x.gesehen)); S.sv={g:gi,i,t0:Date.now(),p:0}; stDraw(); }
 function stClose(){ clearInterval(S.svT); S.sv=null; closeModal(); const r=document.getElementById('strow'); if(r) r.outerHTML=storiesReal(); }
@@ -2576,7 +2583,7 @@ function stDraw(){
   document.getElementById('modal').innerHTML=`<div class="dark-zone fixed inset-0 z-50 flex items-center justify-center" style="background:#000">
     <div class="relative w-full h-full md:h-[90vh] md:rounded-2xl overflow-hidden" style="max-width:440px;background:${it.media_url?'#000':ST_BG[it.farbe||0]};color:#fff">
       <div class="absolute top-2 inset-x-2 flex gap-1" style="z-index:3">${g.items.map((_,j)=>`<div class="flex-1 rounded" style="height:3px;background:rgba(255,255,255,.3)"><div id="stb${j}" class="h-full rounded" style="background:#fff;width:${j<s.i?100:0}%"></div></div>`).join('')}</div>
-      <div class="absolute left-3 right-3 flex items-center gap-2" style="top:16px;z-index:3"><button onclick="stClose();openProfile(${g.id})" class="flex items-center gap-2 min-w-0 text-left"><span class="rounded-full overflow-hidden shrink-0" style="width:34px;height:34px">${g.avatar_url?`<img src="${esc(g.avatar_url)}" class="w-full h-full object-cover">`:initAv(g.name)}</span><span class="min-w-0"><b class="text-sm block truncate" style="color:#fff">${esc(g.ich?'Dein Status':g.name)}</b><span class="text-[11px]" style="color:rgba(255,255,255,.75)">${agoTxt(it.created_at)}</span></span></button>
+      <div class="absolute left-3 right-3 flex items-center gap-2" style="top:16px;z-index:3"><button onclick="stClose();openProfile(${g.id})" class="flex items-center gap-2 min-w-0 text-left"><span class="rounded-full overflow-hidden shrink-0" style="width:34px;height:34px">${g.avatar_url?`<img src="${esc(g.avatar_url)}" class="w-full h-full object-cover">`:initAv(g.name)}</span><span class="min-w-0"><b class="text-sm block truncate" style="color:#fff">${esc(g.ich?'Dein Moment':g.name)}</b><span class="text-[11px]" style="color:rgba(255,255,255,.75)">${agoTxt(it.created_at)}</span></span></button>
         <span class="ml-auto flex items-center gap-3">${g.ich?`<span class="text-xs" style="color:rgba(255,255,255,.85)"><svg class="ci"><use href="#i-ansehen"/></svg> ${it.aufrufe||0}</span><button class="text-xs underline" style="color:#fff" onclick="stDel(${it.id})">Löschen</button>`:`<button class="text-xs" style="color:rgba(255,255,255,.8)" onclick="stReport(${it.id})">Melden</button>`}<button onclick="stClose()" class="text-2xl leading-none" style="color:#fff" aria-label="Schließen"><svg class="ci"><use href="#i-schliessen"/></svg></button></span></div>
       <div class="absolute inset-0" style="z-index:1">${media}</div>
       ${it.text&&!it.medaille&&!it.abzeichen&&!(it.vorlage&&!it.media_url)?`<div class="absolute inset-x-0 flex items-center justify-center p-8 text-center pointer-events-none" style="z-index:2;${it.media_url?'bottom:80px':'top:0;bottom:0'}"><p class="${it.media_url?'text-base':'font-serif text-3xl leading-snug'}" style="${it.media_url?'background:rgba(0,0,0,.55);padding:8px 12px;border-radius:12px':''};white-space:pre-line;overflow-wrap:anywhere">${esc(it.text)}</p></div>`:''}
@@ -2588,28 +2595,28 @@ function stDraw(){
     const p=v2?(v2.duration?v2.currentTime/v2.duration:0):(Date.now()-s2.t0)/(S.st[s2.g].items[s2.i].medaille?7000:5000); const b=document.getElementById('stb'+s2.i); if(b) b.style.width=Math.min(100,p*100)+'%'; if(!v2&&p>=1) stNext(); },60);
 }
 async function stReply(f){ const v=f.querySelector('input').value.trim(), g=S.st[S.sv.g], it=g.items[S.sv.i]; if(!v) return; const b=f.querySelector('button'); b.disabled=true;
-  try{ const c=await rpc('chat_starten',{p_member:g.id}); if(!c||!c.ok) throw 0; const j=await rpc('nachricht_senden',{p_chat:c.chat,p_text:`Antwort auf deinen Status${it.text?' „'+it.text.slice(0,60)+(it.text.length>60?'…':'')+'“':''}: ${v}`,p_media_pfad:null,p_media_typ:null}); if(!j||!j.ok) throw new Error(j&&j.text||'');
+  try{ const c=await rpc('chat_starten',{p_member:g.id}); if(!c||!c.ok) throw 0; const j=await rpc('nachricht_senden',{p_chat:c.chat,p_text:`Antwort auf deinen Moment${it.text?' „'+it.text.slice(0,60)+(it.text.length>60?'…':'')+'“':''}: ${v}`,p_media_pfad:null,p_media_typ:null}); if(!j||!j.ok) throw new Error(j&&j.text||'');
     f.innerHTML='<p class="text-sm text-center w-full" style="color:#fff"><svg class="ci"><use href="#i-erledigt"/></svg> Gesendet – die Antwort steht in euren Nachrichten.</p>'; S.sv.hold=null; S.sv.t0=Date.now(); chatsLoad(); }
   catch(e){ b.disabled=false; alert(e&&e.message||'Senden hat nicht geklappt.'); } }
-async function stDel(id){ if(!confirm('Diesen Status löschen?')) return; await rpc('story_loeschen',{p_id:id}).catch(()=>null); clearInterval(S.svT); S.sv=null; closeModal(); await stLoad(); }
-function stReport(id){ const hold=S.sv; if(hold) hold.hold=Date.now()-hold.t0; const g=prompt('Warum meldest du diesen Status?'); if(hold) { hold.t0=Date.now()-(hold.hold||0); hold.hold=null; } if(g===null) return; rpc('melden',{p_typ:'story',p_ref:id,p_grund:g}).then(()=>alert('Danke! Das Salesplace-Team schaut es sich an.')); }
+async function stDel(id){ if(!confirm('Diesen Moment löschen?')) return; await rpc('story_loeschen',{p_id:id}).catch(()=>null); clearInterval(S.svT); S.sv=null; closeModal(); await stLoad(); }
+function stReport(id){ const hold=S.sv; if(hold) hold.hold=Date.now()-hold.t0; const g=prompt('Warum meldest du diesen Moment?'); if(hold) { hold.t0=Date.now()-(hold.hold||0); hold.hold=null; } if(g===null) return; rpc('melden',{p_typ:'story',p_ref:id,p_grund:g}).then(()=>alert('Danke! Das Salesplace-Team schaut es sich an.')); }
 
 // --- Posten: Beitrag oder Status
 S.cmode=S.cmode||'beitrag';
 function postMode(m){ S.cmode=m; if(route()!=='create') go('create'); else render(); }
-function postTabs(){ return `<h1 class="font-serif text-2xl">Posten</h1><div class="grid grid-cols-2 gap-2 p-1 rounded-full border border-line"><button class="${S.cmode==='beitrag'?'btn-gold':'text-muted'} rounded-full text-sm py-2" onclick="postMode('beitrag')">Beitrag im Feed</button><button class="${S.cmode==='status'?'btn-gold':'text-muted'} rounded-full text-sm py-2" onclick="postMode('status')">Status · 24 Std.</button></div>`; }
+function postTabs(){ return `<h1 class="font-serif text-2xl">Posten</h1><div class="grid grid-cols-2 gap-2 p-1 rounded-full border border-line"><button class="${S.cmode==='beitrag'?'btn-gold':'text-muted'} rounded-full text-sm py-2" onclick="postMode('beitrag')">Beitrag im Feed</button><button class="${S.cmode==='status'?'btn-gold':'text-muted'} rounded-full text-sm py-2" onclick="postMode('status')">Moment · 24 Std.</button></div>`; }
 function statusCreate(){
   const f=S.sf||(S.sf={text:'',farbe:0,file:null,prev:null,typ:null,vorlage:'schwarz'});
   return `<div class="max-w-lg mx-auto px-4 py-8 space-y-4">${postTabs()}
     ${(ME.medals||[]).some(m=>m[1]>0)?`<div class="card p-3"><p class="text-xs uppercase tracking-wider text-muted mb-2">Medaille teilen</p><div class="flex gap-3 overflow-x-auto pb-1">${ME.medals.filter(m=>m[1]>0).map(([n,c])=>`<button class="shrink-0 flex flex-col items-center gap-1" style="width:72px" onclick="medalShare('${n.replace(/'/g,'')}')">${CHMedal(n,52)}<span class="text-[10px] text-center leading-tight">${esc(n)}</span></button>`).join('')}</div></div>`:''}
-    <p class="text-sm text-muted">Dein Status erscheint 24 Stunden oben im Feed in der Statusleiste. Perfekt für den Erfolg des Tages, einen Call-Rekord oder einen kurzen Einblick.</p>
+    <p class="text-sm text-muted">Dein Moment erscheint 24 Stunden oben im Feed in der Moments-Leiste. Perfekt für den Erfolg des Tages, einen Call-Rekord oder einen kurzen Einblick.</p>
     ${f.prev?`<div class="relative rounded-2xl overflow-hidden flex items-center justify-center" style="aspect-ratio:9/12;max-height:420px;background:#000">
       ${f.typ==='video'?`<video src="${f.prev}" class="w-full h-full" style="object-fit:contain" controls playsinline></video>`:`<img src="${f.prev}" class="w-full h-full" style="object-fit:contain">`}<button class="absolute top-2 right-2 rounded-full px-2.5 py-1 text-xs" style="background:rgba(0,0,0,.6);color:#fff" onclick="sfClear()"><svg class="ci"><use href="#i-schliessen"/></svg> Entfernen</button>
       <textarea id="sfText" maxlength="280" oninput="S.sf.text=this.value" placeholder="Text zum Bild (optional) …" class="absolute inset-x-3 bottom-3 text-sm" style="background:rgba(0,0,0,.55);color:#fff;border:0;outline:0;resize:none;border-radius:10px;padding:8px;height:64px">${esc(f.text)}</textarea></div>`
     :`<textarea id="sfText" class="input h-24" maxlength="280" placeholder="Was hast du heute geschafft?" oninput="S.sf.text=this.value;clearTimeout(S._tvT);S._tvT=setTimeout(()=>tplPrev('sf'),180)">${esc(f.text)}</textarea>${tplPicker('sf',f.vorlage,'story')}`}
     <div class="grid grid-cols-2 gap-2 text-sm"><label class="btn-ghost text-center cursor-pointer"><svg class="ci"><use href="#i-bild"/></svg> Bild<input type="file" accept="image/*" class="hidden" onchange="sfFile(this,'bild')"></label><label class="btn-ghost text-center cursor-pointer"><svg class="ci"><use href="#i-video"/></svg> Video ≤ 1 Min.<input type="file" accept="video/*" class="hidden" onchange="sfFile(this,'video')"></label></div>
     <p id="sfErr" class="text-sm" style="color:#e5484d;min-height:1.2em"></p>
-    <button class="btn-gold w-full" id="sfBtn" onclick="sfPost()">Status posten</button></div>`;
+    <button class="btn-gold w-full" id="sfBtn" onclick="sfPost()">Moment posten</button></div>`;
 }
 function sfClear(){ if(S.sf.prev) URL.revokeObjectURL(S.sf.prev); S.sf.text=document.getElementById('sfText').value; Object.assign(S.sf,{file:null,prev:null,typ:null}); render(); }
 function sfFile(inp,typ){ const f=inp.files[0]; if(!f) return; const err=document.getElementById('sfErr');
@@ -2622,10 +2629,10 @@ async function sfPost(){ const b=document.getElementById('sfBtn'), err=document.
   b.disabled=true; b.textContent=f.file?'Lädt hoch … 0 %':'Wird gepostet …';
   try{ let url=null; if(f.file) url=await upload(f.file,pr=>{ b.textContent='Lädt hoch … '+Math.round(pr*100)+' %'; });
     const j=await rpc('story_neu',{p_text:t,p_media_url:url,p_media_typ:url?f.typ:null,p_farbe:f.farbe});
-    if(!j||!j.ok) throw new Error(j&&j.grund==='limit'?'Du hast heute schon 10 Status gepostet.':'Posten hat nicht geklappt.');
+    if(!j||!j.ok) throw new Error(j&&j.grund==='limit'?'Du hast heute schon 10 Moments gepostet.':'Posten hat nicht geklappt.');
     if(j.id&&!f.file&&f.vorlage) await rpc('vorlage_setzen',{p_art:'story',p_id:j.id,p_vorlage:f.vorlage}).catch(()=>null);
     if(f.prev) URL.revokeObjectURL(f.prev); S.sf=null; S.cmode='beitrag'; S.st=undefined; go('feed'); }
-  catch(e){ err.textContent=e.message; b.disabled=false; b.textContent='Status posten'; } }
+  catch(e){ err.textContent=e.message; b.disabled=false; b.textContent='Moment posten'; } }
 
 // --- Abzeichen und Medaillen eines anderen Mitglieds
 function openMedalsFor(mid){ const p=S.mp&&S.mp.p; if(!p||p.id!==mid) return; const first=String(p.name).split(' ')[0], b=p.partner_info?['Partner']:(p.abzeichen||[]).filter(x=>x!=='Partner'), m=(p.medaillen||[]).map(x=>[x[0],+x[1]]);
@@ -2711,16 +2718,16 @@ function mdStage(name,n,txt){ const dust=[...Array(14)].map((_,i)=>`<i class="md
     <p class="md-kick"><span></span>Neue Medaille<span></span></p>
     <div class="md-wrap"><div class="md-floor"></div><div class="md-swing"><div class="md-coin">${mdMedalHQ(name,200)}<span class="md-spec"></span><span class="md-sweep"></span></div></div></div>
     <p class="md-name">${esc(name)}</p>${n>1?`<p class="md-n">${n}× verdient</p>`:''}${txt?`<p class="md-txt">${esc(txt)}</p>`:''}</div>`; }
-function medalShare(name){ const m=(ME.medals||[]).find(x=>x[0]===name), n=m?+m[1]:0; if(!n) return; if((S.mdShared||[]).includes(name)){ alert('Diese Medaille hast du schon im Status geteilt. Jede Medaille kann nur einmal geteilt werden.'); return; }
+function medalShare(name){ const m=(ME.medals||[]).find(x=>x[0]===name), n=m?+m[1]:0; if(!n) return; if((S.mdShared||[]).includes(name)){ alert('Diese Medaille hast du schon als Moment geteilt. Jede Medaille kann nur einmal geteilt werden.'); return; }
   document.getElementById('modal').innerHTML=`<div class="dark-zone fixed inset-0 z-50 flex items-center justify-center p-3" style="background:rgba(0,0,0,.8)" onclick="closeModal()">
     <div class="relative w-full overflow-hidden rounded-2xl" style="max-width:420px;height:min(86vh,720px);color:#fff" onclick="event.stopPropagation()">${mdStage(name,n,'')}
       <button onclick="closeModal()" class="absolute top-3 right-4 text-2xl" style="color:#fff;z-index:5" aria-label="Schließen"><svg class="ci"><use href="#i-schliessen"/></svg></button>
       <form class="absolute bottom-0 inset-x-0 p-3 space-y-2" style="z-index:5;background:linear-gradient(transparent,rgba(0,0,0,.7))" onsubmit="event.preventDefault();medalPost('${esc(name).replace(/'/g,'')}',this)">
         <input name="t" class="input" maxlength="280" placeholder="Ein Satz dazu? (optional)" style="background:rgba(255,255,255,.14);color:#fff;border-color:rgba(255,255,255,.35)">
-        <button class="btn-gold w-full">Im Status teilen · 24 Std.</button></form></div></div>`; }
+        <button class="btn-gold w-full">Als Moment teilen · 24 Std.</button></form></div></div>`; }
 async function medalPost(name,f){ const b=f.querySelector('button'); b.disabled=true; b.textContent='Wird geteilt …';
   const j=await rpc('story_medaille',{p_name:name,p_text:f.t.value}).catch(()=>null);
-  if(!j||!j.ok){ b.disabled=false; b.textContent='Im Status teilen · 24 Std.'; alert(j&&j.grund==='limit'?'Du hast heute schon 10 Status gepostet.':j&&j.grund==='schon'?'Diese Medaille hast du schon im Status geteilt.':'Teilen hat nicht geklappt.'); return; }
+  if(!j||!j.ok){ b.disabled=false; b.textContent='Als Moment teilen · 24 Std.'; alert(j&&j.grund==='limit'?'Du hast heute schon 10 Moments gepostet.':j&&j.grund==='schon'?'Diese Medaille hast du schon als Moment geteilt.':'Teilen hat nicht geklappt.'); return; }
   S.mdShared=[...(S.mdShared||[]),name];
   closeModal(); S.st=undefined; if(route()!=='feed') go('feed'); else render(); setTimeout(()=>{ const i=(S.st||[]).findIndex(g=>g.ich); if(i>=0) stOpen(i); },1200); }
 
@@ -2871,14 +2878,14 @@ function statusCreate(){
   const preview=f.prev?`<div class="relative rounded-xl overflow-hidden mx-auto bg-black" style="width:min(62%,250px);aspect-ratio:9/16">${f.typ==='video'?`<video src="${f.prev}" class="w-full h-full" style="object-fit:cover" controls playsinline></video>`:`<img src="${f.prev}" class="w-full h-full" style="object-fit:cover">`}${f.text?`<p class="absolute inset-x-3 bottom-3 text-sm text-center" style="background:rgba(0,0,0,.55);color:#fff;border-radius:10px;padding:6px 8px">${esc(f.text)}</p>`:''}</div>`
     :`<div id="sfPrev" class="relative rounded-xl overflow-hidden mx-auto" style="width:min(62%,250px);aspect-ratio:9/16;box-shadow:0 12px 28px -14px rgba(0,0,0,.5)">${tplHtml(f.vorlage,f.text||'Dein Text erscheint hier.','story')}</div>`;
   return `<div class="max-w-lg mx-auto px-4 py-6 space-y-4">${postTabs()}
-    <p class="text-xs text-muted text-center -mt-1">Dein Status ist 24 Stunden für deine Follower sichtbar.</p>
+    <p class="text-xs text-muted text-center -mt-1">Dein Moment ist 24 Stunden für deine Follower sichtbar.</p>
     ${PSEC('Inhalt',`${preview}
       <textarea id="sfText" class="input" style="min-height:72px" maxlength="280" placeholder="${f.prev?'Text zum Bild (optional) …':'Was hast du heute geschafft?'}" oninput="S.sf.text=this.value;document.getElementById('sfCnt').textContent=this.value.length;clearTimeout(S._tvT);S._tvT=setTimeout(()=>${f.prev?'render()':"tplPrev('sf')"},${f.prev?600:180})">${esc(f.text)}</textarea>
       <div class="flex items-center justify-between gap-2"><div class="flex gap-2">${f.prev?`<button style="${PBTN}" onclick="sfClear()"><svg class="ci"><use href="#i-schliessen"/></svg> ${f.typ==='video'?'Video':'Bild'} entfernen</button>`:`<label style="${PBTN}"><svg class="ci"><use href="#i-bild"/></svg> Bild<input type="file" accept="image/*" class="hidden" onchange="sfFile(this,'bild')"></label><label style="${PBTN}"><svg class="ci"><use href="#i-video"/></svg> Video<input type="file" accept="video/*" class="hidden" onchange="sfFile(this,'video')"></label>`}</div><span class="text-[11px] text-muted"><span id="sfCnt">${(f.text||'').length}</span>/280</span></div>`)}
     ${f.prev?'':PSEC('Hintergrund',tplStrip('sf',f.vorlage,'story'))}
-    ${meds.length?PSEC('Oder eine Medaille teilen',`<div class="flex gap-3 overflow-x-auto pb-1" style="scrollbar-width:none">${meds.map(([n])=>{ const done=shared.includes(n); return `<button class="shrink-0 flex flex-col items-center gap-1 ${done?'opacity-40':''}" style="width:68px" ${done?'disabled title="Schon im Status geteilt"':`onclick="medalShare('${n.replace(/'/g,'')}')"`}>${CHMedal(n,46)}<span class="text-[10px] text-center leading-tight">${esc(n)}${done?'<br><svg class="ci"><use href="#i-erledigt"/></svg> geteilt':''}</span></button>`; }).join('')}</div>`):''}
+    ${meds.length?PSEC('Oder eine Medaille teilen',`<div class="flex gap-3 overflow-x-auto pb-1" style="scrollbar-width:none">${meds.map(([n])=>{ const done=shared.includes(n); return `<button class="shrink-0 flex flex-col items-center gap-1 ${done?'opacity-40':''}" style="width:68px" ${done?'disabled title="Schon als Moment geteilt"':`onclick="medalShare('${n.replace(/'/g,'')}')"`}>${CHMedal(n,46)}<span class="text-[10px] text-center leading-tight">${esc(n)}${done?'<br><svg class="ci"><use href="#i-erledigt"/></svg> geteilt':''}</span></button>`; }).join('')}</div>`):''}
     <p id="sfErr" class="text-sm" style="color:#e5484d;min-height:1.1em;margin:0"></p>
-    <button class="btn-gold w-full" style="padding:12px" id="sfBtn" onclick="sfPost()">Status posten</button></div>`;
+    <button class="btn-gold w-full" style="padding:12px" id="sfBtn" onclick="sfPost()">Moment posten</button></div>`;
 }
 // Medaillen: jede nur einmal im Status
 S.mdShared=null;
@@ -3007,7 +3014,7 @@ function katsApply(l){
   const names=KATS.map(k=>k.n);
   try{ POST_KATS.length=0; names.forEach(n=>POST_KATS.push(n)); }catch(e){}
   try{ FTOPICS.length=0; names.forEach(n=>FTOPICS.push(n)); }catch(e){}
-  try{ (POSTS||[]).forEach(p=>{ if(KAT_ALT[p.k]) p.k=KAT_ALT[p.k]; if(p.k&&!names.includes(p.k)) p.k=names[0]; }); }catch(e){}
+  try{ (POSTS||[]).forEach(p=>{ if(KAT_ALT[p.k]) p.k=KAT_ALT[p.k]; /* r59: freie Kategorien bleiben stehen */ }); }catch(e){}
   ['topics','ptopics'].forEach(k=>{ if(Array.isArray(S[k])){ const v=[...new Set(S[k].map(t=>KAT_ALT[t]||t).filter(t=>names.includes(t)))]; S[k]=v.length&&v.length<names.length?v:null; } });
 }
 setTimeout(async()=>{ katsApply();
@@ -3036,9 +3043,9 @@ function cfKatOpen(){ const f=S.cf, t=(document.getElementById('cfText')||{}).va
   err.textContent=''; f.kat=f.kat||f.ki||null;
   document.getElementById('modal').innerHTML=`<div class="fixed inset-0 z-50 flex justify-center ks-wrap" style="background:rgba(4,8,14,.62);backdrop-filter:blur(3px)" onclick="closeModal()">
     <div class="w-full bg-panel ks-sheet" onclick="event.stopPropagation()">
-      <div class="flex items-start justify-between gap-3 mb-3"><div><p class="font-serif text-xl leading-tight">Worum geht's in deinem Beitrag?</p><p class="text-xs text-muted mt-1">Wähl eine Kategorie – so landet dein Beitrag bei den richtigen Leuten.</p></div><button onclick="closeModal()" class="text-muted text-xl leading-none" aria-label="Schließen"><svg class="ci"><use href="#i-schliessen"/></svg></button></div>
+      <div class="flex items-start justify-between gap-3 mb-3"><div><p class="font-serif text-xl leading-tight">Worum geht's in deinem Beitrag?</p><p class="text-xs text-muted mt-1">Tipp eine Kategorie ein – so landet dein Beitrag bei den richtigen Leuten.</p></div><button onclick="closeModal()" class="text-muted text-xl leading-none" aria-label="Schließen"><svg class="ci"><use href="#i-schliessen"/></svg></button></div>
       <div id="cfCat">${cfCatHtml(f)}</div>
-      <button id="cfGo" class="btn-gold w-full mt-4" style="padding:12px" ${f.kat?'':'disabled'} onclick="cfKatGo()">${f.kat?'Jetzt posten':'Kategorie wählen'}</button></div></div>`;
+      <button id="cfGo" class="btn-gold w-full mt-4" style="padding:12px" ${f.kat?'':'disabled'} onclick="cfKatGo()">${f.kat?'Jetzt posten':'Kategorie eintippen'}</button></div></div>`;
   if(!f.ki&&!f.kiLoad) cfKi(); }
 function cfCatHtml(f){
   const ki=f.ki?KATS.find(k=>k.n===f.ki):null;
@@ -3212,8 +3219,8 @@ rpc=async function(fn,body){ const r=await _rpc0(fn,body);
 
 // ===== Runde 15: Basic (kostenlos) =====
 const isBasic=()=>!!(S.member&&S.member.abo==='basic');
-const BASIC_BLOCK={post_neu:'Beiträge posten',story_neu:'deinen Status posten',story_medaille:'deinen Status posten',nachricht_senden:'Nachrichten schreiben',chat_starten:'Nachrichten schreiben',partner_nachricht:'Partner anschreiben',bewerbung_neu:'dich auf Jobs bewerben',nachweis_einreichen:'Nachweise hochladen',forum_frage_neu:'Fragen im Forum stellen',markt_angebot_beantragen:'im Marktplatz anbieten',markt_anfrage:'Dienstleistungen anfragen'};
-const PLUS_LIST=['Auf Jobs bewerben','Mit allen Mitgliedern schreiben','Beiträge und Status posten','Profil mit Lebenslauf und Nachweisen','Fragen im Forum stellen'];
+const BASIC_BLOCK={post_neu:'Beiträge posten',story_neu:'deinen Moment posten',story_medaille:'deinen Moment posten',nachricht_senden:'Nachrichten schreiben',chat_starten:'Nachrichten schreiben',partner_nachricht:'Partner anschreiben',bewerbung_neu:'dich auf Jobs bewerben',nachweis_einreichen:'Nachweise hochladen',forum_frage_neu:'Fragen im Forum stellen',markt_angebot_beantragen:'im Marktplatz anbieten',markt_anfrage:'Dienstleistungen anfragen'};
+const PLUS_LIST=['Auf Jobs bewerben','Mit allen Mitgliedern schreiben','Beiträge und Moments posten','Profil mit Lebenslauf und Nachweisen','Fragen im Forum stellen'];
 function plusPitch(was){ return `<div class="text-center space-y-3"><div class="mx-auto rounded-full flex items-center justify-center" style="width:58px;height:58px;background:rgba(8,122,75,.12);font-size:26px"><svg class="ci"><use href="#i-entsperrt"/></svg></div>
   <p class="font-serif text-2xl leading-tight">${was?`Mit Plus kannst du ${esc(was)}`:'Hol dir Plus'}</p>
   <p class="text-sm text-muted">Du nutzt Salesplace gerade kostenlos (Basic). Ein Abschluss über Salesplace bezahlt dein Abo für Jahre.</p></div>
@@ -3230,7 +3237,7 @@ const _rpc14=rpc;
 rpc=async function(fn,body){ if(isBasic()&&BASIC_BLOCK[fn]){ plusModal(BASIC_BLOCK[fn]); return {ok:false,grund:'basic'}; }
   if(isBasic()&&fn==='profil_speichern'&&body&&body.p){ const p={...body.p}; ['bio','erfahrung','land','sprachen'].forEach(k=>delete p[k]); body={p}; }
   return _rpc14(fn,body); };
-const _create14=create; create=function(){ return isBasic()?plusPage('Beiträge und deinen Status posten'):_create14(); };
+const _create14=create; create=function(){ return isBasic()?plusPage('Beiträge und deinen Moment posten'):_create14(); };
 const _messages14=messages; messages=function(){ return isBasic()?plusPage('mit allen Mitgliedern schreiben'):_messages14(); };
 const _pf14=profilFelderCard; profilFelderCard=function(){ return isBasic()?`<div class="card p-4"><p class="font-semibold mb-1">Profil, Lebenslauf und Nachweise</p><p class="text-xs text-muted mb-3">Mit Plus füllst du dein Profil aus, lädst Lebenslauf und Nachweise hoch und bewirbst dich auf Jobs.</p><button class="btn-gold text-sm" onclick="plusModal('dein Profil ausfüllen')">Mehr erfahren</button></div>`:_pf14(); };
 const _cv14=cvCard; cvCard=function(){ return isBasic()?'':_cv14(); };
@@ -3350,7 +3357,36 @@ gwCard=function(){
 setInterval(()=>{ const g=S.gw; if(g&&g.insta&&g.markiert&&!g.kommentar_ok&&document.getElementById('gwcard')&&!document.hidden) gwLoad(); },90000);
 
 // r59 · Beitragskopf: Rang mittig, Verified in der Beschreibung
-function pHead(p){ return p&&p.foto&&p.a!=='Salesplace'&&!(typeof isPartnerName==='function'&&isPartnerName(p.a)); }
+// ===== r59 · Kategorie frei eintippen – Vorschläge aus der Wortliste (Datenbank: kategorie_woerter) =====
+let KW=null;
+function kwLoad(){ if(KW) return; KW=[]; try{ fetch(`${SB_URL}/rest/v1/kategorie_woerter?select=wort&order=wort`,{headers:{apikey:SB_KEY}}).then(r=>r.ok?r.json():[]).then(l=>{ if(Array.isArray(l)) KW=l.map(x=>String(x&&x.wort||'')).filter(Boolean); }).catch(()=>{}); }catch(e){} }
+function kwAll(top){ const k=(typeof KATS!=='undefined'?KATS:[]).map(x=>x&&x.n||x).filter(x=>typeof x==='string'); return [...new Set([...(top||[]),...(KW||[]),...k])]; }
+function kwNorm(v){ v=String(v||'').replace(/[<>"'`\\]/g,'').replace(/\s+/g,' ').trim().slice(0,30); return v?v.charAt(0).toUpperCase()+v.slice(1):''; }
+function katField(id,val,o){ o=o||{}; kwLoad(); return `<div class="kwf"><input id="${id}" ${o.name?`name="${o.name}"`:''} class="input ${o.cls||'text-sm'} w-full" maxlength="30" autocomplete="off" enterkeyhint="done" value="${esc(val||'')}" placeholder="${o.ph||'Kategorie eintippen, z. B. Erfolg'}" oninput="kwSug(this);${o.cb||''}" onfocus="kwSug(this)"><div id="${id}_s" class="kws" data-top="${esc((o.top||[]).filter(Boolean).join('|'))}"></div></div>`; }
+function kwSug(inp){ const box=document.getElementById(inp.id+'_s'); if(!box) return; const top=(box.dataset.top||'').split('|').filter(Boolean), q=inp.value.trim().toLowerCase(), l=kwAll(top);
+  let r; if(!q) r=(top.length?top:l).slice(0,8); else { const a=l.filter(w=>w.toLowerCase().startsWith(q)), b=l.filter(w=>!w.toLowerCase().startsWith(q)&&w.toLowerCase().includes(q)); r=[...a,...b].filter(w=>w.toLowerCase()!==q).slice(0,8); }
+  box.innerHTML=r.map(w=>`<button type="button" class="kwc" onmousedown="event.preventDefault()" onclick="kwPick('${inp.id}',this.textContent)">${esc(w)}</button>`).join(''); }
+function kwPick(id,w){ const i=document.getElementById(id); if(!i) return; i.value=w; if(i.oninput) i.oninput(); const b=document.getElementById(id+'_s'); if(b) b.innerHTML=''; }
+// Beitrag posten: Kategorie eintippen, KI-Vorschlag steht als erster Vorschlag oben
+const KW_TOP=['Erfolg','Learning','Frage','Alltag','Tipp','Mindset','Einwand','Closing'];
+function cfCatHtml(f){ return `${f.kiLoad?'<p class="text-xs text-muted mb-2"><svg class="ci"><use href="#i-ki"/></svg> KI liest mit …</p>':f.ki?`<p class="text-xs mb-2" style="color:#B8892E"><svg class="ci"><use href="#i-ki"/></svg> KI-Vorschlag: <button type="button" class="underline font-semibold" onclick="kwPick('cfKw','${esc(f.ki).replace(/'/g,'')}')">${esc(f.ki)}</button></p>`:''}
+  ${katField('cfKw',f.kat||'',{cls:'text-base',cb:"S.cf.kat=kwNorm(this.value)||null;S.cf.manual=true;cfGoUpd()",top:[f.ki,...KW_TOP]})}`; }
+function cfGoUpd(){ const g=document.getElementById('cfGo'); if(g&&S.cf){ g.disabled=!S.cf.kat||S.cf.kat.length<2; g.textContent=g.disabled?'Kategorie eintippen':'Jetzt posten'; } }
+function cfCatDraw(){ const e=document.getElementById('cfCat'); if(!e||!S.cf) return; const i=document.getElementById('cfKw');
+  if(!S.cf.manual&&S.cf.ki) S.cf.kat=S.cf.ki;
+  if(i&&document.activeElement===i) return cfGoUpd();
+  e.innerHTML=cfCatHtml(S.cf); cfGoUpd(); }
+function cfKat(k){ S.cf.kat=kwNorm(k)||null; S.cf.manual=true; cfCatDraw(); }
+// Forum: Thema eintippen; Fragen mit eigenen Themen erscheinen unter „Weitere Themen“
+const _str59=saveThreadReal;
+saveThreadReal=async function(f){ if(f&&f.cat){ f.cat.value=kwNorm(f.cat.value); if(f.cat.value.length<2){ const e=document.getElementById('ntErr'); if(e){ e.textContent='Bitte gib ein Thema ein, z. B. Einwandbehandlung.'; e.style.display='block'; } return; } } return _str59.apply(this,arguments); };
+function fOwnCats(){ const known=new Set(FCATS.flatMap(g=>g[1].map(c=>c[1]))); return Object.keys(S.fz||{}).filter(k=>!known.has(k)&&+S.fz[k]>0).sort((a,b)=>S.fz[b]-S.fz[a]); }
+function pMoment(p){ return !!p&&!p.img&&!p.imgs&&!p.video&&p.vid===undefined&&!p.vor&&!p.v&&!p.bg&&p.a!=='Salesplace'; }
+function pHead(p){ return p&&(p.foto||pMoment(p))&&p.a!=='Salesplace'&&!(typeof isPartnerName==='function'&&isPartnerName(p.a)); }
+// r59 · Zeitstempel: echte Beiträge aus created_at, Demo-Beiträge gestaffelt nach Position (oben = neuer)
+function pAgo(p){ let m; if(p&&p.at) m=(Date.now()-new Date(p.at))/60000; else { const i=Math.max(0,(typeof POSTS!=='undefined'?POSTS:[]).indexOf(p)); m=8+i*i*9; }
+  m=Math.max(1,Math.round(m)); if(m<60) return m+' Min.'; const h=Math.round(m/60); if(h<24) return h+' Std.'; const d=Math.round(h/24); if(d<7) return d===1?'1 Tag':d+' Tage';
+  return new Date(Date.now()-m*60000).toLocaleDateString('de-DE',{day:'numeric',month:'short'}); }
 function pVk(p){ try{ return window.APLUS_vk?APLUS_vk(p.real?p.mid:null,p.a):''; }catch(e){ return ''; } }
 function feed(){
   const ft = S.ptopics || S.topics;
@@ -3358,13 +3394,13 @@ function feed(){
   const list = S.onePost ? [S.onePost] : (S.user ? pool : pool.slice(0,GUEST)); S.feedList = list;
   const posts = list.map((p,i)=>`
     <article class="card overflow-hidden${p.a==='Salesplace'?' spx':''}">
-      <div class="p-4 flex justify-between items-center gap-2"><span class="inline-flex items-center gap-2 min-w-0 ${p.real||(p.a!=='Salesplace'&&window.APLUS_demoProfil)?'cursor-pointer':''}" ${p.real?`onclick="memberModal(${p.mid})"`:(p.a!=='Salesplace'&&window.APLUS_demoProfil)?`onclick="APLUS_demoProfil('${p.a}')"`:''}>${p.a==='Salesplace'?'<span class="w-8 h-8 rounded-full overflow-hidden inline-block"><span class="w-full h-full flex items-center justify-center" style="background:#0E1A2B;color:#fff;font:400 13px/1 Bebas Neue,Arial Narrow,sans-serif;letter-spacing:.02em;padding-top:2px">SP</span></span>':skAv(p.a,34,pAv(p))}${pHead(p)?`<span class="font-semibold truncate">${p.a}${pVk(p)}</span>`:nameRank(p.a,p.r,null,p.real?p.mid:null)}</span><span class="inline-flex items-center gap-2 shrink-0"><span class="text-[10px] uppercase tracking-wider text-gold border border-line rounded-full px-2 py-0.5">${p.k}</span>${p.mine&&p.real?`<button onclick="event.stopPropagation();postEdit(${p.id})" class="text-muted text-xs">Bearbeiten</button>`:''}${p.mine?`<button onclick="event.stopPropagation();delPost(${p.id})" class="text-muted text-xs" aria-label="Beitrag löschen">Löschen</button>`:''}${p.real&&!p.mine&&S.member?`<button onclick="event.stopPropagation();reportPost(${p.id})" class="text-muted text-xs">Melden</button>`:''}</span></div>
-      <div class="relative aspect-square bg-bg flex items-center justify-center p-8 cursor-pointer border-y border-line overflow-hidden" onclick="S.plist=S.feedList;S.plMk=1;startPlayer(${i})" style="${p.foto?'aspect-ratio:4/5;':''}${p.v&&p.vid===undefined?'background:radial-gradient(circle at 50% 40%,#1c1a14,#0A0A0B 70%)':''}">
+      <div class="p-4 flex justify-between items-center gap-2"><span class="inline-flex items-center gap-2 min-w-0 ${p.real||(p.a!=='Salesplace'&&window.APLUS_demoProfil)?'cursor-pointer':''}" ${p.real?`onclick="memberModal(${p.mid})"`:(p.a!=='Salesplace'&&window.APLUS_demoProfil)?`onclick="APLUS_demoProfil('${p.a}')"`:''}>${p.a==='Salesplace'?'<span class="w-8 h-8 rounded-full overflow-hidden inline-block"><span class="w-full h-full flex items-center justify-center" style="background:#0E1A2B;color:#fff;font:400 13px/1 Bebas Neue,Arial Narrow,sans-serif;letter-spacing:.02em;padding-top:2px">SP</span></span>':skAv(p.a,34,pAv(p))}${pHead(p)?`<span class="font-semibold truncate">${p.a}${pVk(p)}</span>`:nameRank(p.a,p.r,null,p.real?p.mid:null)}<span class="text-[11px] text-muted shrink-0" style="font-weight:400">· ${pAgo(p)}</span></span><span class="inline-flex items-center gap-2 shrink-0"><span class="text-[10px] uppercase tracking-wider text-gold border border-line rounded-full px-2 py-0.5">${p.k}</span>${p.mine&&p.real?`<button onclick="event.stopPropagation();postEdit(${p.id})" class="text-muted text-xs">Bearbeiten</button>`:''}${p.mine?`<button onclick="event.stopPropagation();delPost(${p.id})" class="text-muted text-xs" aria-label="Beitrag löschen">Löschen</button>`:''}${p.real&&!p.mine&&S.member?`<button onclick="event.stopPropagation();reportPost(${p.id})" class="text-muted text-xs">Melden</button>`:''}</span></div>
+      ${pMoment(p)?`<p class="px-4 pmo" style="font-size:15px;line-height:1.5;white-space:normal;overflow-wrap:anywhere">${p.t}</p>`:`<div class="relative aspect-square bg-bg flex items-center justify-center p-8 cursor-pointer border-y border-line overflow-hidden" onclick="S.plist=S.feedList;S.plMk=1;startPlayer(${i})" style="${p.foto?'aspect-ratio:4/5;':''}${p.v&&p.vid===undefined?'background:radial-gradient(circle at 50% 40%,#1c1a14,#0A0A0B 70%)':''}">
         ${p.video?`<video src="${p.video}#t=0.1" class="absolute inset-0 w-full h-full object-cover" muted playsinline loop preload="metadata"></video>`:''}${p.imgs?galFeed(p):p.img?`<img src="${p.img}" class="absolute inset-0 w-full h-full object-cover" loading="lazy">`:''}${(p.img||p.video)&&p.t&&!p.foto?`<span class="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-black/70 to-transparent"></span>`:''}${p.video?`<span class="absolute top-3 right-3 text-white text-lg">▶</span>`:''}
         ${p.vid!==undefined?`<img src="${VIDS[p.vid]}" class="absolute inset-0 w-full h-full object-cover"><span class="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-black/70 to-transparent"></span>`:''}
         ${p.bg?bgSvg(p.bg):''}${p.vor?tplHtml(p.vor,p.raw,'sq'):''}
         ${p.v?`<span class="absolute bottom-3 right-3 text-xs bg-black/70 rounded px-2 py-0.5" style="color:#fff">▶ ${p.v}</span>`:''}
-        ${p.foto?'':(p.vid!==undefined||p.img||p.video)?`<p class="absolute left-4 right-20 bottom-3 text-sm" style="position:absolute;color:#fff">${p.t}</p>`:p.vor?'':`<p class="font-serif text-xl leading-relaxed text-center relative" style="${p.v?'color:#F2F4F1':''}">${p.t}</p>`}</div>
+        ${p.foto?'':(p.vid!==undefined||p.img||p.video)?`<p class="absolute left-4 right-20 bottom-3 text-sm" style="position:absolute;color:#fff">${p.t}</p>`:p.vor?'':`<p class="font-serif text-xl leading-relaxed text-center relative" style="${p.v?'color:#F2F4F1':''}">${p.t}</p>`}</div>`}
       <div class="p-4">
         ${p.foto?`<div class="mb-3 text-sm"><p class="font-bold" style="line-height:1.25;margin-bottom:.7em">${p.r&&RKN[p.r]?`<span class="rkn r${RKN[p.r]}">${p.r}</span> `:''}${p.a}</p><p class="leading-relaxed" style="color:rgb(var(--fg) / .72)">${p.t}</p>${p.tg?`<p class="text-xs mt-2 ptg">${p.tg.map(t=>'#'+t).join(' ')}</p>`:''}</div>`:''}${actionBar(p,'feed')}
         ${p.tg&&!p.foto?`<p class="text-xs text-muted mt-3">${p.tg.map(t=>'#'+t).join(' ')}</p>`:''}
@@ -3482,7 +3518,7 @@ function drawPlayer(){
       ${(post.vid!==undefined||post.img||post.video||post.vor)?'':`<p class="font-serif text-2xl leading-relaxed text-center">${post.t}</p>`}</div>
     ${p.paused?`<div class="absolute inset-0 flex items-center justify-center pointer-events-none"><svg width="64" height="64" viewBox="0 0 64 64" style="filter:drop-shadow(0 2px 10px rgba(0,0,0,.45))" aria-label="Pausiert"><rect x="17" y="12" width="10" height="40" rx="3" fill="#fff"/><rect x="37" y="12" width="10" height="40" rx="3" fill="#fff"/></svg></div>`:''}
     <div class="absolute bottom-0 inset-x-0 p-4 bg-gradient-to-t from-black/90 to-transparent">
-      <div ${post.real?`onclick="memberModal(${post.mid})" class="cursor-pointer"`:(post.a!=='Salesplace'&&window.APLUS_demoProfil)?`onclick="event.stopPropagation();APLUS_demoProfil('${post.a}')" class="cursor-pointer"`:''}>${nameRank(post.a,post.r,null,post.real?post.mid:null)}</div>${post.real&&S.member?(post.mine?`<span class="flex gap-4 mt-1"><button onclick="event.stopPropagation();hlToggle(${post.id},this)" class="text-xs font-semibold" style="color:${post.hl?'#F1D58A':'rgba(255,255,255,.85)'}">${post.hl?'<svg class="ci"><use href="#i-stern_voll"/></svg> Highlight':'<svg class="ci"><use href="#i-stern"/></svg> Highlight'}</button><button onclick="event.stopPropagation();profToggle(${post.id},this)" class="text-xs" style="color:rgba(255,255,255,.75)">${post.imp===false?'Im Profil zeigen':'Nur im Feed'}</button><button onclick="event.stopPropagation();postEdit(${post.id})" class="text-xs" style="color:rgba(255,255,255,.75)">Bearbeiten</button><button onclick="event.stopPropagation();delPost(${post.id})" class="text-xs" style="color:rgba(255,255,255,.75)">Zurückziehen</button></span>`:`<button onclick="event.stopPropagation();reportPost(${post.id})" class="text-xs mt-1" style="color:rgba(255,255,255,.75)">Melden</button>`):''}${(post.vid!==undefined||post.img||post.video)?`<p class="text-sm mt-1 text-white/90">${post.t}</p>`:''}
+      <div class="flex items-center gap-2 flex-wrap"><div ${post.real?`onclick="memberModal(${post.mid})" class="cursor-pointer"`:(post.a!=='Salesplace'&&window.APLUS_demoProfil)?`onclick="event.stopPropagation();APLUS_demoProfil('${post.a}')" class="cursor-pointer"`:''}>${nameRank(post.a,post.r,null,post.real?post.mid:null)}</div><span class="text-[11px]" style="color:rgba(255,255,255,.7)">${pAgo(post)}</span></div>${post.real&&S.member?(post.mine?`<span class="flex gap-4 mt-1"><button onclick="event.stopPropagation();hlToggle(${post.id},this)" class="text-xs font-semibold" style="color:${post.hl?'#F1D58A':'rgba(255,255,255,.85)'}">${post.hl?'<svg class="ci"><use href="#i-stern_voll"/></svg> Highlight':'<svg class="ci"><use href="#i-stern"/></svg> Highlight'}</button><button onclick="event.stopPropagation();profToggle(${post.id},this)" class="text-xs" style="color:rgba(255,255,255,.75)">${post.imp===false?'Im Profil zeigen':'Nur im Feed'}</button><button onclick="event.stopPropagation();postEdit(${post.id})" class="text-xs" style="color:rgba(255,255,255,.75)">Bearbeiten</button><button onclick="event.stopPropagation();delPost(${post.id})" class="text-xs" style="color:rgba(255,255,255,.75)">Zurückziehen</button></span>`:`<button onclick="event.stopPropagation();reportPost(${post.id})" class="text-xs mt-1" style="color:rgba(255,255,255,.75)">Melden</button>`):''}${(post.vid!==undefined||post.img||post.video)?`<p class="text-sm mt-1 text-white/90">${post.t}</p>`:''}
       <div class="mt-3">${actionBar(post,'player')}</div>
     </div>`;
   document.getElementById('modal').innerHTML = `
@@ -3611,7 +3647,7 @@ function newThread(cat){
     <form class="card w-full max-w-md p-5 relative max-h-[86vh] overflow-y-auto space-y-3" onclick="event.stopPropagation()" onsubmit="event.preventDefault();saveThread(this)">
       <button type="button" onclick="closeModal()" class="absolute top-3 right-4 text-muted hover:text-white text-xl" aria-label="Schließen"><svg class="ci"><use href="#i-schliessen"/></svg></button>
       <h3 class="font-serif text-xl">Neues Thema</h3>
-      <label class="block text-sm">Kategorie<select name="cat" class="input mt-1">${cats.map(c=>`<option ${c===cat?'selected':''}>${c}</option>`).join('')}</select></label>
+      <label class="block text-sm">Kategorie<span class="block mt-1">${katField('ntCat',cat||'',{name:'cat',ph:'Thema eintippen, z. B. Einwandbehandlung',top:cats.slice(0,8)})}</span></label>
       <label class="block text-sm">Deine Frage<input name="q" class="input mt-1" maxlength="140" placeholder="Zum Beispiel: Wie startest du in einen Call?" autocomplete="off" required></label>
       <label class="block text-sm">Mehr dazu (optional)<textarea name="t" class="input mt-1" rows="3" maxlength="600" placeholder="Hintergrund, damit andere gut antworten können"></textarea></label>
       <p id="ntErr" class="text-xs" style="color:#c0392b;display:none">Bitte gib deine Frage ein.</p>
@@ -3675,6 +3711,7 @@ function forum(){
   return `<div class="px-4 py-6 max-w-6xl mx-auto"><div class="max-w-3xl"><div class="flex gap-2 mb-5 hubtabs"><a href="#jobs" class="btn-ghost">Jobs</a><span class="btn-gold">Forum</span><a href="#markt" class="btn-ghost">Marktplatz</a></div>
     <div class="flex justify-between items-center mb-4"><h1 class="font-serif text-2xl">Forum</h1>${S.user?'<button class="btn-gold text-sm" onclick="newThread()">+ Neues Thema</button>':'<a href="#login" class="btn-gold text-sm">Anmelden zum Mitreden</a>'}</div>
     ${FCATS.map(([g,cs])=>`<p class="text-xs uppercase tracking-wider text-gold mt-6 mb-3">${g}</p><div class="space-y-3">${cs.map(([i,n,c])=>`<div onclick="S.thread='${n}';render()" class="card p-4 flex justify-between items-center hover:border-gold" style="cursor:pointer"><span>${i} <b class="ml-1">${n}</b></span><span class="text-sm text-muted">${(k=>k?k+(k===1?' Frage':' Fragen'):'Noch keine Fragen')(fCount(n))}</span></div>`).join('')}</div>`).join('')}
+    ${fOwnCats().length?`<p class="text-xs uppercase tracking-wider text-gold mt-6 mb-3">Weitere Themen</p><div class="space-y-3">${fOwnCats().map(n=>`<div onclick="S.thread='${esc(n).replace(/'/g,'')}';render()" class="card p-4 flex justify-between items-center hover:border-gold" style="cursor:pointer"><span><b>${esc(n)}</b></span><span class="text-sm text-muted">${fCount(n)} ${fCount(n)===1?'Frage':'Fragen'}</span></div>`).join('')}</div>`:''}
     <p class="text-xs text-muted mt-6"><svg class="ci"><use href="#i-schild"/></svg> KI filtert Spam vorab · Beiträge melden möglich · Moderatoren ab Rang 4 Dealmaker</p></div></div>`;
 }
 function thread(){
@@ -3833,7 +3870,7 @@ function drawStory(){
   <div class="dark-zone fixed inset-0 z-50 bg-black flex items-center justify-center">
     <div class="relative w-full h-full md:max-w-sm md:h-[88vh] md:rounded-2xl overflow-hidden" style="background:${st.ad?'linear-gradient(160deg,#1a1a1d,#0A0A0B)':'linear-gradient(160deg,#E3F1EA,#0A0A0B 60%)'}">
       <div class="absolute top-2 inset-x-2 flex gap-1 z-10">${STORIES.map((_,j)=>`<div class="h-[3px] flex-1 bg-white/20 rounded"><div id="sb${j}" class="h-full rounded gold-bg" style="width:${j<S.story.i?100:0}%"></div></div>`).join('')}</div>
-      <div class="absolute top-6 left-4 right-12 z-10 flex items-center gap-2 text-sm">${st.ad?'<span class="text-[10px] uppercase tracking-wider border border-line rounded px-1.5 py-0.5 text-muted">Anzeige</span> <b>'+st.n+'</b>':'<span class="w-8 h-8 rounded-full overflow-hidden inline-block">'+avatar(st.n)+'</span>'+nameRank(st.n,st.r)}</div>
+      <div class="absolute top-6 left-4 right-12 z-10 flex items-center gap-2 text-sm">${st.ad?'<span class="text-[10px] uppercase tracking-wider border border-line rounded px-1.5 py-0.5 text-muted">Anzeige</span> <b>'+st.n+'</b>':'<span class="w-8 h-8 rounded-full overflow-hidden inline-block">'+avatar(st.n)+'</span>'+nameRank(st.n,st.r)+'<span class="text-[11px]" style="color:rgba(255,255,255,.75)">'+agoTxt(Date.now()-(14+S.story.i*41)*60000)+'</span>'}</div>
       <button onclick="closeStory()" class="absolute top-5 right-4 z-10 text-xl"><svg class="ci"><use href="#i-schliessen"/></svg></button>
       <div class="h-full flex flex-col items-center justify-center p-10 text-center gap-6 select-none" onclick="const x=event.clientX-this.getBoundingClientRect().left;(x>this.offsetWidth/2)?nextStory():prevStory()">
         <div class="text-6xl">${st.e}</div><p class="font-serif text-2xl leading-relaxed">${st.t}</p>

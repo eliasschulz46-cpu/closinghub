@@ -496,7 +496,7 @@
     const av=document.querySelector('#app .flex.items-center.gap-5 > .relative.shrink-0'); if(!av || av.dataset.st) return; av.dataset.st='1';
     if(S.st===undefined){ S.st=null; stLoad().then(()=>{ av.dataset.st=''; fixProfilStory(); }); return; }
     const l=S.st||[], own=l.findIndex(g=>g.ich);
-    av.style.cursor='pointer'; av.title=own>=0?'Deinen Status ansehen':'Status posten';
+    av.style.cursor='pointer'; av.title=own>=0?'Deinen Moment ansehen':'Moment posten';
     if(own>=0) av.classList.add('pf-st');
     av.onclick=()=>{ if(own>=0) stOpen(own); else if(typeof postMode==='function') postMode('status'); };
   }
@@ -2221,7 +2221,7 @@ try{ if(typeof MB_ST!=='undefined' && !MB_ST.vergeben) MB_ST.vergeben=['Geschlos
       <p class="text-xs text-muted mb-3">Die 3 Mitglieder mit den meisten Punkten im letzten Monat</p>
       ${l.map(x=>`<button class="w-full flex items-center gap-3 py-2 border-t border-line text-left first:border-0" onclick="memberModal(${+x.id})">${avHtml(x,36)}<span class="min-w-0 flex-1"><span class="block text-sm font-semibold truncate">${E(x.name)}</span><span class="text-xs text-muted">${E(RANKS[(x.rang||1)-1]||'')}</span></span><span class="text-sm text-gold font-semibold">${(+x.punkte).toLocaleString('de-DE')} P.</span></button>`).join('')}</article>`; }
   function vrKarte(i){ const l=vids().slice(i*4,i*4+4); if(!l.length) return '';
-    return `<article class="card p-4"><div class="flex justify-between items-center mb-3"><p class="font-semibold"><svg class="ci"><use href="#i-video"/></svg> Neue Videos</p>${l.length>2?'<span class="text-xs text-muted">Wischen →</span>':''}</div>
+    return `<article class="card p-4"><div class="flex justify-between items-center mb-3"><p style="font-family:Parisienne,cursive;font-weight:400;font-size:30px;line-height:1;margin:-2px 0 -4px">swipees</p>${l.length>2?'<span class="text-xs text-muted">Wischen →</span>':''}</div>
       <div class="flex gap-3 overflow-x-auto" style="scroll-snap-type:x mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch">${l.map(p=>`<button class="relative shrink-0 rounded-xl overflow-hidden" style="width:40%;aspect-ratio:9/16;background:#0E1A2B;scroll-snap-align:start" onclick="APLUS_vrOpen(${+p.id})" aria-label="Video von ${E(p.full||p.a)} abspielen">
         ${(p.thumb||(p.vid!==undefined&&typeof VIDS!=='undefined'&&VIDS[p.vid]))?`<img src="${E(p.thumb||VIDS[p.vid])}" class="absolute inset-0 w-full h-full object-cover" loading="lazy" alt="">`:`<video src="${E(p.video)}#t=0.1" class="absolute inset-0 w-full h-full object-cover" muted playsinline preload="metadata"></video>`}
         <span class="absolute inset-x-0 bottom-0 h-1/2" style="background:linear-gradient(transparent,rgba(0,0,0,.7))"></span>
@@ -2294,7 +2294,7 @@ try{ if(typeof MB_ST!=='undefined' && !MB_ST.vergeben) MB_ST.vergeben=['Geschlos
     chGo=function(i){ const t=typeof chToday==='function'&&chToday(); const a=t&&t.t&&t.t[i]; if(a&&a.k==='mitmach4') return APLUS_mk4(); return _cg50.apply(this,arguments); }; }
 
   /* ---------- Einstellungen: Feed & Player anpassen (im Konto gespeichert) ---------- */
-  const SW=[['Im Feed',[['f_mk','Mitmach-Karten'],['f_kv','Kontaktvorschläge'],['f_fo','Neue Forum-Fragen'],['f_job','Passende Jobs'],['f_sp','Spotlight des Monats'],['f_vr','Video-Reihe „Neue Videos“']]],
+  const SW=[['Im Feed',[['f_mk','Mitmach-Karten'],['f_kv','Kontaktvorschläge'],['f_fo','Neue Forum-Fragen'],['f_job','Passende Jobs'],['f_sp','Spotlight des Monats'],['f_vr','Video-Reihe „swipees“']]],
             ['Im Player',[['p_vid','Weitere Videos'],['p_mk','Mitmach-Karten'],['p_kv','Kontaktvorschläge']]]];
   window.APLUS_feSet=async k=>{ S.fe=Object.assign({},S.fe||{}); S.fe[k]=!FE(k); render();
     try{ const j=await rpc('feed_einst_speichern',{p_einst:S.fe}); if(!j||!j.ok) throw 0; if(j.einst) S.fe=j.einst; }catch(e){ alert('Speichern hat nicht geklappt. Bitte versuch es gleich nochmal.'); } };
@@ -2375,7 +2375,7 @@ try{ if(typeof MB_ST!=='undefined' && !MB_ST.vergeben) MB_ST.vergeben=['Geschlos
   let CP=null;
   function cpBox(){ if(!S.member||S.onePost) return '';
     return `<div class="card p-3 flex items-center gap-3" id="cpBox">${meAv(40)}
-      <button type="button" class="flex-1 text-left rounded-full border border-line px-4 py-2.5 text-sm text-muted" style="background:rgb(var(--panel))" onclick="APLUS_cpOpen()">Was gibt's Neues, ${E(vn(ME.name))}?</button>
+      <button type="button" class="flex-1 text-left rounded-full border border-line px-4 py-2.5 text-sm text-muted" style="background:rgb(var(--panel))" onclick="APLUS_cpOpen()">Teile etwas als Note …</button>
       <button type="button" class="p-2 text-muted" title="Bild hinzufügen" aria-label="Bild hinzufügen" onclick="APLUS_cpOpen(1)"><svg class="ci"><use href="#i-bild"/></svg></button></div>`; }
   function cpShell(inner){ $('modal').innerHTML=`<div class="cp58 fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4" onclick="APLUS_cpClose()">
       <div class="card w-full max-w-md p-5 relative max-h-[92vh] overflow-y-auto" onclick="event.stopPropagation()">${inner}</div></div>`; }
@@ -2392,22 +2392,22 @@ try{ if(typeof MB_ST!=='undefined' && !MB_ST.vergeben) MB_ST.vergeben=['Geschlos
       return; }
     cpShell(`<div class="flex items-center justify-between mb-3"><span class="inline-flex items-center gap-2">${meAv(36)}<b>${E(vn(ME.name))}</b></span>
         <button type="button" class="text-muted text-xl" onclick="APLUS_cpClose()" aria-label="Schließen"><svg class="ci"><use href="#i-schliessen"/></svg></button></div>
-      <textarea id="cpT" maxlength="1000" class="input text-sm w-full" style="min-height:130px" placeholder="Was gibt's Neues, ${E(vn(ME.name))}?" oninput="APLUS_cpIn(this)">${E(CP.text)}</textarea>
+      <textarea id="cpT" maxlength="1000" class="input text-sm w-full" style="min-height:130px" placeholder="Teile etwas als Note …" oninput="APLUS_cpIn(this)">${E(CP.text)}</textarea>
       <div class="flex justify-end text-[11px] text-muted mt-1"><span id="cpN">${CP.text.length} / 1000</span></div>
       ${CP.prev?`<div class="relative mt-2"><img src="${CP.prev}" class="w-full rounded-xl block" style="max-height:260px;object-fit:cover"><button type="button" onclick="APLUS_cpNoImg()" class="absolute top-2 right-2 rounded-full px-2 py-1 text-xs" style="background:rgba(0,0,0,.7);color:#fff" aria-label="Bild entfernen">✕</button></div>`:''}
-      <p class="text-xs text-muted mt-3 mb-2">Thema</p>
-      <div class="flex flex-wrap gap-2">${THEMEN.map(t=>`<button type="button" onclick="APLUS_cpKat('${t}')" class="text-sm px-3 py-1.5 rounded-full border" style="${CP.kat===t?'background:#087A4B;border-color:#087A4B;color:#fff':'border-color:rgb(var(--line))'}">${t}</button>`).join('')}</div>
+      <p class="text-xs text-muted mt-3 mb-2">Kategorie</p>${katField('cpK',CP.kat||'',{cb:"APLUS_cpKatIn(this.value)",top:['Erfolg','Learning','Frage','Alltag','Tipp','Mindset']})}
       <p id="cpErr" class="text-sm mt-3" style="color:#e5484d;min-height:1em"></p>
       <div class="flex items-center justify-between gap-3 mt-1">
         <label class="btn-ghost text-sm cursor-pointer inline-flex items-center gap-1.5"><svg class="ci"><use href="#i-bild"/></svg> ${CP.prev?'Anderes Bild':'Bild'}<input id="cpF" type="file" accept="image/*" class="hidden" onchange="APLUS_cpImg(this)"></label>
         <button type="button" class="btn-gold" onclick="APLUS_cpNext()">Weiter</button></div>
       <p class="text-[11px] text-muted mt-3">Höchstens 2 Beiträge pro Tag. Bitte keine Kontaktdaten, keine Werbung.</p>`);
     const t=$('cpT'); if(t){ t.focus(); t.setSelectionRange(t.value.length,t.value.length); } }
-  window.APLUS_cpOpen=function(img){ if(!S.member){ go('login'); return; } CP=CP||{text:'',kat:null,file:null,prev:null,step:1}; CP.step=1; cpDraw();
+  window.APLUS_cpOpen=function(img){ if(!S.member){ go('login'); return; } CP=CP||{text:'',kat:'',file:null,prev:null,step:1}; CP.step=1; cpDraw();
     if(img){ const f=$('cpF'); if(f) f.click(); } };
   window.APLUS_cpClose=function(){ if(CP&&CP.step===1&&(CP.text.trim()||CP.file)&&!confirm('Entwurf verwerfen?')) return; if(CP&&CP.prev) URL.revokeObjectURL(CP.prev); CP=null; $('modal').innerHTML=''; };
   window.APLUS_cpIn=function(t){ CP.text=t.value; const n=$('cpN'); if(n) n.textContent=t.value.length+' / 1000'; };
-  window.APLUS_cpKat=function(k){ CP.kat=k; cpDraw(); };
+  window.APLUS_cpKat=function(k){ CP.kat=kwNorm(k); cpDraw(); };
+  window.APLUS_cpKatIn=function(v){ if(CP) CP.kat=kwNorm(v); };  // r59: Kategorie frei eintippen
   window.APLUS_cpImg=function(inp){ const f=inp.files&&inp.files[0]; if(!f) return;
     if(!/^image\//.test(f.type)){ const e=$('cpErr'); if(e) e.textContent='Bitte ein Bild auswählen.'; return; }
     if(f.size>15*1024*1024){ const e=$('cpErr'); if(e) e.textContent='Das Bild ist größer als 15 MB.'; return; }
@@ -2415,7 +2415,7 @@ try{ if(typeof MB_ST!=='undefined' && !MB_ST.vergeben) MB_ST.vergeben=['Geschlos
   window.APLUS_cpNoImg=function(){ if(CP.prev) URL.revokeObjectURL(CP.prev); CP.file=null; CP.prev=null; cpDraw(); };
   window.APLUS_cpNext=function(){ const e=$('cpErr'); CP.text=($('cpT')||{}).value||CP.text;
     if(!CP.text.trim()&&!CP.file){ e.textContent='Schreib etwas oder füge ein Bild hinzu.'; return; }
-    if(!CP.kat){ e.textContent='Bitte wähl ein Thema: Erfolg, Learning, Frage oder Alltag.'; return; }
+    CP.kat=kwNorm((($('cpK')||{}).value)||CP.kat); if(!CP.kat||CP.kat.length<2){ e.textContent='Bitte tipp eine Kategorie ein, z. B. Erfolg.'; return; }
     CP.text=CP.text.trim(); CP.step=2; cpDraw(); };
   window.APLUS_cpBack=function(){ CP.step=1; cpDraw(); };
   window.APLUS_cpPost=async function(b){ if(!CP||CP.busy) return; CP.busy=1; const e=$('cpErr'); b.disabled=true; b.textContent=CP.file?'Lädt hoch … 0 %':'Wird veröffentlicht …';
@@ -2423,7 +2423,7 @@ try{ if(typeof MB_ST!=='undefined' && !MB_ST.vergeben) MB_ST.vergeben=['Geschlos
       const j=await rpc('post_neu',{p_kategorie:CP.kat,p_text:CP.text,p_media_url:url,p_media_typ:url?'bild':null});
       if(!j||!j.ok) throw new Error(j&&j.grund==='limit'?'Du hast heute schon 2 Beiträge gepostet. Morgen geht es weiter!':j&&j.grund==='kategorie'?'Dieses Thema ist noch nicht freigeschaltet. Bitte versuch es später noch einmal.':'Veröffentlichen hat nicht geklappt. Bitte versuch es noch einmal.');
       if(CP.prev) URL.revokeObjectURL(CP.prev); CP=null; $('modal').innerHTML=''; S.myPosts=null; try{ window.scrollTo({top:0,behavior:'smooth'}); }catch(x){}
-      await feedLoad(); msg('Veröffentlicht ✓');
+      await feedLoad(); msg('Note geteilt ✓');
     }catch(x){ CP.busy=0; b.disabled=false; b.textContent='Jetzt veröffentlichen'; if(e) e.textContent=x.message||'Veröffentlichen hat nicht geklappt.'; } };
 
   /* ---------- 2) Feed-Reihenfolge: Gefolgte + Entdecken (Server) ---------- */
@@ -2704,7 +2704,7 @@ try{ if(typeof MB_ST!=='undefined' && !MB_ST.vergeben) MB_ST.vergeben=['Geschlos
   /* ---------- 2) Gäste: Feld „Was gibt's Neues?“ und ein laufendes Einwand-Battle als Vorschau ---------- */
   function cpGuest(){ if(S.user||S.onePost) return '';
     return `<div class="card p-3 flex items-center gap-3" id="cpBox"><span class="rounded-full overflow-hidden shrink-0 inline-block" style="width:40px;height:40px;background:rgb(var(--line))">${avatar(ME.name)}</span>
-      <button type="button" class="flex-1 text-left rounded-full border border-line px-4 py-2.5 text-sm text-muted" style="background:rgb(var(--panel))" onclick="go('login')">Was gibt's Neues?</button>
+      <button type="button" class="flex-1 text-left rounded-full border border-line px-4 py-2.5 text-sm text-muted" style="background:rgb(var(--panel))" onclick="go('login')">Teile etwas als Note …</button>
       <button type="button" class="p-2 text-muted" aria-label="Bild hinzufügen" onclick="go('login')">${IC('bild')}</button></div>`; }
   function btDemo(){ if(S.user) return; try{ if(bState()) return; const d=new Date(); d.setDate(d.getDate()-1);
     FX.battle=Object.assign({},FX.battle,{on:true,hour:0,start:d.toLocaleDateString('sv-SE'),
@@ -2816,7 +2816,7 @@ try{ if(typeof MB_ST!=='undefined' && !MB_ST.vergeben) MB_ST.vergeben=['Geschlos
 
   /* Gäste: dieselbe Challenge-Karte mit Beispieldaten (Tag 3) */
   const DCH={tag:3,tage:[3,3,1,0,0,0,0,0,0,0,0,0,0,0],geschafft:2,ziel:750,punkte14:212,tag_punkte:25,ms:{3:10,7:15,14:25},erreicht:[],
-    plan:[null,null,[{t:'Knüpfe den ersten Kontakt per Nachricht',k:'nachricht',typ:'auto',h:'suche'},{t:'Teile deine Ziele für das Jahr bei „Was gibt\'s Neues?“',k:'post',typ:'auto',h:'post_ziele'}]]};
+    plan:[null,null,[{t:'Knüpfe den ersten Kontakt per Nachricht',k:'nachricht',typ:'auto',h:'suche'},{t:'Teile deine Ziele für das Jahr als Note',k:'post',typ:'auto',h:'post_ziele'}]]};
   if(typeof challengeCard==='function'){ const _cc54=challengeCard;
     challengeCard=function(){ if(S.member||typeof challengeReal!=='function') return _cc54.apply(this,arguments); const k=S.chs; S.chs=DCH;
       try{ const h=String(challengeReal()); if(!/chGo\(/.test(h)) return _cc54.apply(this,arguments); return h.replace(/onclick="chGo\(\d+\)"/g,`onclick="go('login')"`).replace('id="chcard"','id="chcard54"'); }
@@ -3060,7 +3060,7 @@ try{ if(typeof MB_ST!=='undefined' && !MB_ST.vergeben) MB_ST.vergeben=['Geschlos
       merken(art,name,'whatsapp'); btn.textContent='✓ Per WhatsApp geteilt'; return; }
     btn.disabled=true; const alt=btn.textContent; btn.textContent='Wird geteilt …';
     const j=art==='abzeichen'?await rpc('story_abzeichen',{p_name:name}).catch(()=>null):await rpc('story_medaille',{p_name:name,p_text:''}).catch(()=>null);
-    if(!j||!j.ok){ btn.disabled=false; btn.textContent=alt; alert(j&&j.grund==='limit'?'Du hast heute schon 10 Status gepostet.':j&&j.grund==='schon'?'Das hast du schon in deiner Story geteilt.':'Teilen hat nicht geklappt. Bitte versuch es nochmal.'); return; }
+    if(!j||!j.ok){ btn.disabled=false; btn.textContent=alt; alert(j&&j.grund==='limit'?'Du hast heute schon 10 Moments gepostet.':j&&j.grund==='schon'?'Das hast du schon in deiner Story geteilt.':'Teilen hat nicht geklappt. Bitte versuch es nochmal.'); return; }
     merken(art,name,'story'); btn.textContent='✓ In deiner Story geteilt'; S.st=undefined;
     try{ toast('In deiner Salesplace-Story geteilt · 24 Std. sichtbar'); }catch(e){} };
 
