@@ -2885,3 +2885,213 @@ try{ if(typeof MB_ST!=='undefined' && !MB_ST.vergeben) MB_ST.vergeben=['Geschlos
     if(n==='Salesplace'||!aktiv(mid,n)) return h; const i=h.indexOf('</span>'); return i<0?h:h.slice(0,i+7)+HAKEN+h.slice(i+7); }; }catch(e){}
   try{ const _rd55=render; render=function(){ const x=_rd55.apply(this,arguments); try{ verLaden(); }catch(e){} return x; }; }catch(e){}
 })();
+
+
+/* ===== r56 · Abzeichen und Medaillen teilen: Animation beim Öffnen, Salesplace-Story, WhatsApp ===== */
+(function(){
+  if(window.APLUS_R56) return; window.APLUS_R56=1;
+  try{ const st=document.createElement('style'); st.textContent=`/* ===== Abzeichen im Status: Bühne ===== */
+.ab-stage{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;overflow:hidden;color:#fff;padding:28px;
+  background:radial-gradient(70% 55% at 50% 40%,#1B2D47 0%,#0F1D31 45%,#070D17 100%)}
+.ab-rays{position:absolute;left:50%;top:40%;width:900px;height:900px;margin:-450px 0 0 -450px;border-radius:50%;
+  background:repeating-conic-gradient(from 0deg,rgba(246,227,166,.10) 0deg 2.2deg,transparent 2.2deg 15deg);
+  -webkit-mask:radial-gradient(closest-side,#000 18%,rgba(0,0,0,.55) 42%,transparent 70%);mask:radial-gradient(closest-side,#000 18%,rgba(0,0,0,.55) 42%,transparent 70%);
+  opacity:0;animation:abfade 1.6s ease-out 1.75s both,abspinbg 80s linear infinite}
+.ab-beam{position:absolute;left:50%;top:-12%;width:560px;height:92%;margin-left:-280px;background:radial-gradient(50% 100% at 50% 0%,rgba(255,236,196,.17),rgba(255,236,196,.05) 45%,transparent 75%);filter:blur(6px);animation:abfade 2.4s ease-out both}
+.ab-grain{position:absolute;inset:-50%;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.55'/%3E%3C/svg%3E");opacity:.08;mix-blend-mode:overlay;pointer-events:none;animation:abgrain 1s steps(4) infinite}
+.ab-dust{position:absolute;width:var(--s);height:var(--s);border-radius:50%;background:#FFF0C8;filter:blur(.6px);opacity:0;animation:abdust var(--d) linear var(--t) infinite}
+
+.ab-kick{position:relative;display:flex;white-space:nowrap;align-items:center;gap:14px;font:600 10.5px/1 Archivo,system-ui,sans-serif;letter-spacing:.5em;text-transform:uppercase;color:#D9BF7E;animation:abtrack 1.6s cubic-bezier(.2,.7,.2,1) 1.9s both}
+.ab-kick span{width:34px;height:1px;background:linear-gradient(90deg,transparent,#D9BF7E)}
+.ab-kick span:last-child{background:linear-gradient(90deg,#D9BF7E,transparent)}
+
+.ab-wrap{position:relative;width:230px;height:230px;margin:34px 0 30px;perspective:1000px}
+.ab-halo{position:absolute;inset:-40%;border-radius:50%;background:radial-gradient(closest-side,rgba(233,198,110,.34),rgba(233,198,110,.10) 45%,transparent 72%);opacity:0;animation:abhalo 2.2s ease-out 1.7s both,abpulse 5s ease-in-out 3.9s infinite}
+.ab-floor{position:absolute;left:50%;bottom:-30px;width:170px;height:24px;margin-left:-85px;border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.6),transparent);filter:blur(5px);opacity:0;animation:abfade 1s ease-out 1.6s both,abfloor 6s ease-in-out 3.6s infinite}
+.ab-ring{position:absolute;inset:6%;border-radius:50%;border:2px solid rgba(246,227,166,.9);box-shadow:0 0 18px rgba(246,227,166,.6),inset 0 0 18px rgba(246,227,166,.35);opacity:0;animation:abring 1.3s cubic-bezier(.15,.7,.3,1) 1.72s both}
+.ab-ring.r2{border-width:1px;animation-delay:1.86s;animation-duration:1.6s}
+.ab-flash{position:absolute;inset:-25%;border-radius:50%;background:radial-gradient(closest-side,rgba(255,250,232,.95),rgba(255,226,150,.35) 35%,transparent 70%);opacity:0;mix-blend-mode:screen;animation:abflash .9s ease-out 1.68s both}
+.ab-sp{position:absolute;left:50%;top:50%;width:var(--w);height:2px;margin:-1px 0 0 0;border-radius:99px;transform-origin:0 50%;
+  background:linear-gradient(90deg,rgba(255,246,214,0),#FFF2C4 40%,#E8C66C);opacity:0;transform:rotate(var(--a)) translateX(40px) scaleX(.2);animation:abspark var(--dur) cubic-bezier(.1,.7,.2,1) var(--dl) both}
+.ab-sp.dot{width:var(--w);height:var(--w);border-radius:50%;background:#FFF0C4;box-shadow:0 0 6px #F3D58A}
+
+.ab-float{position:absolute;inset:0;transform-style:preserve-3d;animation:abfloat 6s ease-in-out 3.4s infinite}
+.ab-flip{position:absolute;inset:0;transform-style:preserve-3d;animation:abspin 1.65s cubic-bezier(.16,.72,.24,1) .25s both}
+.ab-tilt{position:absolute;inset:0;transform-style:preserve-3d;animation:abtilt 9s ease-in-out 3.4s infinite}
+.ab-badge{position:absolute;inset:0;line-height:0;filter:drop-shadow(0 24px 26px rgba(0,0,0,.55)) drop-shadow(0 3px 5px rgba(0,0,0,.4));animation:ablight 1.65s linear .25s both}
+.ab-badge svg{width:100%!important;height:100%!important}
+.ab-gloss{position:absolute;inset:7%;border-radius:50%;overflow:hidden;pointer-events:none;mix-blend-mode:screen}
+.ab-gloss::before{content:"";position:absolute;top:-20%;bottom:-20%;width:38%;left:-60%;background:linear-gradient(100deg,transparent,rgba(255,250,232,.0) 20%,rgba(255,250,232,.85) 50%,rgba(255,250,232,0) 80%,transparent);transform:skewX(-14deg);animation:absweep 5.5s cubic-bezier(.45,.05,.3,1) 2.3s infinite}
+.ab-spec{position:absolute;inset:7%;border-radius:50%;pointer-events:none;background:radial-gradient(36% 28% at 33% 25%,rgba(255,255,255,.55),rgba(255,255,255,0) 70%);mix-blend-mode:screen;opacity:0;animation:abfade 1s ease-out 1.9s both,abspec 9s ease-in-out 3.4s infinite}
+
+.ab-name{position:relative;font-family:Lora,Georgia,serif;font-weight:600;font-size:31px;line-height:1.3;letter-spacing:.02em;padding:.12em .2em .18em;margin:-.12em 0 -.18em;max-width:330px;text-wrap:balance;
+  background:linear-gradient(100deg,#B8913A 0%,#F6E3A6 22%,#D9B45A 40%,#FFF3CF 52%,#C49A3E 70%,#E9CF86 100%);background-size:220% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;
+  animation:abup 1.2s cubic-bezier(.2,.7,.2,1) 2.05s both,abfoil 6s ease-in-out 3.2s infinite}
+.ab-desc{position:relative;color:#8D9DB3;font-size:11px;letter-spacing:.22em;text-transform:uppercase;margin-top:12px;max-width:300px;line-height:1.6;animation:abup 1.2s cubic-bezier(.2,.7,.2,1) 2.3s both}
+.ab-txt{position:relative;margin-top:20px;max-width:310px;font-family:Lora,Georgia,serif;font-style:italic;font-size:16px;line-height:1.5;color:#E6ECF3;animation:abup 1.2s cubic-bezier(.2,.7,.2,1) 2.55s both}
+
+@keyframes abspin{
+  0%{transform:translateY(-60px) scale(.42) rotateY(-900deg) rotateX(18deg);opacity:0}
+  12%{opacity:1}
+  70%{transform:translateY(6px) scale(1.04) rotateY(-12deg) rotateX(0)}
+  84%{transform:translateY(-2px) scale(.99) rotateY(5deg)}
+  100%{transform:none}}
+@keyframes ablight{0%,100%{filter:drop-shadow(0 24px 26px rgba(0,0,0,.55)) drop-shadow(0 3px 5px rgba(0,0,0,.4)) brightness(1)}
+  15%,35%,55%{filter:drop-shadow(0 24px 26px rgba(0,0,0,.55)) drop-shadow(0 3px 5px rgba(0,0,0,.4)) brightness(1.35)}
+  25%,45%,62%{filter:drop-shadow(0 24px 26px rgba(0,0,0,.55)) drop-shadow(0 3px 5px rgba(0,0,0,.4)) brightness(.7)}}
+@keyframes abfloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+@keyframes abtilt{0%,100%{transform:rotateY(0) rotateX(0)}30%{transform:rotateY(11deg) rotateX(-3deg)}70%{transform:rotateY(-9deg) rotateX(2deg)}}
+@keyframes abspec{0%,100%{transform:translate(0,0);opacity:.85}30%{transform:translate(-8%,3%);opacity:.55}70%{transform:translate(8%,-2%);opacity:1}}
+@keyframes absweep{0%{left:-60%}34%,100%{left:130%}}
+@keyframes abring{0%{transform:scale(.7);opacity:0}12%{opacity:1}100%{transform:scale(2.3);opacity:0}}
+@keyframes abflash{0%{opacity:0;transform:scale(.6)}25%{opacity:1}100%{opacity:0;transform:scale(1.3)}}
+@keyframes abspark{0%{opacity:0;transform:rotate(var(--a)) translateX(60px) scaleX(.2)}15%{opacity:1}100%{opacity:0;transform:rotate(var(--a)) translateX(var(--r)) scaleX(1)}}
+@keyframes abhalo{0%{opacity:0;transform:scale(.6)}40%{opacity:1;transform:scale(1.08)}100%{opacity:.75;transform:scale(1)}}
+@keyframes abpulse{0%,100%{opacity:.75;transform:scale(1)}50%{opacity:1;transform:scale(1.06)}}
+@keyframes abfloor{0%,100%{transform:scaleX(1);opacity:1}50%{transform:scaleX(.9);opacity:.8}}
+@keyframes abspinbg{to{rotate:360deg}}
+@keyframes abdust{0%{opacity:0;transform:translate(0,0)}20%{opacity:.55}80%{opacity:.35}100%{opacity:0;transform:translate(14px,-90px)}}
+@keyframes abgrain{0%{transform:translate(0,0)}25%{transform:translate(-3%,2%)}50%{transform:translate(2%,-3%)}75%{transform:translate(-2%,-1%)}}
+@keyframes abfoil{0%,100%{background-position:0% 0}50%{background-position:100% 0}}
+@keyframes abtrack{from{opacity:0;letter-spacing:.9em}to{opacity:1;letter-spacing:.5em}}
+@keyframes abfade{from{opacity:0}to{opacity:1}}
+@keyframes abup{from{opacity:0;transform:translateY(12px);filter:blur(4px)}to{opacity:1;transform:none;filter:blur(0)}}
+@media (prefers-reduced-motion:reduce){.ab-stage *{animation-duration:.01s!important;animation-iteration-count:1!important;animation-delay:0s!important}}
+#abOv{position:fixed;inset:0;z-index:9990;background:#05090F;display:flex;align-items:center;justify-content:center}
+#abOv .abov-box{position:relative;width:min(100vw,460px);height:min(100dvh,860px);overflow:hidden}
+#abOv .abov-ui{position:absolute;left:0;right:0;bottom:0;z-index:6;padding:16px 18px calc(18px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px;background:linear-gradient(transparent,rgba(5,9,15,.85) 35%);opacity:0;pointer-events:none;transition:opacity .6s}
+#abOv .abov-ui.on{opacity:1;pointer-events:auto}
+#abOv .abov-b{font:600 15px/1 Archivo,system-ui,sans-serif;border-radius:10px;padding:14px;border:1px solid rgba(255,255,255,.28);background:rgba(255,255,255,.06);color:#fff;display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer}
+#abOv .abov-b.g{background:#087A4B;border-color:#087A4B}
+#abOv .abov-b.wa{background:#1F7A4C;border-color:#1F7A4C}
+#abOv .abov-b[disabled]{opacity:.45;cursor:default}
+#abOv .abov-x{position:absolute;top:12px;right:14px;z-index:7;color:#fff;font-size:26px;line-height:1;background:none;border:0;cursor:pointer;opacity:.85}
+#abOv .abov-h{font:600 13px Archivo,system-ui,sans-serif;color:#C9D3E3;text-align:center;margin:0 0 2px}
+#abOv .ab-stage{padding-bottom:120px}
+#abOv .md-stage{position:absolute;inset:0;padding-bottom:120px}`; document.head.appendChild(st); }catch(e){}
+
+  const AB_DESC={'Day One':'Einer der ersten 250 Member','Liftoff':'Plus oder Premium in der ersten Woche nach dem Start','Premium':'Aktives Premium-Abo','Partner':'Einer der 5 Partner','Inner Circle':'Unterstützungsteam von Salesplace','Verified':'Ausweis bestätigt','High-Ticket':'Abschluss ab 5.000 € nachgewiesen','Trained by …':'Absolvent eines Ausbilders','Hired via Salesplace':'Erster Job über die Plattform','Spotlight':'Top 3 nach Punkten in einem Monat','Challenger':'Start-Challenge erfolgreich absolviert','Recruiter':'3 Member geworben','Helping Hand':'Verbesserungsvorschlag angenommen'};
+  const AB_TXT={
+ 'Day One':'Ich habe das Potenzial von Salesplace gesehen und mich vor dem Start eingetragen.',
+ 'Liftoff':'Ich habe mich direkt in der ersten Woche entschieden, alle Inhalte zu bekommen.',
+ 'Premium':'Ich habe vollen Zugriff auf alle Inhalte von Salesplace.',
+ 'Partner':'Ich bin stolzer Partner von Salesplace.',
+ 'Inner Circle':'Ich bin stolzer Unterstützungspartner und helfe, die Plattform zu verbessern.',
+ 'Verified':'Ich bin jetzt verifiziertes Mitglied.',
+ 'High-Ticket':'Mein Abschluss über 5.000 €, nachgewiesen. Die Arbeit zahlt sich aus.',
+ 'Trained by …':'Ausbildung abgeschlossen. Jetzt wird umgesetzt.',
+ 'Hired via Salesplace':'Ich habe einen Job über Salesplace gefunden. Jetzt wird gefeiert!',
+ 'Spotlight':'Ich bin unter den Top 3 mit den meisten Punkten eines Monats. Dranbleiben zahlt sich aus!',
+ 'Challenger':'Ich habe die Start-Challenge mit mindestens 10 Tagen durchgezogen.',
+ 'Recruiter':'Ich habe 3 Leute zu Salesplace geholt. Zusammen macht es mehr Spaß.',
+ 'Helping Hand':'Ich hatte eine Idee für Salesplace und habe geholfen, Mehrwert zu schaffen.'
+};
+  window.AB_TXT=AB_TXT; window.AB_DESC=AB_DESC;
+  const E=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const Q=s=>String(s??'').replace(/\\/g,'\\\\').replace(/'/g,"\\'").replace(/"/g,'&quot;');
+  const SITE='https://www.salesplace.de';
+  const key=t=>/^Trained by /.test(String(t||''))?'Trained by …':String(t||'');
+
+  // Abzeichen-Bühne (gleiche Animation wie die Story-Vorlage)
+  window.abStage=function(name,txt,titel,ohneDesc){
+    const dust=[...Array(16)].map((_,i)=>`<i class="ab-dust" style="left:${22+((i*37)%56)}%;top:${16+((i*53)%64)}%;--d:${9+(i%5)*2}s;--t:${-(i*1.3)}s;--s:${1+(i%3)}px"></i>`).join('');
+    const sparks=[...Array(30)].map((_,i)=>{ const a=(i*360/30+(i%2?6:0)).toFixed(1), dot=i%3===0, r=150+((i*47)%90), w=dot?(2+(i%2)):(18+((i*13)%26));
+      return `<i class="ab-sp${dot?' dot':''}" style="--a:${a}deg;--r:${r}px;--w:${w}px;--dur:${(1+((i*7)%6)/10).toFixed(2)}s;--dl:${(1.72+((i*5)%4)/40).toFixed(3)}s"></i>`; }).join('');
+    const seal=(typeof CHSeal==='function'&&CHSeal(name,230))||'';
+    return `<div class="ab-stage"><div class="ab-rays"></div><div class="ab-beam"></div>${dust}<div class="ab-grain"></div>
+      <p class="ab-kick"><span></span>Neues Abzeichen<span></span></p>
+      <div class="ab-wrap"><div class="ab-halo"></div><div class="ab-floor"></div><div class="ab-flash"></div>${sparks}<div class="ab-ring"></div><div class="ab-ring r2"></div>
+        <div class="ab-float"><div class="ab-tilt"><div class="ab-flip"><div class="ab-badge">${seal}</div><span class="ab-spec"></span><span class="ab-gloss"></span></div></div></div></div>
+      <p class="ab-name">${E(titel||name)}</p>${!ohneDesc&&AB_DESC[name]?`<p class="ab-desc">${E(AB_DESC[name])}</p>`:''}${txt?`<p class="ab-txt">${E(txt)}</p>`:''}</div>`; };
+
+  // Was wurde schon geteilt?
+  let TS=null;
+  function tsLaden(){ if(!S.member||typeof rpc!=='function') return Promise.resolve(TS={abzeichen:{},medaillen:{}});
+    return rpc('mein_teilen_status').then(j=>(TS=j&&typeof j==='object'?{abzeichen:j.abzeichen||{},medaillen:j.medaillen||{}}:{abzeichen:{},medaillen:{}})).catch(()=>(TS={abzeichen:{},medaillen:{}})); }
+  function mdAnzahl(n){ const m=(ME.medals||[]).find(x=>x[0]===n); const t=TS&&TS.medaillen&&TS.medaillen[n]; return Math.max(m?+m[1]||0:0, t?+t.n||0:0); }
+  function frei(art,name,k){ if(!TS) return true;
+    if(art==='abzeichen'){ const a=TS.abzeichen[name]; return !(Array.isArray(a)&&a.includes(k)); }
+    const t=TS.medaillen[name]||{}; return (+t[k]||0)<mdAnzahl(name); }
+  function merken(art,name,k){ if(!TS) TS={abzeichen:{},medaillen:{}};
+    if(art==='abzeichen'){ (TS.abzeichen[name]=TS.abzeichen[name]||[]).push(k); }
+    else { const t=TS.medaillen[name]=TS.medaillen[name]||{n:mdAnzahl(name),story:0,whatsapp:0}; t[k]=(+t[k]||0)+1; }
+    if(art==='medaille'&&k==='story'&&Array.isArray(S.mdShared)&&!frei('medaille',name,'story')&&!S.mdShared.includes(name)) S.mdShared.push(name); }
+  const slug=s=>String(s).toLowerCase().replace(/…/g,'').replace(/ä/g,'ae').replace(/ö/g,'oe').replace(/ü/g,'ue').replace(/ß/g,'ss').replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'');
+
+  // Overlay: Animation + Teilen-Karte. zwang = neues Abzeichen beim Öffnen (nicht überspringbar)
+  let Q_AB=[], AKTIV=false;
+  function ovZu(){ const o=document.getElementById('abOv'); if(o) o.remove(); document.documentElement.style.overflow=''; AKTIV=false; }
+  function buehne(art,name,titel){ return art==='abzeichen'?abStage(name,'',titel):(typeof mdStage==='function'?mdStage(name,mdAnzahl(name),''):''); }
+  function karte(art,name,titel,weiter){
+    const st=frei(art,name,'story'), wa=frei(art,name,'whatsapp');
+    return `<p class="abov-h">${art==='abzeichen'?'Abzeichen':'Medaille'} teilen</p>
+      <button class="abov-b g" ${st?`onclick="APLUS_teilen('story','${art}','${Q(name)}','${Q(titel)}',this)"`:'disabled'}>${st?'In deiner Salesplace-Story teilen':'✓ In deiner Story geteilt'}</button>
+      <button class="abov-b wa" ${wa?`onclick="APLUS_teilen('whatsapp','${art}','${Q(name)}','${Q(titel)}',this)"`:'disabled'}>${wa?'Per WhatsApp teilen':'✓ Per WhatsApp geteilt'}</button>
+      <button class="abov-b" onclick="${weiter}">${weiter==='APLUS_abWeiter()'?'Weiter':'Schließen'}</button>`; }
+  function zeigen(art,name,titel,zwang){
+    ovZu(); AKTIV=true;
+    const o=document.createElement('div'); o.id='abOv'; o.className='dark-zone'; o.setAttribute('role','dialog'); o.setAttribute('aria-label',(art==='abzeichen'?'Neues Abzeichen: ':'Medaille: ')+(titel||name));
+    o.innerHTML=`<div class="abov-box">${buehne(art,name,titel)}${zwang?'':`<button class="abov-x" aria-label="Schließen" onclick="APLUS_abZu()">×</button>`}
+      <div class="abov-ui" id="abUi">${zwang?`<button class="abov-b g" onclick="APLUS_abKarte()">Teilen</button><button class="abov-b" onclick="APLUS_abWeiter()">Weiter</button>`:karte(art,name,titel,'APLUS_abZu()')}</div></div>`;
+    document.body.appendChild(o); document.documentElement.style.overflow='hidden';
+    o._d={art,name,titel,zwang};
+    setTimeout(()=>{ const u=document.getElementById('abUi'); if(u) u.classList.add('on'); }, zwang?3600:1400); }
+  window.APLUS_abZu=ovZu;
+  window.APLUS_abKarte=function(){ const o=document.getElementById('abOv'); if(!o||!o._d) return; const d=o._d;
+    gesehen(d.name); const u=document.getElementById('abUi'); if(u) u.innerHTML=karte(d.art,d.name,d.titel,'APLUS_abWeiter()'); };
+  window.APLUS_abWeiter=function(){ const o=document.getElementById('abOv'); if(o&&o._d) gesehen(o._d.name); ovZu(); setTimeout(naechstes,350); };
+  const GES={};
+  function gesehen(n){ if(GES[n]) return; GES[n]=1; rpc('abzeichen_gesehen_setzen',{p_name:n}).catch(()=>{ GES[n]=0; }); }
+  function naechstes(){ if(AKTIV) return; const a=Q_AB.shift(); if(!a) return; zeigen('abzeichen',a.name,a.titel||a.name,true); }
+
+  // Teilen: Salesplace-Story oder WhatsApp
+  window.APLUS_teilen=async function(k,art,name,titel,btn){
+    if(!S.member) return;
+    if(k==='whatsapp'){
+      let w=null; try{ w=window.open('','_blank'); }catch(e){}
+      btn.disabled=true; const alt=btn.textContent; btn.textContent='Link wird erstellt …';
+      const j=await rpc('teilen_link',{p_art:art,p_name:name}).catch(()=>null);
+      if(!j||!j.ok){ try{ w&&w.close(); }catch(e){} btn.disabled=false; btn.textContent=alt; alert(j&&j.grund==='schon'?'Das hast du schon per WhatsApp geteilt.':'Teilen hat nicht geklappt. Bitte versuch es nochmal.'); return; }
+      const url=`${SITE}/teilen/${art==='abzeichen'?'a':'m'}-${slug(name)}?c=${encodeURIComponent(j.code)}`;
+      const text=art==='abzeichen'?`${AB_TXT[name]||'Neues Abzeichen!'} Mein Abzeichen „${titel||name}“ auf Salesplace: ${url}`:`Neue Medaille „${name}“ auf Salesplace 🏅 ${url}`;
+      const wa='https://wa.me/?text='+encodeURIComponent(text);
+      if(w&&!w.closed){ try{ w.location.href=wa; }catch(e){ location.href=wa; } } else location.href=wa;
+      merken(art,name,'whatsapp'); btn.textContent='✓ Per WhatsApp geteilt'; return; }
+    btn.disabled=true; const alt=btn.textContent; btn.textContent='Wird geteilt …';
+    const j=art==='abzeichen'?await rpc('story_abzeichen',{p_name:name}).catch(()=>null):await rpc('story_medaille',{p_name:name,p_text:''}).catch(()=>null);
+    if(!j||!j.ok){ btn.disabled=false; btn.textContent=alt; alert(j&&j.grund==='limit'?'Du hast heute schon 10 Status gepostet.':j&&j.grund==='schon'?'Das hast du schon in deiner Story geteilt.':'Teilen hat nicht geklappt. Bitte versuch es nochmal.'); return; }
+    merken(art,name,'story'); btn.textContent='✓ In deiner Story geteilt'; S.st=undefined;
+    try{ toast('In deiner Salesplace-Story geteilt · 24 Std. sichtbar'); }catch(e){} };
+
+  // Von außen öffnen (Mitteilungen, Story-Screen, Medaillen)
+  window.APLUS_teilenOeffnen=async function(art,name,titel){ if(!S.member) return; if(!TS) await tsLaden(); zeigen(art,name,titel||name,false); };
+  try{ window.medalShare=medalShare=function(name){ APLUS_teilenOeffnen('medaille',name,name); }; }catch(e){}
+
+  // Neue Abzeichen beim Öffnen der App
+  let geprueft=0;
+  function pruefen(){ if(!S.member||typeof rpc!=='function'||Date.now()-geprueft<10*60*1000) return; geprueft=Date.now();
+    Promise.all([rpc('abzeichen_offen'),tsLaden()]).then(([a])=>{ if(!Array.isArray(a)||!a.length) return;
+      const da=new Set(Q_AB.map(x=>x.name)); a.forEach(x=>{ if(x&&x.name&&!da.has(x.name)&&!GES[x.name]) Q_AB.push(x); }); naechstes(); }).catch(()=>{ geprueft=0; }); }
+  document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') pruefen(); });
+
+  // Mitteilungen: Knopf „Teilen“ bei neuen Abzeichen und Medaillen
+  function teilBar(n){ const t=String(n&&n.text||''); let m;
+    if((m=/Neues Abzeichen: (.+?)!?$/.exec(t))) return {art:'abzeichen',name:key(m[1]),titel:m[1]};
+    if((m=/Neue Medaille: (.+?)!?$/.exec(t))) return {art:'medaille',name:m[1],titel:m[1]};
+    return null; }
+  try{ const _nr56=notesReal; notesReal=function(){ const h=_nr56.apply(this,arguments); if(!Array.isArray(S.notes)||!S.notes.length) return h;
+    let i=0; return h.replace(/<a ([^>]*?)class="card p-4 text-sm flex gap-3 items-start[\s\S]*?<\/a>/g,(blk)=>{ const n=S.notes[i++]; const t=teilBar(n); if(!t) return blk;
+      return `<div class="card p-0" style="${n.gelesen?'':'border-color:#087A4B'}">${blk.replace('class="card p-4','class="p-4').replace(/style="[^"]*"/,'')}<div class="px-4 pb-3 -mt-1" style="padding-left:3.1rem"><button class="btn-gold text-xs" style="padding:6px 14px" onclick="APLUS_teilenOeffnen('${t.art}','${Q(t.name)}','${Q(t.titel)}')">Teilen</button></div></div>`; }); }; }catch(e){}
+
+  // Story erstellen: Abzeichen zum Teilen anbieten
+  try{ const _sc56=statusCreate; statusCreate=function(){ let h=_sc56.apply(this,arguments); if(!S.member) return h;
+    if(!TS){ tsLaden().then(()=>{ if(route()==='create'&&!(document.activeElement&&document.activeElement.value)) render(); }); }
+    const own=(ME.badges||[]).filter(b=>b!=='Partner'&&typeof CHSeal==='function');
+    if(!own.length) return h;
+    const titelVon=b=>(typeof abzName==='function'?String(abzName(b)).replace(/<[^>]*>/g,''):b);
+    const strip=`<section class="card p-4 space-y-3"><p class="text-[11px] uppercase tracking-wider text-muted font-semibold">Oder ein Abzeichen teilen</p><div class="flex gap-3 overflow-x-auto pb-1" style="scrollbar-width:none">${own.map(b=>{ const done=TS&&!frei('abzeichen',b,'story')&&!frei('abzeichen',b,'whatsapp');
+      return `<button class="shrink-0 flex flex-col items-center gap-1 ${done?'opacity-40':''}" style="width:68px" ${done?'disabled title="Schon geteilt"':`onclick="APLUS_teilenOeffnen('abzeichen','${Q(b)}','${Q(titelVon(b))}')"`}>${CHSeal(b,46)}<span class="text-[10px] text-center leading-tight">${E(titelVon(b))}${done?'<br>✓ geteilt':''}</span></button>`; }).join('')}</div></section>`;
+    const i=h.indexOf('<p id="sfErr"'); return i<0?h:h.slice(0,i)+strip+h.slice(i); }; }catch(e){}
+
+  try{ const _rd56=render; render=function(){ const x=_rd56.apply(this,arguments); try{ pruefen(); }catch(e){} return x; }; }catch(e){}
+})();
