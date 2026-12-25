@@ -2879,11 +2879,12 @@ try{ if(typeof MB_ST!=='undefined' && !MB_ST.vergeben) MB_ST.vergeben=['Geschlos
   // Gäste sehen in den Beispielen, wie der Haken aussieht
   const DEMO=['Marco','Sofia','Lena','Tobias','Felix','Hannah','Jonas','Kevin','Daniel','Laura','Minh','Stefan','David'];   // r58: 3/4 der Demo-Mitglieder verifiziert
   function aktiv(mid,n){ if(mid!=null&&mid!==false) return !!(VER&&VER.has(+mid)); return !S.member&&DEMO.includes(String(n)); }
-  const HAKEN='<svg class="vk" viewBox="0 0 20 20" role="img" aria-label="Verifiziert"><title>Verifiziert: Ausweis von Salesplace geprüft</title><circle cx="10" cy="10" r="10"/><path d="M5.6 10.3l2.9 2.9 5.9-6.1" fill="none" stroke="#fff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-  try{ const st=document.createElement('style'); st.textContent='.vk{width:.95em;height:.95em;flex:none;display:inline-block;vertical-align:-.12em}.vk circle{fill:#087A4B}html:not(.light) .vk circle,.dark-zone .vk circle{fill:#3FA877}'; document.head.appendChild(st); }catch(e){}
+  const HAKEN='<sup class="vk" title="Verifiziert: Ausweis von Salesplace geprüft">Verified</sup>';   // r59: Wort statt Haken
+  try{ const st=document.createElement('style'); st.textContent='.vk{font-size:max(9px,.55em);font-weight:600;letter-spacing:.03em;margin-left:.22em;vertical-align:.1em;line-height:0;color:#087A4B}html:not(.light) .vk,.dark-zone .vk,#modal .bg-gradient-to-t .vk{color:#5CC795}'; document.head.appendChild(st); }catch(e){}
   try{ const _nr55=nameRank; nameRank=function(n,r,medals,mid){ const h=_nr55.apply(this,arguments);
-    if(n==='Salesplace'||!aktiv(mid,n)) return h; const i=h.indexOf('</span>'); return i<0?h:h.slice(0,i+7)+HAKEN+h.slice(i+7); }; }catch(e){}
+    if(n==='Salesplace'||!aktiv(mid,n)) return h; const i=h.indexOf('</span>'); return i<0?h:h.slice(0,i)+HAKEN+h.slice(i); }; }catch(e){}
   try{ const _rd55=render; render=function(){ const x=_rd55.apply(this,arguments); try{ verLaden(); }catch(e){} return x; }; }catch(e){}
+  window.APLUS_vk=(mid,n)=>(n&&n!=='Salesplace'&&aktiv(mid,n))?HAKEN:'';   // r59: Verified-Wort einzeln, z. B. für die Beitragsbeschreibung
 })();
 
 
