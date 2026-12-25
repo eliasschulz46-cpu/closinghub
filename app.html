@@ -896,7 +896,7 @@ const BADGES=[
   ['ausgebildet','Ausgebildet von …','AUSGEBILDET VON','cap','green','Absolvent eines Ausbilders']]],
  ['Leistung',[
   ['hired','Hired via Salesplace','HIRED VIA SALESPLACE','nib','blue','Erster Job über die Plattform'],
-  ['spotlight','Spotlight','SPOTLIGHT','sparkle','blue','Top 3 nach Punkten im letzten Monat']]],
+  ['spotlight','Spotlight','SPOTLIGHT','sparkle','blue','Top 3 nach Punkten in einem Monat']]],
  ['Community',[
   ['challenger','Challenger','CHALLENGER','flag','ink','Start-Challenge erfolgreich absolviert'],
   ['recruiter','Recruiter','RECRUITER','letter','ink','3 Member geworben'],
@@ -948,7 +948,7 @@ return function(name,size){const b=BY[name];if(!b)return '';return medal(b,'s'+(
 const BADGES = [
   ['Mitgliedschaft',[['Day One','Einer der ersten 250 Member','b_found'],['Gründungsmitglied','Plus oder Premium in der ersten Woche nach dem Start – gibt es danach nie wieder','b_found'],['Premium','Aktives Premium-Abo. Gilt, solange du Premium bist','b_star'],['Partner','Einer der 5 Partner, solange die Partnerschaft läuft','b_partner'],['Inner Circle','Unterstützungsteam von Salesplace','b_circle']]],
   ['Geprüft',[['Identität geprüft','Ausweis von Salesplace bestätigt','b_id'],['High-Ticket','Nachgewiesener Abschluss ab 5.000 €','b_diamond'],['Ausgebildet von …','Absolvent eines Ausbilders, nach Einreichung des Dokuments','b_cap']]],
-  ['Leistung',[['Hired via Salesplace','Erster Job über die Plattform','b_brief'],['Spotlight','Top 3 nach Punkten im letzten Monat','sun']]],
+  ['Leistung',[['Hired via Salesplace','Erster Job über die Plattform','b_brief'],['Spotlight','Top 3 nach Punkten in einem Monat','sun']]],
   ['Community',[['Challenger','Start-Challenge erfolgreich absolviert','b_star'],['Recruiter','3 Member über deinen Einladungslink geworben','b_userplus'],['Helping Hand','Verbesserungsvorschlag angenommen','b_bulb']]],
 ];
 const BADGE_IC = Object.fromEntries(BADGES.flatMap(g=>g[1].map(b=>[b[0],b[2]])));

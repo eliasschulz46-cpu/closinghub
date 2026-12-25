@@ -864,7 +864,7 @@
       <p class="text-sm text-muted mb-3">Wähle, über welche neuen Jobs du sofort eine Mitteilung bekommst.</p>
       ${JROLES.map(c=>`<button type="button" class="jb-row w-full text-left" onclick="APLUS_jbTog('${c}')"><span class="text-[15px]">${c}</span><span class="jb-sw ${on(c)?'on':''}"></span></button>`).join('')}
       <button class="btn-gold w-full mt-4" onclick="APLUS_jbClose()">Fertig</button></div></div>`; };
-    window.APLUS_jbTog=c=>{ chEv&&chEv('jobabo'); S.jsubs=on(c)?S.jsubs.filter(x=>x!==c):[...(S.jsubs||[]),c]; jsSave(); draw(); };
+    window.APLUS_jbTog=c=>{ if(!on(c)&&typeof chEv==='function') chEv('jobabo'); S.jsubs=on(c)?S.jsubs.filter(x=>x!==c):[...(S.jsubs||[]),c]; jsSave(); draw(); };
     window.APLUS_jbClose=()=>{ m.innerHTML=''; render(); };
     draw();
   };
@@ -1951,8 +1951,8 @@ try{ if(typeof MB_ST!=='undefined' && !MB_ST.vergeben) MB_ST.vergeben=['Geschlos
       const free=Math.max(0,3-JOBS.filter(x=>x.top).length);
       let h=`<div class="px-6 py-6 max-w-7xl mx-auto">
         <div class="flex gap-2 mb-5 hubtabs"><span class="btn-gold">Jobs</span><a href="#forum" class="btn-ghost">Forum</a><a href="#partner" class="btn-ghost">Partner &amp; Live</a></div>
-        <div class="flex flex-wrap items-center gap-2 mb-3">${JROLES.map(r=>`<button onclick="S.jrole=S.jrole==='${r}'?null:'${r}';render()" class="px-3.5 py-1.5 rounded-full border text-sm ${S.jrole===r?'text-black font-semibold':'text-muted'}" style="${S.jrole===r?'background:linear-gradient(135deg,#7FD1A8,#087A4B 50%,#06603B);border-color:#087A4B':'border-color:rgb(var(--line))'}">${r}</button>`).join('')}</div>
-        <div class="grid gap-4 mb-6" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)"><div>${typeof jobSubBar==='function'?jobSubBar():''}</div><div>${S.member&&typeof myAppsCard==='function'?myAppsCard():''}</div></div>
+        <div class="flex flex-wrap items-center gap-2 mb-3">${[null,...JROLES].map(r=>{ const a=(S.jrole||null)===r; return `<button onclick="S.jrole=${r?`'${r}'`:'null'};render()" class="px-3.5 py-1.5 rounded-full border text-sm ${a?'font-semibold':'text-muted'}" style="${a?'background:#087A4B;border-color:#087A4B;color:#fff':'border-color:rgb(var(--line))'}">${r||'Alles'}</button>`; }).join('')}</div>
+        <div class="grid gap-4 mb-6 jw-top2" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:stretch"><div>${typeof jobSubBar==='function'?jobSubBar():''}</div><div>${S.member&&typeof myAppsCard==='function'?myAppsCard():''}</div></div>
         <p class="text-xs uppercase tracking-wider text-gold font-semibold mb-3"><svg class="ci"><use href="#i-stern_voll"/></svg> Top-Jobs</p>
         <div class="jw-grid mb-8">${top.map(card).join('')}${Array.from({length:free}).map(()=>`<div class="jw-card border-dashed text-sm text-muted" style="border-style:dashed;justify-content:center;align-items:center;text-align:center">Freier Top-Platz · <span class="text-gold">19 €</span><br><span class="text-xs">für Auftraggeber</span></div>`).join('')}</div>
         <p class="text-xs uppercase tracking-wider text-muted mb-3">Alle Jobs</p>
@@ -2149,7 +2149,7 @@ try{ if(typeof MB_ST!=='undefined' && !MB_ST.vergeben) MB_ST.vergeben=['Geschlos
   /* ---------- Planer: Stellen zählen über alle Karten. Zwischen zwei besonderen Inhalten mind. 2 Mitglieder-Beiträge.
      Salesplace 2 / ~20 · Video-Reihe ~4 / ~20 · Mitmach ~15 · Kontakte 30 · Forum ~12 · Job ~18 · Spotlight ~25 (einmal).
      Zusammenstoß: nach Rang (Reihenfolge unten), der Rest rutscht auf die nächste freie Stelle. Ohne Inhalt: normaler Beitrag. ---------- */
-  const SPEC={ed:[2,20],vr:[4,20],mk:[15,15],kv:[30,30],fo:[12,12],job:[18,18],spot:[25,0]};
+  const SPEC={ed:[2,20],vr:[4,20],mk:[15,15],kv:[25,30],fo:[12,12],job:[18,18],spot:[30,0]};   // r54: Kontakte 25, dann alle 30 · Spotlight einmal an 30
   const RANG=['ed','vr','mk','kv','fo','job','spot'];
   function plan(news,pop,cnt,endlos,more){
     const items=[], after=[], next={}, used={}; RANG.forEach(t=>{ next[t]=SPEC[t][0]; used[t]=0; });
@@ -2169,23 +2169,26 @@ try{ if(typeof MB_ST!=='undefined' && !MB_ST.vergeben) MB_ST.vergeben=['Geschlos
     if(!more&&items.length) RANG.forEach(t=>{ if(!used[t]&&have(t)&&t!=='ed') put(t); });
     return {items,after};
   }
-  const isVid=p=>!!(p&&p.video);
+  const isVid=p=>!!(p&&(p.video||p.vid!==undefined));   // r54: Demo-Videos (vid) zählen auch
   function lists(){ const ft=S.ptopics||S.topics, ok=p=>!ft||ft.includes(p.k);
+    if(!S.user&&typeof POSTS!=='undefined') return {ok, pop:[], news:POSTS.filter(ok)};   // r54: Gäste-Vorschau läuft über denselben Algorithmus
     const pop=(S.pop||[]).filter(ok), popIds=new Set(pop.map(p=>p.id));
     return {ok, pop, news:(S.rp||[]).filter(p=>ok(p)&&!popIds.has(p.id))}; }
   const spList=()=>((S.fx&&S.fx.sp)||[]).map(spPost);
-  const kvKarten=()=>(S.member&&S.kvMe&&Array.isArray(S.kvMe.karten))?S.kvMe.karten.filter(k=>k&&k.length):[];
+  const D54=k=>(window.APLUS_demo54&&window.APLUS_demo54[k])||[];   // r54: Gäste sehen Beispiel-Inhalte an denselben Stellen
+  const GX=k=>S.member?((S.fx&&S.fx[k])||[]):D54(k);
+  const kvKarten=()=>(S.member&&S.kvMe&&Array.isArray(S.kvMe.karten))?S.kvMe.karten.filter(k=>k&&k.length):(S.member?[]:D54('kv'));
   function vids(){ const L=lists(), seen=new Set(), out=[]; [...L.news,...L.pop].filter(isVid).sort((a,b)=>String(b.at||'').localeCompare(String(a.at||''))).forEach(p=>{ if(!seen.has(p.id)){ seen.add(p.id); out.push(p); } }); return out; }
 
   const _fp50=feedPool;
   feedPool=function(){
-    const base=_fp50.apply(this,arguments); if(!base) return base;
+    const base=_fp50.apply(this,arguments); if(!base&&S.user) return base;
     if(S.fx===undefined&&!S._fxL) fxLoad().then(()=>{ if(route()==='feed'&&!S.player) render(); });
     const L=lists(), mk=typeof mkCards==='function'?mkCards():[], demo=mk.some(c=>c.demo), V=vids();
     const cnt={ edL:spList(), ed:spList().length,
       mk:FE('f_mk')||!S.member?mk.length:0, kv:FE('f_kv')?kvKarten().length:0,
-      fo:S.member&&FE('f_fo')?((S.fx&&S.fx.forum)||[]).length:0, job:S.member&&FE('f_job')?((S.fx&&S.fx.jobs)||[]).length:0,
-      spot:S.member&&FE('f_sp')&&((S.fx&&S.fx.spot)||[]).length?1:0, vr:FE('f_vr')?Math.ceil(V.length/4):0 };
+      fo:FE('f_fo')?GX('forum').length:0, job:FE('f_job')?GX('jobs').length:0,
+      spot:FE('f_sp')&&(typeof window.APLUS_sp54==='function'?!!window.APLUS_sp54():GX('spot').length)?1:0, vr:FE('f_vr')?Math.ceil(V.length/4):0 };
     const p=plan(L.news.filter(x=>!isVid(x)),L.pop.filter(x=>!isVid(x)),cnt,demo||!S.member,!!S.rpMore);
     S.flAfter=p.after; S.flItems=p.items; return p.items;
   };
@@ -2198,37 +2201,37 @@ try{ if(typeof MB_ST!=='undefined' && !MB_ST.vergeben) MB_ST.vergeben=['Geschlos
     return `<article class="card p-4 kv3"${big?' style="background:transparent;border:0;box-shadow:none"':''} data-fz="kv:${ids}">
       <p class="text-xs uppercase tracking-wider ${big?'':'text-muted'} mb-4" style="${mu}">Kontaktvorschläge</p>
       <div class="grid grid-cols-3 gap-3">${k.map(m=>`<div class="flex flex-col items-center text-center min-w-0">
-        <button class="rounded-full" onclick="event.stopPropagation();${big?'closeModal();':''}memberModal(${+m.id})" aria-label="Profil von ${E(m.name)}">${avHtml(m,big?72:60)}</button>
-        <span class="text-sm font-semibold mt-2 w-full truncate" style="${fg}">${vorname(m.name)}</span>
-        <button class="text-xs rounded-full mt-2" style="padding:4px 14px;border:1px solid ${big?'rgba(255,255,255,.35)':'rgb(var(--line))'};${fg}" onclick="event.stopPropagation();${big?'closeModal();':''}memberModal(${+m.id})">Profil</button></div>`).join('')}</div></article>`; }
+        <button class="rounded-full" onclick="event.stopPropagation();${big?'closeModal();':''}${S.member?`memberModal(${+m.id})`:`go('login')`}" aria-label="Profil von ${E(m.name)}">${avHtml(m,big?72:60)}</button>
+        <span class="text-sm font-semibold mt-2 w-full truncate" style="${fg}">${vorname(m.name)}</span>${(m.stadt||m.bundesland||m.land)?`<span class="text-[11px] w-full truncate" style="${big?mu:'color:rgb(var(--muted))'}">${E(String(m.stadt||m.bundesland||m.land).trim())}</span>`:''}
+        <button class="text-xs rounded-full mt-2" style="padding:4px 14px;border:1px solid ${big?'rgba(255,255,255,.35)':'rgb(var(--line))'};${fg}" onclick="event.stopPropagation();${big?'closeModal();':''}${S.member?`memberModal(${+m.id})`:`go('login')`}">Profil</button></div>`).join('')}</div></article>`; }
   function foKarte(f){ return `<article class="card p-4" data-fz="forum:${+f.id}">
       <p class="text-xs uppercase tracking-wider text-muted mb-3">Neu im Forum · ${E(f.kategorie)}</p>
       <div class="flex items-center gap-2 mb-2">${f.member_id?avHtml(f,28):'<span class="w-7 h-7 rounded-full inline-flex items-center justify-center" style="background:#0E1A2B;color:#fff;font:400 12px/1 Bebas Neue,Arial Narrow,sans-serif">SP</span>'}<span class="text-sm">${vorname(f.name)}</span></div>
       ${f.unterthema?`<p class="text-[11px] uppercase tracking-wider text-gold font-semibold mb-1">${E(f.unterthema)}</p>`:''}
       <p class="font-serif text-lg leading-snug mb-3">${E(f.titel)}</p>
       <div class="flex items-center justify-between gap-3"><span class="text-xs text-muted">${+f.antworten?f.antworten+(+f.antworten===1?' Antwort':' Antworten'):'Noch keine Antwort'}</span>
-      <button class="btn-gold text-sm" style="padding:7px 16px" onclick="APLUS_foGo(${+f.id},'${E(String(f.kategorie).replace(/'/g,''))}')">Antworten</button></div></article>`; }
+      <button class="btn-gold text-sm" style="padding:7px 16px" onclick="${S.member?`APLUS_foGo(${+f.id},'${E(String(f.kategorie).replace(/'/g,''))}')`:`go('login')`}">Antworten</button></div></article>`; }
   function jobKarte(j){ return `<article class="card p-4" data-fz="job:${+j.id}">
       <p class="text-xs uppercase tracking-wider text-muted mb-2">Neuer Job für dich</p>
       <p class="font-semibold">${E(j.titel)}</p><p class="text-xs text-muted mt-1">${[j.rolle,j.branche,j.region].filter(Boolean).map(E).join(' · ')}</p>
       <div class="flex items-center justify-between gap-3 mt-3"><span class="text-sm text-gold">${E([j.provision,j.fixum&&('+ '+j.fixum)].filter(Boolean).join(' '))}</span>
-      <button class="btn-gold text-sm" style="padding:7px 16px" onclick="S.job=${100000+(+j.id)};go('jobs')">Ansehen</button></div></article>`; }
+      <button class="btn-gold text-sm" style="padding:7px 16px" onclick="${S.member?`S.job=${100000+(+j.id)};`:''}go('jobs')">Ansehen</button></div></article>`; }
   function spotKarte(){ const l=(S.fx&&S.fx.spot)||[], m=+((S.fx&&S.fx.spot_monat)||0);
     return `<article class="card p-4"><p class="text-xs uppercase tracking-wider text-muted mb-1"><svg class="ci"><use href="#i-krone"/></svg> Spotlight${m?' · '+MON[m-1]:''}</p>
-      <p class="text-xs text-muted mb-3">Meiste Punkte im eigenen Rang im letzten Monat</p>
+      <p class="text-xs text-muted mb-3">Die 3 Mitglieder mit den meisten Punkten im letzten Monat</p>
       ${l.map(x=>`<button class="w-full flex items-center gap-3 py-2 border-t border-line text-left first:border-0" onclick="memberModal(${+x.id})">${avHtml(x,36)}<span class="min-w-0 flex-1"><span class="block text-sm font-semibold truncate">${E(x.name)}</span><span class="text-xs text-muted">${E(RANKS[(x.rang||1)-1]||'')}</span></span><span class="text-sm text-gold font-semibold">${(+x.punkte).toLocaleString('de-DE')} P.</span></button>`).join('')}</article>`; }
   function vrKarte(i){ const l=vids().slice(i*4,i*4+4); if(!l.length) return '';
     return `<article class="card p-4"><div class="flex justify-between items-center mb-3"><p class="font-semibold"><svg class="ci"><use href="#i-video"/></svg> Neue Videos</p>${l.length>2?'<span class="text-xs text-muted">Wischen →</span>':''}</div>
       <div class="flex gap-3 overflow-x-auto" style="scroll-snap-type:x mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch">${l.map(p=>`<button class="relative shrink-0 rounded-xl overflow-hidden" style="width:40%;aspect-ratio:9/16;background:#0E1A2B;scroll-snap-align:start" onclick="APLUS_vrOpen(${+p.id})" aria-label="Video von ${E(p.full||p.a)} abspielen">
-        ${p.thumb?`<img src="${E(p.thumb)}" class="absolute inset-0 w-full h-full object-cover" loading="lazy" alt="">`:`<video src="${E(p.video)}#t=0.1" class="absolute inset-0 w-full h-full object-cover" muted playsinline preload="metadata"></video>`}
+        ${(p.thumb||(p.vid!==undefined&&typeof VIDS!=='undefined'&&VIDS[p.vid]))?`<img src="${E(p.thumb||VIDS[p.vid])}" class="absolute inset-0 w-full h-full object-cover" loading="lazy" alt="">`:`<video src="${E(p.video)}#t=0.1" class="absolute inset-0 w-full h-full object-cover" muted playsinline preload="metadata"></video>`}
         <span class="absolute inset-x-0 bottom-0 h-1/2" style="background:linear-gradient(transparent,rgba(0,0,0,.7))"></span>
         <span class="text-sm" style="position:absolute;top:8px;right:10px;color:#fff">▶</span><span class="text-xs truncate" style="position:absolute;left:8px;right:8px;bottom:8px;color:#fff;text-align:left;display:block">${p.a}</span></button>`).join('')}</div></article>`; }
   function karte(c){ const x=S.fx||{};
     if(c.t==='mk') return mitmachCard(c.i);
     if(c.t==='kv'){ const k=kvKarten()[c.i]; return k?kvKarte(k):''; }
-    if(c.t==='fo'){ const f=(x.forum||[])[c.i]; return f?foKarte(f):''; }
-    if(c.t==='job'){ const j=(x.jobs||[])[c.i]; return j?jobKarte(j):''; }
-    if(c.t==='spot') return spotKarte();
+    if(c.t==='fo'){ const f=GX('forum')[c.i]; return f?foKarte(f):''; }
+    if(c.t==='job'){ const j=GX('jobs')[c.i]; return j?jobKarte(j):''; }
+    if(c.t==='spot') return typeof window.APLUS_sp54==='function'?window.APLUS_sp54():spotKarte();
     if(c.t==='vr') return vrKarte(c.i);
     return ''; }
   const _mks50=mkSlot;
@@ -2548,9 +2551,9 @@ try{ if(typeof MB_ST!=='undefined' && !MB_ST.vergeben) MB_ST.vergeben=['Geschlos
 
   /* ---------- 1) Abzeichen- und Medaillen-Texte ---------- */
   try{ BADGES.forEach(g=>g[1].forEach(b=>{ if(b[0]==='Recruiter') b[1]='3 Mitglieder geworben und die erste Prämie eingefordert'; }));
-    const m=MEDALS.find(x=>x[0]==='Werber'); if(m) m[1]='Jede weitere eingeforderte Werbeprämie (3 geworbene Mitglieder)'; }catch(e){}
+    const m=MEDALS.find(x=>x[0]==='Werber'); if(m) m[1]='Das erste Mitglied über den eigenen Einladungslink geworben'; }catch(e){}
   const TX=[['3 Member über deinen Einladungslink geworben','3 Mitglieder geworben und die erste Prämie eingefordert'],['3 Member geworben','Erste Werbeprämie eingefordert'],
-    ['Je 3 geworbene Mitglieder','Jede weitere eingeforderte Werbeprämie']];
+    ['Je 3 geworbene Mitglieder','Das erste Mitglied über den eigenen Einladungslink geworben'],['Jede weitere eingeforderte Werbeprämie (3 geworbene Mitglieder)','Das erste Mitglied über den eigenen Einladungslink geworben']];
   function fixTx(){ [$('app')||document.body,$('modal')].forEach(r=>{ if(!r) return; const all=r.textContent||''; if(!TX.some(([a])=>all.includes(a))) return;
     const w=document.createTreeWalker(r,NodeFilter.SHOW_TEXT); let n; while((n=w.nextNode())){ let v=n.nodeValue; TX.forEach(([a,b])=>{ if(v.includes(a)) v=v.split(a).join(b); }); if(v!==n.nodeValue) n.nodeValue=v; } }); }
 
@@ -2574,22 +2577,22 @@ try{ if(typeof MB_ST!=='undefined' && !MB_ST.vergeben) MB_ST.vergeben=['Geschlos
   function wbCard(){
     const w=WB||{}, link=inviteLink(), g=+w.geworben||0, r=+w.reif||0, o=+w.offen||0, A=w.anforderungen||[];
     const ST={neu:'wird bearbeitet',erledigt:'erledigt'};
-    return `<div class="card p-4"><p class="font-semibold mb-1">Member einladen</p><p class="text-xs text-muted mb-3">Für jedes Mitglied, das über deinen Link zu Salesplace kommt, bekommst du <b>30&nbsp;€</b>. Sobald 3 geworbene Mitglieder mindestens 2 Wochen dabei sind, kannst du hier deine Prämie einfordern: <b>90&nbsp;€ Auszahlung</b> oder <b>6 Monate Premium</b>. Mit der ersten Prämie bekommst du das Abzeichen „Recruiter“, für jede weitere die Medaille „Werber“.</p>
+    return `<div class="card p-4"><p class="font-semibold mb-1">Member einladen</p><p class="text-xs text-muted mb-3">Für jedes Mitglied, das über deinen Link zu Salesplace kommt, bekommst du <b>30&nbsp;€</b>. Sobald 3 geworbene Mitglieder ein bezahltes Abo haben und mindestens 6 Monate dabei sind (bei Jahreszahlung: ab dem 15. Tag), kannst du hier deine Prämie einfordern: <b>90&nbsp;€ Auszahlung</b> oder <b>6 Monate Premium</b>. Für dein erstes geworbenes Mitglied bekommst du die Medaille „Werber“, mit der ersten Prämie das Abzeichen „Recruiter“.</p>
       <div class="flex gap-2"><input id="invLink" readonly value="${E(link)}" onclick="this.select()" class="flex-1 min-w-0 rounded-lg border border-line bg-panel px-3 py-2 text-sm"><button onclick="copyInvite(this)" class="btn-gold text-sm whitespace-nowrap">Kopieren</button></div>
-      <div class="flex items-center justify-between gap-3 mt-3 flex-wrap"><a class="btn-ghost text-sm" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent('Schau dir Salesplace an, die Plattform für Closer, Setter und Vertriebler. Hier ist mein Einladungslink: '+link)}">Per WhatsApp teilen</a>
-        <span class="text-xs text-muted">${w.lade?'Lädt …':`Bisher geworben: <b>${g}</b>${o?` · für die nächste Prämie: <b>${Math.min(r,3)} von 3</b> mind. 2 Wochen dabei`:''}`}</span></div>
+      <div class="flex items-center justify-between gap-3 mt-3 flex-wrap"><a class="btn-ghost text-sm" onclick="try{chEv('einladen')}catch(e){}" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent('Schau dir Salesplace an, die Plattform für Closer, Setter und Vertriebler. Hier ist mein Einladungslink: '+link)}">Per WhatsApp teilen</a>
+        <span class="text-xs text-muted">${w.lade?'Lädt …':`Bisher geworben: <b>${g}</b>${o?` · für die nächste Prämie: <b>${Math.min(r,3)} von 3</b> bereit`:''}`}</span></div>
       ${r>=3?`<button onclick="APLUS_wbAsk()" class="w-full mt-3 rounded-xl py-3 font-semibold text-white" style="background:#087A4B">Einfordern</button>`:''}
       ${w.premium_bis?`<p class="text-xs mt-3" style="color:#087A4B">Premium aus deiner Prämie bis ${dt(w.premium_bis)}</p>`:''}
       ${A.length?`<div class="mt-3 border-t border-line pt-2">${A.map(a=>`<div class="flex justify-between text-xs py-1"><span>${dt(a.at)} · ${a.art==='premium'?'6 Monate Premium':'Auszahlung '+(+a.betrag||90)+' €'}</span><span class="${a.status==='erledigt'?'':'text-muted'}" style="${a.status==='erledigt'?'color:#087A4B':''}">${ST[a.status]||E(a.status)}</span></div>`).join('')}</div>`:''}</div>`;
   }
-  window.APLUS_wbAsk=function(){ shell(`<h3 class="font-serif text-xl mb-1">Prämie einfordern</h3><p class="text-sm text-muted mb-4">3 deiner geworbenen Mitglieder sind seit mindestens 2 Wochen dabei. Wie möchtest du deine Prämie haben?</p>
+  window.APLUS_wbAsk=function(){ shell(`<h3 class="font-serif text-xl mb-1">Prämie einfordern</h3><p class="text-sm text-muted mb-4">3 deiner geworbenen Mitglieder zahlen seit mindestens 6 Monaten (oder haben das Jahr bezahlt). Wie möchtest du deine Prämie haben?</p>
       <div class="space-y-2"><button class="w-full rounded-xl border border-line p-4 text-left" onclick="APLUS_wbGo('auszahlung',this)"><b>Auszahlung · 90 €</b><span class="block text-xs text-muted mt-1">Wir melden uns bei dir wegen der Überweisung.</span></button>
       <button class="w-full rounded-xl border border-line p-4 text-left" onclick="APLUS_wbGo('premium',this)"><b>6 Monate Premium</b><span class="block text-xs text-muted mt-1">Ein halbes Jahr alles freigeschaltet.</span></button></div>
       <button class="btn-ghost w-full mt-3" onclick="APLUS_m52Close()">Abbrechen</button>`); };
   window.APLUS_wbGo=async function(art,b){ document.querySelectorAll('#modal button').forEach(x=>x.disabled=true);
     try{ const j=await rpc('werben_einfordern',{p_art:art});
-      if(!j||!j.ok) throw new Error(j&&j.grund==='zu_wenig'?'Gerade sind noch keine 3 Mitglieder 2 Wochen dabei.':'Das hat nicht geklappt. Bitte versuch es später noch einmal.');
-      APLUS_m52Close(); msg(j.recruiter?'🎉 Eingefordert! Du hast das Abzeichen „Recruiter“ bekommen. Wir melden uns bei dir.':'🎉 Eingefordert! Du hast die Medaille „Werber“ bekommen. Wir melden uns bei dir.');
+      if(!j||!j.ok) throw new Error(j&&j.grund==='zu_wenig'?'Gerade sind noch keine 3 geworbenen Mitglieder bereit.':'Das hat nicht geklappt. Bitte versuch es später noch einmal.');
+      APLUS_m52Close(); msg(j.recruiter?'🎉 Eingefordert! Du hast das Abzeichen „Recruiter“ bekommen. Wir melden uns bei dir.':'🎉 Eingefordert! Wir melden uns bei dir.');
       WB=null; wbLoad(true); try{ if(typeof mbLoad==='function') mbLoad(); }catch(e){}
     }catch(e){ document.querySelectorAll('#modal button').forEach(x=>x.disabled=false); msg('⚠️ '+e.message); } };
 
@@ -2627,4 +2630,243 @@ try{ if(typeof MB_ST!=='undefined' && !MB_ST.vergeben) MB_ST.vergeben=['Geschlos
       return h; }; }
   const _rd52=render; render=function(){ const x=_rd52.apply(this,arguments); try{ fixTx(); refSend(); anLoad(); }catch(e){} return x; };
   setInterval(()=>{ try{ fixTx(); refSend(); }catch(e){} },1500);
+})();
+
+/* ===== r53 · Abzeichen fertig: Spotlight (Top 3 des Monats) festhalten, Gäste-Ansicht angleichen ===== */
+(function(){
+  let SPF=false;
+  function spFest(){ if(SPF||!S.member||typeof rpc!=='function') return; SPF=true; rpc('spotlight_festhalten').catch(()=>{}); }
+  const SPOT_DEMO=[['Lena','Dealmaker','2.480'],['Marco','Rising','1.920'],['Sofia','Performer','1.640']];
+  function spotDemo(){ return SPOT_DEMO.map(([n,r,p])=>`<div class="flex items-center justify-between gap-2 py-1.5">${nameRank(n,r)}<span class="text-xs text-gold font-semibold whitespace-nowrap">${p} P.</span></div>`).join(''); }
+  try{ spotlightBanner=function(){ if(S.member) return '';
+    return `<div class="card p-4 lg:hidden"><p class="text-xs uppercase tracking-wider text-muted mb-1">Spotlight des Monats</p><p class="text-xs text-muted mb-2">Die 3 Mitglieder mit den meisten Punkten im letzten Monat</p>${spotDemo()}</div>`; }; }catch(e){}
+  try{ const _rr=rightRail; rightRail=function(){ const h=_rr.apply(this,arguments);
+    return h.replace(/(<div class="card p-4" style="[^"]*"><p class="text-xs uppercase tracking-wider text-muted mb-3">Spotlight des Monats<\/p>)[\s\S]*?(<\/div>\s*<div class="card p-4"><div class="flex justify-between mb-2">)/,
+      (m,a,b)=>a+`<p class="text-xs text-muted mb-2" style="margin-top:-6px">Die 3 Mitglieder mit den meisten Punkten im letzten Monat</p>${spotDemo()}`+b); }; }catch(e){}
+  try{ const _rd53=render; render=function(){ const x=_rd53.apply(this,arguments); try{ spFest(); }catch(e){} return x; }; }catch(e){}
+})();
+
+/* ===== r54 · Feed-Kopf (Status → Spotlight → Was gibt's Neues → Einwand-Battle), Mitmach neu (Rate die Community,
+   Wisch-Battle „Würdest du …?“ mit 30-Sekunden-Timer), Start-Challenge-Knöpfe, Laufband-Hinweise, volle Demo für Gäste ===== */
+(function(){
+  const E=s=>esc(String(s??'')), $=id=>document.getElementById(id), de=n=>(+n||0).toLocaleString('de-DE');
+  const MON=['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
+  const IC=k=>`<svg class="ci"><use href="#i-${k}"/></svg>`;
+  (function(){ if($('css54')) return; const st=document.createElement('style'); st.id='css54'; st.textContent=`
+.sp54{border-color:rgba(217,180,90,.55)}
+.sp54-win{display:flex;gap:12px;align-items:flex-start;margin-top:10px;padding:10px 12px;border-radius:12px;background:linear-gradient(135deg,rgba(217,180,90,.14),rgba(8,122,75,.08))}
+.sp54-top{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.sp54-p{display:flex;flex-direction:column;align-items:center;text-align:center;min-width:0;padding:8px 4px;border-radius:12px;border:1px solid rgb(var(--line));background:none;color:inherit}
+.sp54-av{position:relative;width:46px;height:46px;border-radius:50%;overflow:hidden;display:block}
+.sp54-av img{width:100%;height:100%;object-fit:cover}
+.sp54-pl{position:absolute;right:-2px;bottom:-2px;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font:800 10px Inter,sans-serif;color:#1a1405;background:linear-gradient(135deg,#F1D58A,#D9B45A);box-shadow:0 0 0 2px rgb(var(--panel))}
+.wb54-timer{height:6px;border-radius:3px;background:rgb(var(--line));overflow:hidden;margin:2px 0 12px}
+.wb54-timer i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#087A4B,#D9B45A);transform-origin:left;transition:transform .25s linear}
+.wb54-timer.warn i{background:#E5484D}
+.wb54-stack{position:relative;height:250px}
+.mk-sw.wb54-card{border:0;border-radius:20px;padding:26px 22px;background:linear-gradient(160deg,#0E1A2B 0%,#13324A 55%,#087A4B 130%);color:#fff;box-shadow:0 18px 40px -18px rgba(14,26,43,.7);align-items:center;text-align:center}
+.mk-sw.wb54-card small{color:rgba(255,255,255,.65)}
+.wb54-q{font:600 21px/1.35 Lora,serif}
+.wb54-sec{position:absolute;top:14px;left:50%;transform:translateX(-50%);font:800 12px Inter,sans-serif;letter-spacing:.06em;padding:3px 10px;border-radius:999px;background:rgba(255,255,255,.14);color:#fff}
+.wb54-card .mk-stamp{top:46px;font-size:12px;background:rgba(255,255,255,.92)}
+.wb54-btns{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:14px}
+.wb54-btns button{width:58px;height:58px;border-radius:50%;font:700 24px/1 Inter,sans-serif;background:rgb(var(--panel));box-shadow:0 6px 18px -8px rgba(0,0,0,.45)}
+.wb54-no{color:#E5484D;border:2px solid #E5484D}.wb54-yes{color:#087A4B;border:2px solid #087A4B}
+.wb54-late{text-align:center;padding:34px 10px}.wb54-late b{display:block;font-size:34px}.wb54-late p{font:600 17px/1.4 Lora,serif;margin-top:6px}
+.wb54-late span{display:block;font-size:13px;color:rgb(var(--muted));margin-top:4px}
+.mk.wb54-gone{transition:opacity .6s,max-height .6s,margin .6s,padding .6s;overflow:hidden}
+.jw-top2>div>.card{margin-top:0!important;height:100%}
+`; document.head.appendChild(st); })();
+
+  /* ---------- 1) Spotlight: Battle-Sieger (24 h) + Top 3 des letzten Monats ---------- */
+  const SPD=[['Lena','Dealmaker',2480],['Marco','Rising',1920],['Sofia','Performer',1640]];
+  function spWin(){ try{ const b=bState(); if(!b||!b.q) return null; const i=b.i-1; if(!(i>=0)||!b.q[i]) return null; const w=bWinner(i); return w?{w,q:b.q[i]}:null; }catch(e){ return null; } }
+  function avOf(x){ if(x.av) return `<img src="${E(x.av)}" alt="" loading="lazy">`; if(x.id&&typeof initAv==='function'&&x.av!==undefined) return initAv(x.n); return avatar(x.n); }
+  function sp54(){
+    if(S.onePost) return '';
+    if(S.member&&S.fe&&S.fe.f_sp===false) return '';
+    const win=spWin();
+    const top=S.member?((S.fx&&S.fx.spot)||[]).slice(0,3).map(x=>({id:+x.id,n:x.name,av:x.avatar_url||null,r:RANKS[(x.rang||1)-1]||'',p:+x.punkte||0}))
+                      :SPD.map(([n,r,p])=>({n,r,p}));
+    if(!win&&!top.length) return '';
+    const m=S.member?+((S.fx&&S.fx.spot_monat)||0):(new Date().getMonth()+11)%12+1;
+    return `<article id="sp54" class="card p-4 sp54">
+      <div class="flex items-center justify-between gap-2"><p class="text-xs uppercase tracking-wider font-semibold" style="color:#B8892E">${IC('krone')} Spotlight</p>${m?`<span class="text-[11px] text-muted">${MON[m-1]}</span>`:''}</div>
+      ${win?`<div class="sp54-win">${skAv(win.w.n,40,avatar(win.w.n),'shrink-0')}<div class="min-w-0"><p class="text-[11px] uppercase tracking-wider font-semibold" style="color:#087A4B">Sieger des letzten Einwand-Battles</p>
+        <p class="text-sm mt-0.5"><b>${E(win.w.n)}</b> <span class="text-muted">auf „${E(win.q)}“</span></p><p class="text-sm mt-1" style="font-family:Lora,serif;font-style:italic">„${E(win.w.t)}“</p></div></div>`:''}
+      ${top.length?`<p class="text-[11px] uppercase tracking-wider text-muted mt-3 mb-2">Top 3 mit den meisten Punkten${m?' im '+MON[m-1]:''}</p>
+      <div class="sp54-top">${top.map((x,i)=>`<button type="button" class="sp54-p" ${x.id?`onclick="memberModal(${x.id})"`:(S.user?'':`onclick="go('login')"`)}><span class="sp54-av">${avOf(x)}<span class="sp54-pl">${i+1}</span></span>
+        <span class="text-sm font-semibold mt-1.5 w-full truncate">${E(String(x.n||'').split(' ')[0])}</span><span class="text-[11px] text-gold font-semibold">${de(x.p)} P.</span></button>`).join('')}</div>`:''}</article>`;
+  }
+  window.APLUS_sp54=sp54;
+  function spRefresh(){ const e=$('sp54'); if(!e) return; const h=sp54(); if(h) e.outerHTML=h; else e.remove(); }
+
+  /* ---------- 2) Gäste: Feld „Was gibt's Neues?“ und ein laufendes Einwand-Battle als Vorschau ---------- */
+  function cpGuest(){ if(S.user||S.onePost) return '';
+    return `<div class="card p-3 flex items-center gap-3" id="cpBox"><span class="rounded-full overflow-hidden shrink-0 inline-block" style="width:40px;height:40px;background:rgb(var(--line))"></span>
+      <button type="button" class="flex-1 text-left rounded-full border border-line px-4 py-2.5 text-sm text-muted" style="background:rgb(var(--panel))" onclick="go('login')">Was gibt's Neues?</button>
+      <button type="button" class="p-2 text-muted" aria-label="Bild hinzufügen" onclick="go('login')">${IC('bild')}</button></div>`; }
+  function btDemo(){ if(S.user) return; try{ if(bState()) return; const d=new Date(); d.setDate(d.getDate()-1);
+    FX.battle=Object.assign({},FX.battle,{on:true,hour:0,start:d.toLocaleDateString('sv-SE'),
+      queue:['Meine Katze ist dagegen.','Ich entscheide nichts vor meinem dritten Kaffee.','Kann ich auch in Pokémon-Karten zahlen?']}); }catch(e){} }
+
+  /* ---------- 3) Reihenfolge oben im Feed + alte Spotlight-Stellen weg ---------- */
+  function head54(){
+    if(route()!=='feed'||S.onePost) return;
+    document.querySelectorAll('#battle .bt-spot, #battle .bt-spot2, #battle .bt-spot-x, #battle .sp-card, aside .sp-card').forEach(e=>e.remove());
+    document.querySelectorAll('aside .card, section .card').forEach(c=>{ if(c.id==='sp54') return; const p=c.querySelector('p');
+      if(p&&/^Spotlight des Monats/.test(p.textContent.trim())) c.remove();
+      else if(c.tagName==='ARTICLE'&&/Die 3 Mitglieder mit den meisten Punkten im letzten Monat/.test(c.textContent)&&!c.closest('#sp54')) c.remove(); });
+    const any=document.querySelector('.storyrow')||$('cpBox')||$('battle'); const sec=any&&any.closest('section'); if(!sec) return;
+    // Vor dem ersten Beitrag: Status → Start-Challenge → Was gibt's Neues → Bonus-Lauf → Einwand-Battle (was fehlt, wird übersprungen)
+    const sr=document.querySelector('.storyrow');
+    const want=[sr&&sr.closest('section')===sec?sr:null,$('chcard')||$('chcard54'),$('cpBox'),$('grcard'),$('battle')].filter(Boolean);
+    let ref=sec.firstChild;
+    want.forEach(el=>{ let n=el; while(n.parentNode&&n.parentNode!==sec) n=n.parentNode; if(n.parentNode!==sec) return; if(n!==ref) sec.insertBefore(n,ref); ref=n.nextSibling; });
+  }
+  if(typeof bRedraw==='function'){ const _br=bRedraw; bRedraw=function(){ const r=_br.apply(this,arguments); try{ head54(); }catch(e){} return r; }; }
+
+  /* ---------- 4) Feed: Spotlight + Gäste-Feld einsetzen, volle Vorschau für Gäste ---------- */
+  /* Beispiel-Inhalte für Gäste: kommen über den Feed-Algorithmus an ihre festen Stellen (Forum 12, Job 18, Kontakte 25, Spotlight 30) */
+  const avSrc=n=>{ try{ const m=/src="([^"]+)"/.exec(avatar(n)); return m?m[1]:null; }catch(e){ return null; } };
+  const dm=(id,name,stadt)=>({id,name,stadt,avatar_url:avSrc(name)});
+  window.APLUS_demo54={
+    kv:[[dm(-1,'Jonas','München'),dm(-2,'Amira','Hamburg'),dm(-3,'Felix','Wien')],[dm(-4,'Hannah','Köln'),dm(-5,'Tobias','Zürich'),dm(-6,'Lena','Berlin')]],
+    forum:[{id:-1,member_id:-7,name:'Sofia',avatar_url:avSrc('Sofia'),kategorie:'Einwandbehandlung',unterthema:'Partner-Einwand',titel:'Wie reagiert ihr auf „Ich muss das erst mit meinem Partner besprechen“?',antworten:12},
+           {id:-2,member_id:-8,name:'Marco',avatar_url:avSrc('Marco'),kategorie:'Setting & Terminierung',titel:'Wie viele Wählversuche braucht ihr im Schnitt für einen Termin?',antworten:7}],
+    jobs:[{id:-1,titel:'Closer (m/w/d) für High-Ticket-Coaching',rolle:'Closer',branche:'Coaching',region:'Remote',provision:'15 % Provision',fixum:'Fixum'},
+          {id:-2,titel:'Setter Outbound B2B',rolle:'Setter',branche:'Software',region:'Deutschland',provision:'80 € pro gehaltenem Termin'}]};
+  // Gäste sehen 36 statt 5 Beiträge, danach „Du willst mehr sehen?“
+  if(typeof feedPool==='function'){ const _fp54=feedPool; feedPool=function(){ let a=_fp54.apply(this,arguments);
+      if(!S.user&&!S.onePost){ const ft=S.ptopics||S.topics; if(!a) a=(ft?POSTS.filter(p=>ft.includes(p.k)):POSTS).slice();
+        if(Array.isArray(a)){ const sl=Array.prototype.slice; Object.defineProperty(a,'slice',{value:function(x,y){ return sl.call(this,x,(x===0&&y===GUEST)?36:y); },configurable:true}); } }
+      return a; }; }
+  if(PAGES&&typeof PAGES.feed==='function'){ const _pf54=PAGES.feed;
+    PAGES.feed=function(){ btDemo(); let h=_pf54.apply(this,arguments); if(typeof h!=='string'||S.onePost) return h;
+      const k='<section class="w-full max-w-[480px] py-6 space-y-6">';
+      if(h.includes(k)) h=h.replace(k,k+cpGuest());
+      return h; }; }
+  const _rd54=render; render=function(){ const r=_rd54.apply(this,arguments); try{ head54(); }catch(e){} return r; };
+  setInterval(()=>{ try{ if(route()==='feed'&&!S.player){ if($('sp54')) spRefresh(); head54(); } }catch(e){} },4000);
+
+  /* ---------- 5) Mitmach-Karten: Schätz den Deal raus, Rate die Community neu, Wisch-Battle „Würdest du …?“ ---------- */
+  const R4=['0–25 %','26–50 %','51–75 %','76–100 %'];
+  try{ MK_ORDER.splice(0,MK_ORDER.length,'dc','wb','uf','rc'); MK_NAME.rc='Rate die Community'; delete MK_NAME.sd; delete MK_DEMO.sd;
+    MK_DEMO.wb={id:'d3',typ:'wb',demo:1,daten:{frage:'Würdest du für eine Bonuszahlung von 1.000 € cash deinen bisherigen Auftraggeber wechseln?'},stats:{n:412,wahl:{0:251,1:161}}};
+    MK_DEMO.rc={id:'d5',typ:'rc',demo:1,daten:{frage:'Wann closed ihr am besten?',option:'🌆 Abends ab 18 Uhr',qtyp:'uf',n:2031,a:R4,richtig:1,wert:38,erklaerung:'38 % von 2.031 Mitgliedern haben „🌆 Abends ab 18 Uhr“ gewählt.'},stats:{n:684,wahl:{0:96,1:301,2:211,3:76}}};
+  }catch(e){}
+  const MISS={}, TM={};
+  if(typeof mkCards==='function'){ const _mkc54=mkCards; mkCards=function(){ const l=_mkc54.apply(this,arguments)||[];
+      return l.filter(c=>c&&c.typ!=='sd'&&!(c.typ==='wb'&&(MISS[c.id]==='weg'||(c.verpasst&&!MISS[c.id])))); }; }
+  function wbHtml(c){ const d=c.daten||{}, a=mkAns(c), id=JSON.stringify(c.id), n=de(c.stats&&c.stats.n);
+    const wrap=(sub,body,x)=>`<article class="card mk${x||''}" data-mk="wb">${mkHead(c,sub)}<div class="mk-bd">${body}</div></article>`;
+    if(MISS[c.id]) return wrap('Heute · 30 Sekunden',`<div class="wb54-late"><b>⏱️</b><p>Leider warst du zu langsam.</p><p>Beim nächsten Mal wird's was.</p><span>Morgen wartet eine neue Frage.</span></div>`,' wb54-miss');
+    if(a==null){ const left=Math.max(0,30-Math.floor((Date.now()-(TM[c.id]||Date.now()))/1000));
+      return wrap('Heute · Du hast 30 Sekunden',`<div class="wb54-timer"><i data-wbt='${id}' style="transform:scaleX(${left/30})"></i></div>
+        <div class="wb54-stack"><div class="mk-sw wb54-card" data-wb='${id}'><span class="wb54-sec" data-wbs='${id}'>${TM[c.id]?left+' s':'30 s'}</span><span class="mk-stamp l">WÜRDE ICH NICHT</span><span class="mk-stamp r">WÜRDE ICH</span><small>Würdest du …?</small><p class="wb54-q">${E(d.frage)}</p></div></div>
+        <div class="wb54-btns"><button type="button" class="wb54-no" onclick='mkPick(${id},"wb",1)' aria-label="Würde ich nicht">✕</button><span class="text-xs text-muted text-center">← Würde ich nicht · Würde ich →</span><button type="button" class="wb54-yes" onclick='mkPick(${id},"wb",0)' aria-label="Würde ich">✓</button></div>`); }
+    const p0=mkPct(c,0), p1=100-p0;
+    return wrap('Heute · So hat die Community entschieden',`<p class="mk-q">${E(d.frage)}</p><div class="mk-opts">${[['Würde ich',p0],['Würde ich nicht',p1]].map(([t,p],i)=>`<div class="mk-opt${i===a?' mine':''}${p===Math.max(p0,p1)?' win':''}" style="cursor:default"><i class="mk-bar" style="width:${p}%"></i><span>${t}<em>${p} %</em></span></div>`).join('')}</div>
+      <div class="mk-ft"><span>${IC('duell')} ${n} Stimmen</span><span>Ab Mitternacht: neue Frage</span></div>`);
+  }
+  function rcHtml(c){ const d=c.daten||{}, a=mkAns(c), done=a!=null, id=JSON.stringify(c.id), r=+d.richtig, n=de(c.stats&&c.stats.n);
+    const src=d.qtyp==='wb'?'aus einem Wisch-Battle':'aus einer Umfrage';
+    return `<article class="card mk" data-mk="rc">${mkHead(c,'Heute · Echte Zahlen')}<div class="mk-bd">
+      <p class="mk-q">Wie viel Prozent haben bei „${E(d.frage)}“ <span style="color:#087A4B">„${E(d.option)}“</span> gewählt?</p><p class="mk-t" style="margin-top:4px">Echtes Ergebnis ${src} · ${de(d.n)} Stimmen</p>
+      <div class="mk-opts">${(d.a||R4).map((t,i)=>`<button class="mk-opt${done?(i===r?' win':i===a?' lose':'')+(i===a?' mine':''):''}" ${done?'disabled':`onclick='mkPick(${id},"rc",${i})'`}><i class="mk-bar" style="width:${done?mkPct(c,i):0}%"></i><span>${E(t)}${done?`<em>${mkPct(c,i)} %</em>`:''}</span></button>`).join('')}</div>
+      ${done?`<div class="mk-res"><b>${a===r?'Richtig getippt!':'Daneben!'}</b> ${E(d.erklaerung||'')}</div><div class="mk-ft"><span>${IC('gruppe')} ${n} haben geraten</span><span>Ab Mitternacht: neue Runde</span></div>`
+            :`<div class="mk-ft"><span>${n&&n!=='0'?IC('gruppe')+' '+n+' haben schon geraten':'Sei der Erste'}</span></div>`}</div></article>`; }
+  if(typeof mkHtml==='function'){ const _mh54=mkHtml; mkHtml=function(c){ try{ if(c&&c.typ==='wb'&&!(c.daten&&(c.daten.a||c.daten.b))) return wbHtml(c); if(c&&c.typ==='rc') return rcHtml(c); }catch(e){} return _mh54.apply(this,arguments); }; }
+  // Timer: startet, sobald die Karte zur Hälfte zu sehen ist, und läuft dann weiter
+  const wbIO='IntersectionObserver' in window?new IntersectionObserver(es=>es.forEach(e=>{ if(e.isIntersecting&&e.intersectionRatio>=.5){ try{ const id=JSON.parse(e.target.dataset.wbt); if(!TM[id]) TM[id]=Date.now(); }catch(x){} } }),{threshold:[.5]}):null;
+  function wbMiss(id){ if(MISS[id]) return; MISS[id]=Date.now();
+    if(typeof id!=='string'&&S.member&&typeof rpc==='function') rpc('mitmach_verpasst_melden',{p_karte:id}).catch(()=>{});
+    try{ mkRefresh('wb'); }catch(e){}
+    setTimeout(()=>{ MISS[id]='weg'; document.querySelectorAll('[data-mk="wb"].wb54-miss').forEach(el=>{ el.classList.add('wb54-gone'); el.style.maxHeight=el.offsetHeight+'px';
+      requestAnimationFrame(()=>{ el.style.opacity=0; el.style.maxHeight='0px'; el.style.marginTop='0'; el.style.paddingTop='0'; el.style.paddingBottom='0'; }); setTimeout(()=>el.remove(),700); }); },7000); }
+  setInterval(()=>{ document.querySelectorAll('[data-wbt]').forEach(el=>{ let id; try{ id=JSON.parse(el.dataset.wbt); }catch(e){ return; }
+      if(!el.dataset.o&&wbIO){ el.dataset.o=1; wbIO.observe(el.closest('.mk')||el); el.closest('.mk')&&(el.closest('.mk').dataset.wbt=el.dataset.wbt); }
+      if(!TM[id]) return; const c=(typeof mkCards==='function'?mkCards():[]).find(x=>x.id===id); if(c&&mkAns(c)!=null) return;
+      const left=Math.max(0,30-(Date.now()-TM[id])/1000); el.style.transform=`scaleX(${left/30})`; el.parentNode.classList.toggle('warn',left<=10);
+      const s=document.querySelector(`[data-wbs='${el.dataset.wbt}']`); if(s) s.textContent=Math.ceil(left)+' s';
+      if(left<=0) wbMiss(id); }); },250);
+
+  /* ---------- 6) Start-Challenge: „Los“ führt direkt dorthin, wo die Aufgabe erledigt wird ---------- */
+  let FCQ=null;
+  function fcLoad(){ if(FCQ) return Promise.resolve(FCQ); if(!S.member||typeof rpc!=='function') return Promise.resolve({}); return rpc('forum_challenge_fragen',{}).then(j=>(FCQ=j||{})).catch(()=>({})); }
+  function toFeed(sel){ go('feed'); let n=0; const t=setInterval(()=>{ const e=typeof sel==='function'?sel():document.querySelector(sel); if(e||++n>30){ clearInterval(t); if(e){ e.scrollIntoView({behavior:'smooth',block:'center'}); } } },150); }
+  function cpGo(kat,txt){ go('feed'); setTimeout(()=>{ if(typeof APLUS_cpOpen!=='function') return; APLUS_cpOpen(); if(kat&&typeof APLUS_cpKat==='function') APLUS_cpKat(kat);
+      const ta=$('cpT'); if(ta){ if(txt&&!ta.value){ ta.value=txt; try{ APLUS_cpIn(ta); }catch(e){} } ta.focus(); } },300); }
+  if(typeof chGo==='function'){ const _cg54=chGo;
+    chGo=function(i){ const t=typeof chToday==='function'&&chToday(); const a=t&&t.t&&t.t[i]; if(!a) return _cg54.apply(this,arguments);
+      const h=a.h, k=a.k;
+      if(k==='story'||k==='mitmach4'||k==='bilanz'||h==='gewinnspiel'||h==='buddy'||a.typ==='selbst') return _cg54.apply(this,arguments);
+      if(h==='post_alltag') return cpGo('Alltag');
+      if(h==='post_ziele') return cpGo(null,'Meine Ziele für '+new Date().getFullYear()+': ');
+      if(h==='post') return cpGo(null);
+      if(/^fo_/.test(h)) return fcLoad().then(m=>{ const q=m&&m[h.slice(3)]; if(q&&q.id&&typeof APLUS_foGo==='function') APLUS_foGo(+q.id,q.kat); else go('forum'); });
+      if(h==='forum') return go('forum');
+      if(h==='jobabo'){ go('jobs'); return setTimeout(()=>{ if(window.matchMedia('(min-width:1024px)').matches){ const e=document.querySelector('.jsub-card, .jw-top2'); if(e) e.scrollIntoView({behavior:'smooth',block:'center'}); } else if(typeof APLUS_jbell==='function') APLUS_jbell(); },400); }
+      if(h==='einladen'){ S.setSub='einladen'; go('einstellungen'); return setTimeout(()=>{ const e=$('invLink'); if(e){ e.scrollIntoView({behavior:'smooth',block:'center'}); e.select(); } },400); }
+      if(h==='einstellungen'&&k==='nachweis'){ S.setSub='cv'; return go('einstellungen'); }
+      if(h==='einstellungen'&&(k==='bio'||k==='avatar')){ S.setSub='profil'; return go('einstellungen'); }
+      if(k==='battle'||k==='battle_stimme') return toFeed('#battle');
+      if(k==='likes3'||k==='komm3') return toFeed(()=>[...document.querySelectorAll('section > article.card')].find(x=>!x.classList.contains('mk')));
+      return _cg54.apply(this,arguments); }; }
+
+  /* Gäste: dieselbe Challenge-Karte mit Beispieldaten (Tag 3) */
+  const DCH={tag:3,tage:[3,3,1,0,0,0,0,0,0,0,0,0,0,0],geschafft:2,ziel:750,punkte14:212,tag_punkte:25,ms:{3:10,7:15,14:25},erreicht:[],
+    plan:[null,null,[{t:'Knüpfe den ersten Kontakt per Nachricht',k:'nachricht',typ:'auto',h:'suche'},{t:'Teile deine Ziele für das Jahr bei „Was gibt\'s Neues?“',k:'post',typ:'auto',h:'post_ziele'}]]};
+  if(typeof challengeCard==='function'){ const _cc54=challengeCard;
+    challengeCard=function(){ if(S.member||typeof challengeReal!=='function') return _cc54.apply(this,arguments); const k=S.chs; S.chs=DCH;
+      try{ const h=String(challengeReal()); if(!/chGo\(/.test(h)) return _cc54.apply(this,arguments); return h.replace(/onclick="chGo\(\d+\)"/g,`onclick="go('login')"`).replace('id="chcard"','id="chcard54"'); }
+      catch(e){ return _cc54.apply(this,arguments); } finally{ S.chs=k; } }; }
+
+  /* ---------- 7) Laufband: Hinweise ohne „Anzeige“, nur mit Link anklickbar ---------- */
+  const HW=new Set();
+  const isHw=p=>!!p&&(p[4]==='hinweis'||HW.has(p[0]));
+  if(typeof adItem==='function'){ const _ai=adItem; adItem=function(i,cls){ const p=PERKS[i%PERKS.length]; if(!isHw(p)) return _ai.apply(this,arguments);
+      const inner=`<span class="pointer-events-auto flex items-center gap-2" style="max-width:100%;overflow:hidden;text-overflow:ellipsis"><span class="truncate">${E(p[0])}</span>${p[1]?`<span class="text-gold whitespace-nowrap">· ${E(p[1])}</span>`:''}</span>`;
+      return p[3]?`<a id="adcur" href="${p[3]}" target="_blank" rel="noopener" class="absolute inset-0 flex items-center justify-center gap-2 whitespace-nowrap px-3 ${cls}">${inner}</a>`
+                 :`<div id="adcur" class="absolute inset-0 flex items-center justify-center gap-2 whitespace-nowrap px-3 ${cls}" style="cursor:default">${inner}</div>`; }; }
+  if(typeof adTrack==='function'){ const _at=adTrack; adTrack=function(){ if(!PERKS.some(isHw)) return _at.apply(this,arguments);
+      const n=PERKS.length; if(!n) return ''; const k=Math.max(1,Math.ceil(8/n)), half=[]; for(let j=0;j<k;j++) for(let i=0;i<n;i++) half.push(i);
+      const it=i=>{ const p=PERKS[i]; if(!isHw(p)) return `<a class="admarq-it" ${p[3]?`href="${p[3]}" target="_blank" rel="noopener sponsored"`:'href="#vorteile"'}><span class="text-[10px] uppercase tracking-wide text-muted border border-line rounded px-1.5">Anzeige</span><span class="admarq-t">${p[0]}</span><span class="text-gold">· ${p[1]}</span></a>`;
+        const inner=`<span class="admarq-t">${E(p[0])}</span>${p[1]?`<span class="text-gold">· ${E(p[1])}</span>`:''}`;
+        return p[3]?`<a class="admarq-it" href="${p[3]}" target="_blank" rel="noopener">${inner}</a>`:`<span class="admarq-it" style="cursor:default">${inner}</span>`; };
+      const dur=half.length*9; return `<div class="admarq-track" style="animation-duration:${dur}s;animation-delay:-${((Date.now()/1000)%dur).toFixed(2)}s">${half.concat(half).map(it).join('')}</div>`; }; }
+  function lbLabel(){ const all=PERKS.length&&PERKS.every(isHw); document.querySelectorAll('.perk-label').forEach(l=>{ const want=all?'Hinweise':'Member-Vorteile'; if(l.dataset.l54===want) return;
+      if(all){ l.dataset.l54=want; l.innerHTML=`${IC('megafon')} Hinweise`; } }); }
+  function lbRedraw(){ const c=$('adcur'); if(c&&c.parentElement) c.parentElement.innerHTML=adItem(S.adIdx||0,''); const mq=$('admarq'); if(mq) mq.innerHTML=adTrack(); lbLabel(); }
+  if(!window.CH_DEMO&&typeof SB_URL!=='undefined') fetch(`${SB_URL}/rest/v1/ticker_public?select=title,offer,link,art&order=sort.asc`,{headers:{apikey:SB_KEY},cache:'no-store'})
+    .then(r=>r.ok?r.json():null).then(rows=>{ if(!Array.isArray(rows)||!rows.length||!rows.some(r=>r.art)) return;
+      rows.forEach(r=>{ if(r.art==='hinweis') HW.add(r.title); });
+      PERKS.splice(0,PERKS.length,...rows.map(r=>[r.title,r.offer||'','Anzeige',adLink(r.link),r.art||'angebot'])); lbRedraw(); }).catch(()=>{});
+  const _rd54b=render; render=function(){ const r=_rd54b.apply(this,arguments); try{ lbLabel(); }catch(e){} return r; };
+
+  /* ---------- Einwand-Battle klein, sobald man geantwortet oder abgestimmt hat ---------- */
+  (function(){ if($('css54b')) return; const st=document.createElement('style'); st.id='css54b'; st.textContent=`
+#battle .bt54m{border-radius:16px;padding:12px 14px;background:linear-gradient(135deg,#0E1A2B,#13324A);color:#fff}
+.bt54m .k{display:flex;justify-content:space-between;align-items:center;gap:8px;font:700 10.5px/1 Inter,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#3FBF86}
+.bt54m .k span{font-weight:500;letter-spacing:0;text-transform:none;color:#8A9BB0;font-size:11px}.bt54m .k b{color:#C9D3E3;font-weight:600;font-variant-numeric:tabular-nums}
+.bt54m .e{font:600 15px/1.35 Lora,serif;margin-top:7px}
+.bt54m .a{margin-top:8px;padding:8px 10px;border-radius:10px;background:rgba(255,255,255,.07);font-size:13px;line-height:1.4;display:flex;gap:8px;align-items:flex-start}
+.bt54m .a small{display:block;color:#8A9BB0;font-size:11px;margin-bottom:2px}
+.bt54m .x{margin-top:7px;font-size:11.5px;color:#8A9BB0;text-decoration:underline;background:none}`; document.head.appendChild(st); })();
+  if(typeof battleCard==='function'){ const _bc54=battleCard;
+    battleCard=function(){ try{ const b=bState();
+        if(b){ const key=b.phase+b.i; if(S.bt54K!==key){ S.bt54K=key; S.bt54Open=0; } }
+        if(b&&b.cur&&S.user&&!S.bt54Open){ const d=bData(b.i), T=`<b id="btT">${bFmt(b.end-new Date())}</b>`;
+          const box=(k,t,a)=>`<div id="battle"><div class="bt54m"><div class="k">Einwand-Battle<span>${t} ${T}</span></div><p class="e">„${E(b.cur)}“</p>${a}
+            <button type="button" class="x" onclick="S.bt54Open=1;bRedraw()">${k}</button></div></div>`;
+          if(b.phase==='antworten'){ const mine=(d.ans||[]).find(a=>a.mine);
+            if(mine) return box('Alle Antworten ansehen','Abstimmung startet in',`<div class="a"><span>✓</span><span><small>Deine Antwort</small>${E(mine.t)}</span></div>`); }
+          else if(d.vote!==null&&d.vote!==undefined){ const t=bTop2(d)[d.vote];
+            if(t) return box('Abstimmung ansehen','Ergebnis in',`<div class="a"><span>✓</span><span><small>Deine Stimme · ${E(t.n)}</small>${E(t.t)}</span></div>`); } }
+      }catch(e){}
+      let h=_bc54.apply(this,arguments);
+      if(S.bt54Open&&typeof h==='string'&&h.includes('class="bt-ui"')) h=h.replace('<div class="bt-ui">','<div class="bt-ui"><button type="button" onclick="S.bt54Open=0;bRedraw()" style="float:right;font-size:11.5px;color:#8A9BB0;text-decoration:underline;background:none">Kleiner</button>');
+      return h; }; }
+
+  try{ if(route()==='feed') render(); }catch(e){}
 })();

@@ -62,7 +62,7 @@
   const setNav = (id,patch) => { const n=navItem(id); if(n) patch.forEach((v,i)=>{ if(v!==undefined) n[i]=v; }); };
   setNav('mitteilungen',[undefined,'KI-Mitteilungen','spark',()=>(D.ai||[]).filter(a=>a.st==='neu').length]);
   setNav('moderation',[undefined,'Prüfen & Meldungen','shield',()=>(D.meld||[]).filter(m=>(m.status||'offen')==='offen').length+(D.queue||[]).length+(D.reports||[]).length]);
-  setNav('mitmachx',[undefined,'Mitmach-Karten','star',()=>{ if(!Array.isArray(D.mkz)) return 0; return ['dc','sd','wb','uf'].filter(t=>D.mkz.filter(c=>c.typ===t&&c.status==='warteschlange').length<3).length; }]);
+  setNav('mitmachx',[undefined,'Mitmach-Karten','star',()=>{ if(!Array.isArray(D.mkz)) return 0; return ['dc','wb','uf'].filter(t=>D.mkz.filter(c=>c.typ===t&&c.status==='warteschlange').length<3).length; }]);
   setNav('marktx',[undefined,'Forum','users',()=>0]);
   setNav('gewinnspiel',[undefined,'Start & Gewinnspiel','gift']);
   setNav('support',[undefined,'Support','support']);
@@ -758,7 +758,7 @@
     const KOPF={
       dc:['einwand','antwort1','antwort2','antwort3','richtig','erklaerung'],
       sd:['frage','fakt1_name','fakt1_wert','fakt2_name','fakt2_wert','fakt3_name','fakt3_wert','fakt4_name','fakt4_wert','wert','max','erklaerung'],
-      wb:['frage','satz_a','satz_b','erklaerung'],
+      wb:['frage'],
       uf:['frage','option1','option2','option3','option4']};
     const MC={csv:null, stand:undefined, busy:false};
     const len=s=>Array.from(String(s||'')).length;
@@ -804,15 +804,15 @@
         if(/^\d+$/.test(w)&&/^\d+$/.test(m)&&+w>+m) F.push('wert ist größer als max');
         max('Erklärung',x,300);
         d={frage:fr,fakten:fk,wert:+w,max:+m,erklaerung:x}; }
-      if(t==='wb'){ const fr=g(0)||'Welcher Satz bringt dich weiter?', a=g(1), b=g(2), x=g(3);
-        max('Frage',fr,140); pflicht('Satz A',a); pflicht('Satz B',b); max('Satz A',a,240); max('Satz B',b,240); max('Erklärung',x,300);
-        d={frage:fr,a,b,erklaerung:x}; }
+      if(t==='wb'){ const fr=g(0);
+        pflicht('Frage',fr); max('Frage',fr,140); if(fr&&len(fr)<5) F.push('Frage zu kurz');
+        d={frage:fr}; }
       if(t==='uf'){ const fr=g(0), o=[g(1),g(2),g(3),g(4)].filter(Boolean);
         pflicht('Frage',fr); max('Frage',fr,140); o.forEach((s,i)=>max('Option '+(i+1),s,60)); if(o.length<2) F.push('mindestens 2 Optionen');
         d={frage:fr,a:o}; }
       return {d,F}; }
-    const haupt=(t,d)=>t==='dc'?d.einwand:t==='sd'?d.frage+(d.fakten&&d.fakten.length?' · '+d.fakten.map(f=>f.join(': ')).join(' · '):''):t==='wb'?d.a+' ↔ '+d.b:d.frage;
-    const schl=(t,d)=>norm(t==='dc'?d.einwand:t==='sd'?d.frage+' | '+(d.fakten||[]).map(f=>f[0]+':'+f[1]).join(' | '):t==='wb'?d.a+' | '+d.b:d.frage);
+    const haupt=(t,d)=>t==='dc'?d.einwand:t==='sd'?d.frage+(d.fakten&&d.fakten.length?' · '+d.fakten.map(f=>f.join(': ')).join(' · '):''):t==='wb'?(d.a?d.a+' ↔ '+d.b:d.frage):d.frage;
+    const schl=(t,d)=>norm(t==='dc'?d.einwand:t==='sd'?d.frage+' | '+(d.fakten||[]).map(f=>f[0]+':'+f[1]).join(' | '):t==='wb'?(d.a?d.a+' | '+d.b:d.frage):d.frage);
 
     async function standLaden(){ try{ MC.stand=await RPC('mitmach_admin_stand'); }catch(e){ MC.stand=null; } if(route()==='mitmachx') render(); }
     ZP.mcWahl=()=>{ const i=document.getElementById('mc-datei'); if(i){ i.value=''; i.click(); } };
@@ -1069,6 +1069,128 @@
           ${x.kategorie==='Verbesserungsvorschlag'&&x.member_id?`<button class="btn sm gold-b" style="margin-top:8px" onclick="ZP.tkHH(${x.member_id},${t.id},this)">🤝 Helping Hand vergeben</button>`:''}</div>`;
         const k='<div class="chat">'; return h.includes(k)?h.replace(k,box+k):h; }; }
   }catch(e){ console.warn('r52', e); }
+
+  /* ---------- r53 · Inner Circle: Elias vergibt das Abzeichen (Seite Punkte & Abzeichen) ---------- */
+  try{
+    D.ic53=undefined;
+    async function icLoad(){ D.ic53=null; try{ D.ic53=await RPC('inner_circle_liste'); }catch(e){ D.ic53=[]; } if(route()==='punktex') render(); }
+    ZP.icSet=async function(id,an,btn){ if(btn) btn.disabled=true; const n=an?(($('ic-n')||{}).value||'').trim():null;
+      try{ const j=await RPC('inner_circle_setzen',{p_member:+id,p_an:!!an,p_notiz:n||null}); if(!j||!j.ok) throw new Error(j&&j.grund==='recht'?'Nicht erlaubt':'Hat nicht geklappt. Ist salesplace-runde53 ausgeführt?');
+        toast(an?'Inner Circle vergeben – das Mitglied bekommt eine Mitteilung':'Inner Circle entfernt'); icLoad(); }
+      catch(e){ if(btn) btn.disabled=false; toast('⚠️ '+(e&&e.message||'Hat nicht geklappt. Ist salesplace-runde53 ausgeführt?')); } };
+    ZP.icAdd=function(btn){ const v=($('ic-m')||{}).value; if(!v){ toast('Bitte ein Mitglied wählen'); return; } ZP.icSet(+v,true,btn); };
+    const _pk53=PAGES.punktex;
+    if(typeof _pk53==='function') PAGES.punktex=function(){
+      let h=_pk53.apply(this,arguments);
+      if(D.ic53===undefined) icLoad();
+      const l=D.ic53||[], have=new Set(l.map(x=>+x.id)), mem=(D.members||[]).filter(m=>!have.has(+m.id)).sort((a,b)=>String(a.name).localeCompare(String(b.name)));
+      const card=`<div class="card" style="margin-bottom:16px"><h3>🔑 Abzeichen „Inner Circle“</h3>
+        <p class="muted" style="font-size:12.5px">Für Mitglieder im Unterstützungsteam von Salesplace. Das Mitglied bekommt eine Mitteilung. Entfernen nimmt das Abzeichen wieder weg.</p>
+        <div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap;align-items:flex-end"><label class="f" style="min-width:220px;flex:1">Mitglied<select class="in" id="ic-m"><option value="">– wählen –</option>${mem.map(m=>`<option value="${+m.id}">${esc(m.name||'')}</option>`).join('')}</select></label>
+          <label class="f" style="min-width:220px;flex:2">Aufgabe (nur intern)<input class="in" id="ic-n" maxlength="300" placeholder="z. B. Support, Community"></label>
+          <button class="btn gold-b" onclick="ZP.icAdd(this)">Vergeben</button></div>
+        ${D.ic53===null?'<p class="muted" style="margin-top:10px">Lädt …</p>':l.length?l.map(x=>`<div class="row between" style="padding:7px 0;border-top:1px solid var(--line);margin-top:8px"><span><b>${esc(x.name)}</b> <span class="muted" style="font-size:12px">· ${new Date(x.at).toLocaleDateString('de-DE')}${x.notiz?' · '+esc(x.notiz):''}</span></span><button class="btn sm" onclick="if(confirm('Inner Circle bei ${esc(String(x.name).replace(/'/g,''))} entfernen?'))ZP.icSet(${+x.id},false,this)">Entfernen</button></div>`).join(''):'<p class="muted" style="margin-top:10px;font-size:13px">Noch niemand.</p>'}</div>`;
+      const k='<h3>💡 Abzeichen „Helping Hand“</h3>', i=h.indexOf(k);
+      if(i<0){ const j=h.indexOf('</p>'); return j<0?h+card:h.slice(0,j+4)+card+h.slice(j+4); }
+      const st=h.lastIndexOf('<div class="card"',i); return h.slice(0,st)+card+h.slice(st);
+    };
+  }catch(e){ console.warn('r53', e); }
+
+  /* ===== r54 · Mitmach: Schätz den Deal raus, Wisch-Battle „Würdest du …?“, Rate die Community, Historie · Laufband-Hinweise ===== */
+  try{
+    if(typeof MKZ==='object'){ const gr=MKZ.gr; delete MKZ.sd; delete MKZ.gr; MKZ.rc='Rate die Community'; if(gr) MKZ.gr=gr; MKZ.hi='Historie'; }
+    const _mf=mkzForm, _md=mkzData, _mt=mkzTitle;
+    mkzForm=function(t,c){ if(t!=='wb') return _mf.apply(this,arguments); const d=(c&&c.daten)||{};
+      if(d.a) return `<p class="muted" style="font-size:13px">Das ist ein altes Wisch-Battle mit zwei Sätzen. Es läuft so weiter, wie es ist.</p>`+_mf.apply(this,arguments);
+      return `<label class="f">Würde-Frage<textarea class="in" id="mz-f" rows="3" maxlength="140" placeholder="z. B. Würdest du für eine Bonuszahlung von 1.000 € cash deinen bisherigen Auftraggeber wechseln?">${esc(d.frage||'')}</textarea></label>
+        <p class="muted" style="font-size:12.5px;margin-top:8px">Die Mitglieder wischen nach rechts (Würde ich) oder links (Würde ich nicht) und haben 30 Sekunden Zeit. Danach sehen sie, wie die anderen entschieden haben. Wer zu langsam ist, sieht die Karte erst morgen wieder mit der nächsten Frage.</p>`; };
+    mkzData=function(t){ if(t!=='wb'||document.getElementById('mz-a')) return _md.apply(this,arguments); const f=mkzVal('mz-f'); if(f.length<5) return null; return {frage:f}; };
+    mkzTitle=function(c){ if(c&&c.typ==='wb'&&!(c.daten||{}).a) return esc((c.daten||{}).frage||''); if(c&&c.typ==='rc'){ const d=c.daten||{}; return esc('„'+(d.option||'')+'“ bei „'+(d.frage||'')+'“'); } return _mt.apply(this,arguments); };
+
+    const HI={rows:undefined, f:'alle'};
+    async function hiLaden(){ try{ HI.rows=await RPC('mitmach_historie'); HI.err=0; }catch(e){ HI.rows=[]; HI.err=1; } if(route()==='mitmachx') render(); }
+    ZP.hiF=f=>{ HI.f=f; render(); };
+    ZP.hiNeu=()=>{ HI.rows=undefined; render(); };
+    function optsOf(c){ const d=c.daten||{}; if(c.typ==='wb') return d.a?[d.a,d.b]:['Würde ich','Würde ich nicht']; return d.a||[]; }
+    function hiPage(only,limit){
+      if(HI.rows===undefined){ HI.rows=null; hiLaden(); }
+      if(HI.rows===null) return '<p class="muted">Lade …</p>';
+      if(HI.err) return '<div class="card"><div class="empty">Fehlt noch: salesplace-runde54-app-programmierung.sql in Supabase ausführen.</div></div>';
+      const T={wb:'Wisch-Battle',uf:'Umfrage',rc:'Rate die Community'};
+      const fl=only||HI.f, l0=HI.rows.filter(c=>fl==='alle'||c.typ===fl), l=limit?l0.slice(0,limit):l0;
+      const chip=(k,n)=>`<button class="btn sm ${HI.f===k?'gold-b':''}" onclick="ZP.hiF('${k}')">${n}</button>`;
+      const card=c=>{ const d=c.daten||{}, n=+c.n||0, w=c.wahl||{}, o=optsOf(c), r=c.typ==='rc'?+d.richtig:-1;
+        const bars=o.map((t,i)=>{ const k=+w[i]||0, p=n?Math.round(k*100/n):0;
+          return `<div style="margin-top:6px"><div class="row between" style="font-size:13px"><span>${esc(t)}${i===r?' <b style="color:#087A4B">✓ richtig</b>':''}</span><b>${p} % <span class="muted" style="font-weight:400">(${k})</span></b></div>
+            <div style="height:7px;border-radius:4px;background:var(--bg2,#eee);overflow:hidden;margin-top:3px"><i style="display:block;height:100%;width:${p}%;background:${i===r?'#087A4B':'#D9B45A'}"></i></div></div>`; }).join('');
+        const frage=c.typ==='rc'?`Wie viel % haben bei „${esc(d.frage)}“ „${esc(d.option)}“ gewählt? <span class="muted">(echt: ${+d.wert||0} %)</span>`:esc(d.frage||((d.a||'')+' ↔ '+(d.b||'')));
+        return `<div class="card" style="margin-bottom:12px"><div class="row between" style="gap:8px;flex-wrap:wrap"><span class="pill">${T[c.typ]||c.typ}</span>
+          <span class="muted" style="font-size:12.5px">${c.live_ab?new Date(c.live_ab).toLocaleDateString('de-DE',{weekday:'short',day:'2-digit',month:'2-digit',year:'numeric'}):''} · ${c.status==='live'?'🟢 läuft gerade':'gelaufen'}${c.recycelt_von?' · ♻️ Wiederholung':''}</span></div>
+          <p style="font-weight:600;margin:8px 0 2px">${frage}</p>${bars}
+          <p class="muted" style="font-size:12.5px;margin-top:8px">${n} ${n===1?'Antwort':'Antworten'}${c.typ==='wb'?` · ${+c.verpasst||0} zu langsam`:''}</p></div>`; };
+      const csv=()=>{ const rows=[['datum','format','frage','option','anteil_prozent','stimmen','antworten_gesamt','zu_langsam']];
+        l0.forEach(c=>{ const d=c.daten||{}, n=+c.n||0, w=c.wahl||{}; optsOf(c).forEach((t,i)=>rows.push([(c.live_ab||'').slice(0,10),T[c.typ]||c.typ,c.typ==='rc'?d.frage+' → '+d.option:d.frage||'',t,n?Math.round((+w[i]||0)*100/n):0,+w[i]||0,n,c.typ==='wb'?+c.verpasst||0:''])); });
+        return 'data:text/csv;charset=utf-8,'+encodeURIComponent('\uFEFF'+rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(';')).join('\n')); };
+      if(only) return `<div class="row between" style="gap:8px;flex-wrap:wrap;margin:22px 0 12px"><h3 style="margin:0">Historie · ${T[only]||''}</h3><div class="row" style="gap:6px"><button class="btn sm" onclick="ZP.hiNeu()">Aktualisieren</button><a class="btn sm" download="historie-${only}.csv" href="${csv()}">Als CSV laden</a>${l0.length>l.length?`<button class="btn sm gold-b" onclick="ZP.hiF('${only}');D.mkTab='hi';render();scrollTo(0,0)">Alle ${l0.length} ansehen</button>`:''}</div></div>
+        ${l.map(card).join('')||'<div class="card"><div class="empty">Noch keine Ergebnisse. Sobald eine Karte live war, steht sie hier mit Prozenten.</div></div>'}`;
+      return `<div class="row between" style="gap:8px;flex-wrap:wrap;margin-bottom:14px"><div class="row" style="gap:6px;flex-wrap:wrap">${chip('alle','Alle')}${chip('wb','Wisch-Battle')}${chip('uf','Umfrage')}${chip('rc','Rate die Community')}</div>
+        <div class="row" style="gap:6px"><button class="btn sm" onclick="ZP.hiNeu()">Aktualisieren</button><a class="btn sm" download="mitmach-historie.csv" href="${csv()}">Als CSV laden</a></div></div>
+        ${l.map(card).join('')||'<div class="card"><div class="empty">Noch keine Ergebnisse. Sobald eine Karte live war, steht sie hier.</div></div>'}`;
+    }
+    function rcPage(){ const l=(D.mkz||[]).filter(c=>c.typ==='rc'), live=l.find(c=>c.status==='live'), d=(live&&live.daten)||{};
+      return `<div class="card" style="margin-bottom:16px"><h3>So funktioniert „Rate die Community“</h3><p style="font-size:13.5px;margin:0">Diese Karte baut sich jeden Tag von selbst. Salesplace nimmt ein echtes Ergebnis aus einer gelaufenen Umfrage oder einem Wisch-Battle (mindestens 10 Stimmen) und fragt: „Wie viel Prozent haben X gewählt?“ Die Mitglieder tippen auf 0–25 %, 26–50 %, 51–75 % oder 76–100 % und sehen danach das echte Ergebnis. Du musst hier nichts einstellen. Je mehr Umfragen und Wisch-Battles laufen, desto mehr Stoff gibt es.</p></div>
+        <div class="card"><h3>Heute live</h3>${live?`<p style="font-weight:600;margin:0">Wie viel % haben bei „${esc(d.frage)}“ „${esc(d.option)}“ gewählt?</p><p class="muted" style="font-size:12.5px;margin-top:6px">Echt: ${+d.wert||0} % von ${+d.n||0} Stimmen · bisher ${live.antworten||0} Tipps</p>`
+          :'<div class="empty">Gerade keine Karte. Sie startet automatisch, sobald eine Umfrage oder ein Wisch-Battle mit mindestens 10 Stimmen fertig ist.</div>'}</div>`; }
+    const _mx54=PAGES.mitmachx;
+    PAGES.mitmachx=function(){ const t=D.mkTab||'dc';
+      if(t==='sd'){ D.mkTab='dc'; return PAGES.mitmachx(); }
+      if(t!=='rc'&&t!=='hi'){ let h=_mx54.apply(this,arguments);
+        if(typeof h==='string') h=h.replace(/Etwa jeder 15\. Inhalt im Feed und im Player ist eine Mitmach-Karte\./,'Etwa jeder 15. Inhalt im Feed ist eine Mitmach-Karte, im Wechsel: Daily Close → Wisch-Battle → Umfrage → Rate die Community (baut sich selbst aus echten Ergebnissen).');
+        if(typeof h==='string'&&(t==='wb'||t==='uf')) h+=hiPage(t,10);
+        return h; }
+      D.mkTab='gr'; let h; try{ h=_mx54.apply(this,arguments); } finally{ D.mkTab=t; }
+      if(typeof h!=='string') return h;
+      h=h.replace(/<p class="sub">[\s\S]*?<\/p>/,t==='hi'?'<p class="sub">Alle Ergebnisse von Wisch-Battles, Umfragen und Rate die Community: wie viel Prozent sich wofür entschieden haben, wie viele mitgemacht haben und wie viele beim Wisch-Battle zu langsam waren.</p>':'<p class="sub">Rate die Community läuft automatisch, du musst nichts einstellen.</p>');
+      const k='<div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:16px">', i=h.indexOf(k); if(i<0) return h;
+      const e=h.indexOf('</div>',i)+6;
+      const tabs=Object.keys(MKZ).map(x=>`<button class="btn sm ${x===t?'gold-b':''}" onclick="D.mkTab='${x}';D.mkEdit=null;render()">${MKZ[x]}</button>`).join('');
+      return h.slice(0,i)+k+tabs+'</div>'+(t==='hi'?hiPage():rcPage()); };
+  }catch(e){ console.warn('r54 mitmach',e); }
+
+  try{
+    const LB={nur:undefined};
+    async function lbNurLaden(){ try{ const r=await api('settings?select=value&key=eq.laufband'); const v=r&&r[0]&&r[0].value; LB.nur=!!(v&&v.nur_hinweise); LB.v=v||{}; }catch(e){ LB.nur=false; LB.v={}; } if(route()==='laufband') render(); }
+    ZP.lbNur=async(on,el)=>{ el.disabled=true; try{ const v=Object.assign({aktiv:true},LB.v||{},{nur_hinweise:!!on}); await setKey('laufband',v); LB.v=v; LB.nur=!!on; if(typeof D==='object') D.lbAn=v.aktiv!==false;
+        toast(on?'Es laufen jetzt nur noch Hinweise':'Angebote laufen wieder mit'); }catch(e){ el.checked=!on; toast('Hat nicht geklappt'); } el.disabled=false; render(); };
+    // „Laufband an/aus“ darf den Hinweis-Schalter nicht überschreiben
+    if(typeof lbSet==='function'){ lbSet=async function(on,el){ el.disabled=true; try{ const v=Object.assign({},LB.v||{},{aktiv:!!on}); await setKey('laufband',v); LB.v=v; D.lbAn=!!on; toast(on?'Laufband ist wieder an':'Laufband ist aus – in der App ausgeblendet'); }catch(e){ el.checked=!on; } el.disabled=false; render(); }; }
+    // Art je Eintrag nachladen (Spalte „art“ aus Runde 54)
+    async function artLaden(){ try{ const r=await api('ticker?select=id,art'); LB.art={}; (r||[]).forEach(x=>LB.art[x.id]=x.art); }catch(e){ LB.art={}; } if(route()==='laufband') render(); }
+    const isH=t=>LB.art&&LB.art[t.id]==='hinweis';
+    ZP.hwNeu=id=>{ const t=(D.ticker||[]).find(x=>x.id===id)||{title:'',offer:'',link:''};
+      openModal(`<h3 style="font-size:18px">${id?'Hinweis bearbeiten':'Neuer Hinweis'}</h3><p class="muted" style="font-size:12.5px;margin-top:4px">Hinweise laufen ohne „Anzeige“-Schild. Ohne Link sind sie nicht anklickbar.</p>
+        <div class="grid" style="gap:12px;margin-top:12px"><label class="f">Text<input class="in" id="hT" maxlength="120" value="${esc(t.title)}" placeholder="z. B. Neu: Rate die Community im Feed"></label>
+        <label class="f">Zusatz in Gold (optional)<input class="in" id="hO" maxlength="60" value="${esc(t.offer||'')}" placeholder="z. B. Jetzt mitmachen"></label>
+        <label class="f">Link (optional)<input class="in" id="hL" type="url" value="${esc(t.link||'')}" placeholder="https://… oder leer lassen"></label>
+        <div class="row" style="justify-content:flex-end"><button class="btn" onclick="closeModal()">Abbrechen</button><button class="btn gold-b" onclick="ZP.hwSave(${id||0},this)">Speichern</button></div></div>`); };
+    ZP.hwSave=async(id,b)=>{ const v={title:$('hT').value.trim(),offer:$('hO').value.trim(),art:'hinweis'}; let L=$('hL').value.trim(); if(L&&!/^https?:\/\//i.test(L)) L='https://'+L;
+      if(L&&!/^https?:\/\/[^\s"<>]+\.[^\s"<>]+$/i.test(L)) return toast('Der Link sieht nicht richtig aus'); v.link=L||null; if(!v.title) return toast('Bitte einen Text eingeben');
+      b.disabled=true;
+      try{ if(id){ await api(`ticker?id=eq.${id}`,{method:'PATCH',body:v}); Object.assign(D.ticker.find(x=>x.id===id),{title:v.title,offer:v.offer,link:v.link||''}); }
+        else { const [r]=await api('ticker',{method:'POST',prefer:'return=representation',body:{...v,partner:'',price:0,active:true,sort:D.ticker.length+1}});
+          D.ticker.push({id:r.id,title:r.title,offer:r.offer||'',partner:'',price:0,until:'',on:r.active,sort:r.sort,link:r.link||''}); }
+        LB.art=undefined; closeModal(); render(); toast('Gespeichert – ist live'); }catch(e){ b.disabled=false; toast('Hat nicht geklappt. Ist Runde 54 ausgeführt?'); } };
+    const _lb=PAGES.laufband;
+    PAGES.laufband=function(){ let h=_lb.apply(this,arguments); if(typeof h!=='string') return h;
+      if(LB.nur===undefined){ LB.nur=null; lbNurLaden(); } if(LB.art===undefined){ LB.art=null; artLaden(); }
+      h=h.replace('<button class="btn gold-b" onclick="editTick()">+ Angebot</button>','<div class="row" style="gap:8px"><button class="btn" onclick="ZP.hwNeu()">+ Hinweis</button><button class="btn gold-b" onclick="editTick()">+ Angebot</button></div>');
+      const sw=`<div class="card row between" style="margin-bottom:16px;${LB.nur?'border-color:var(--gold)':''}"><div><b style="font-size:15px">Nur Hinweise laufen lassen</b><div class="muted" style="font-size:12.5px">${LB.nur?'Angebote sind gerade pausiert. In der App laufen nur die Hinweise, die Leiste heißt dann „Hinweise“.':'An = Angebote pausieren, nur Hinweise (z. B. „Lade deine Freunde ein …“) laufen durch.'}</div></div><label class="switch"><input type="checkbox" ${LB.nur?'checked':''} ${LB.nur===null?'disabled':''} onchange="ZP.lbNur(this.checked,this)"><span></span></label></div>`;
+      h=h.replace('<div class="card" style="margin-bottom:16px"><h3>Live-Vorschau</h3>',sw+'<div class="card" style="margin-bottom:16px"><h3>Live-Vorschau</h3>');
+      if(LB.art) (D.ticker||[]).forEach(t=>{ if(!isH(t)) return;
+        h=h.replace(`onclick="editTick(${t.id})"`,`onclick="ZP.hwNeu(${t.id})"`);
+        h=h.replace(`<td><b>${esc(t.title)}</b>`,`<td><span class="pill" style="margin-right:6px">Hinweis</span><b>${esc(t.title)}</b>`); });
+      return h; };
+  }catch(e){ console.warn('r54 laufband',e); }
 
   /* ---------- Start ---------- */
   drawNav(); liveDraw();
