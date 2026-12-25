@@ -904,10 +904,13 @@
       }catch(err){ b.disabled=false; toast('⚠️ '+err.message); } };
     ZP.spEnde=async(id,b)=>{ if(!confirm('Diesen Salesplace-Beitrag jetzt beenden? Er verschwindet aus Feed und Player.')) return; b.disabled=true;
       try{ await RPC('sp_beitrag_admin_beenden',{p_id:id}); toast('Beendet'); SPB.liste=undefined; render(); }catch(e){ b.disabled=false; } };
+    ZP.spWeg=async(id,b)=>{ if(!confirm('Diesen Salesplace-Beitrag endgültig löschen? Er verschwindet sofort aus Feed, Player und dieser Liste. Das lässt sich nicht rückgängig machen.')) return; b.disabled=true;
+      try{ const j=await RPC('sp_beitrag_admin_loeschen',{p_id:id}); if(!j||!j.ok) throw 0; toast('Gelöscht'); SPB.liste=undefined; render(); }
+      catch(e){ b.disabled=false; toast('⚠️ Löschen hat nicht geklappt (SQL Runde 57 ausgeführt?)'); } };
     function spCard(){ if(SPB.liste===undefined){ SPB.liste=null; spLaden(); }
       const now=Date.now(), l=SPB.liste||[];
       const st=p=>new Date(p.start_at)>now?['Geplant','#B8892E']:new Date(p.ende_at)>now?['Läuft','#087A4B']:['Beendet','#7A8494'];
-      const row=p=>{ const [s,c]=st(p); return `<div class="item"><div style="flex:1;min-width:0"><b style="display:block">${esc((p.text||'').slice(0,90))||(p.media_typ==='video'?'🎬 Video':'🖼️ Bild')}</b><span class="muted" style="font-size:12.5px">${p.media_typ?(p.media_typ==='video'?'🎬 Video · ':'🖼️ Bild · '):''}${zt(p.start_at)} bis ${zt(p.ende_at)}</span></div><span style="color:${c};font-weight:700;font-size:12.5px;margin-right:8px">${s}</span>${s!=='Beendet'?`<button class="btn sm red" onclick="ZP.spEnde(${p.id},this)">Beenden</button>`:''}</div>`; };
+      const row=p=>{ const [s,c]=st(p); return `<div class="item"><div style="flex:1;min-width:0"><b style="display:block">${esc((p.text||'').slice(0,90))||(p.media_typ==='video'?'🎬 Video':'🖼️ Bild')}</b><span class="muted" style="font-size:12.5px">${p.media_typ?(p.media_typ==='video'?'🎬 Video · ':'🖼️ Bild · '):''}${zt(p.start_at)} bis ${zt(p.ende_at)}</span></div><span style="color:${c};font-weight:700;font-size:12.5px;margin-right:8px">${s}</span>${s!=='Beendet'?`<button class="btn sm" onclick="ZP.spEnde(${p.id},this)">Beenden</button>`:''}<button class="btn sm red" style="margin-left:6px" onclick="ZP.spWeg(${p.id},this)">Löschen</button></div>`; };
       const jetzt=new Date(), bis=new Date(jetzt.getTime()+7*864e5);
       return `<div class="card" style="margin-top:16px"><h3>Salesplace-Beiträge</h3>
         <p class="muted" style="font-size:12.5px;margin-top:0">Erscheinen nur, solange sie laufen: der neueste an 2. Stelle in Feed und Player, weitere etwa an jeder 20. Stelle. Ohne laufenden Beitrag gibt es keine Salesplace-Beiträge im Feed.</p>
