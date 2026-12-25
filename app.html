@@ -896,11 +896,11 @@ const BADGES=[
   ['ausgebildet','Ausgebildet von …','AUSGEBILDET VON','cap','green','Absolvent eines Ausbilders']]],
  ['Leistung',[
   ['hired','Hired via Salesplace','HIRED VIA SALESPLACE','nib','blue','Erster Job über die Plattform'],
-  ['spotlight','Spotlight','SPOTLIGHT','sparkle','blue','Meiste Punkte im eigenen Rang in einem Monat']]],
+  ['spotlight','Spotlight','SPOTLIGHT','sparkle','blue','Top 3 nach Punkten im letzten Monat']]],
  ['Community',[
-  ['challenger','Challenger','CHALLENGER','flag','ink','Start-Challenge: 10 der ersten 14 Tage geschafft'],
+  ['challenger','Challenger','CHALLENGER','flag','ink','Start-Challenge erfolgreich absolviert'],
   ['recruiter','Recruiter','RECRUITER','letter','ink','3 Member geworben'],
-  ['helpinghand','Helping Hand','HELPING HAND','bulb','ink','3 Verbesserungsvorschläge für Salesplace gegeben']]]];
+  ['helpinghand','Helping Hand','HELPING HAND','bulb','ink','Verbesserungsvorschlag angenommen']]]];
 
 function poly(r,n,rot){let d='';for(let i=0;i<n;i++){const a=2*Math.PI*i/n+rot;d+=(i?'L':'M')+(50+r*Math.cos(a)).toFixed(2)+' '+(50+r*Math.sin(a)).toFixed(2);}return d+'Z';}
 // Form je Gruppe
@@ -948,15 +948,15 @@ return function(name,size){const b=BY[name];if(!b)return '';return medal(b,'s'+(
 const BADGES = [
   ['Mitgliedschaft',[['Day One','Einer der ersten 250 Member','b_found'],['Gründungsmitglied','Plus oder Premium in der ersten Woche nach dem Start – gibt es danach nie wieder','b_found'],['Premium','Aktives Premium-Abo. Gilt, solange du Premium bist','b_star'],['Partner','Einer der 5 Partner, solange die Partnerschaft läuft','b_partner'],['Inner Circle','Unterstützungsteam von Salesplace','b_circle']]],
   ['Geprüft',[['Identität geprüft','Ausweis von Salesplace bestätigt','b_id'],['High-Ticket','Nachgewiesener Abschluss ab 5.000 €','b_diamond'],['Ausgebildet von …','Absolvent eines Ausbilders, nach Einreichung des Dokuments','b_cap']]],
-  ['Leistung',[['Hired via Salesplace','Erster Job über die Plattform','b_brief'],['Spotlight','Meiste Punkte im eigenen Rang in einem Monat','sun']]],
-  ['Community',[['Challenger','Start-Challenge: 10 der ersten 14 Tage geschafft','b_star'],['Recruiter','3 Member über deinen Einladungslink geworben','b_userplus'],['Helping Hand','3 Verbesserungsvorschläge für Salesplace gegeben','b_bulb']]],
+  ['Leistung',[['Hired via Salesplace','Erster Job über die Plattform','b_brief'],['Spotlight','Top 3 nach Punkten im letzten Monat','sun']]],
+  ['Community',[['Challenger','Start-Challenge erfolgreich absolviert','b_star'],['Recruiter','3 Member über deinen Einladungslink geworben','b_userplus'],['Helping Hand','Verbesserungsvorschlag angenommen','b_bulb']]],
 ];
 const BADGE_IC = Object.fromEntries(BADGES.flatMap(g=>g[1].map(b=>[b[0],b[2]])));
 function badgeIcon(b,act){ return `<button type="button" onclick="${act||'openMedals()'}" title="${abzName(b)}" aria-label="Abzeichen ${abzName(b)}. Alle Abzeichen ansehen" class="w-11 h-11 rounded-full flex items-center justify-center" style="cursor:pointer;filter:drop-shadow(0 2px 3px rgba(14,26,43,.28))">${CHSeal(b,44)||svg(BADGE_IC[b]||'b_shield',20)}</button>`; }
 function badgeQ(){ return `<button type="button" onclick="openMedals()" title="Welche Abzeichen gibt es?" aria-label="Noch kein Abzeichen. Alle Abzeichen ansehen" class="w-11 h-11 rounded-full flex items-center justify-center text-lg font-bold" style="border:1px dashed rgb(var(--line));color:rgb(var(--muted));background:rgb(var(--panel));opacity:.7;cursor:pointer">?</button>`; }
 const PBADGES = {Lena:['Day One','High-Ticket','Hired via Salesplace'],Tobias:['Day One','Identität geprüft'],Sofia:['Day One','Premium'],Marco:['Day One','Hired via Salesplace'],Jonas:['Day One']};
 const PARTNER_BADGES=['Identität geprüft','High-Ticket','Ausgebildet von …','Inner Circle'];
-// Das Abzeichen „Ausgebildet von …“ gibt es nur für Absolventen des Ausbilder-Partners (aktuell Heiko Raatz)
+// „Ausgebildet von …“: Den Namen des Ausbilders trägt Elias je Mitglied in der Zentrale ein (app-plus.js, ausbilder_namen)
 function AUSB(){ const p=(PARTNERS||[]).find(x=>x.real&&x.ausbilder); return p?p.n:''; }
 function abzName(b){ return b==='Ausgebildet von …'&&AUSB()?'Ausgebildet von '+AUSB():b; }
 function ausbFix(){ const a=AUSB(); if(!a) return;
@@ -1056,7 +1056,7 @@ function openReviews(t){
 }
 function badgeList(list){
   const have=b=>list.includes(b);
-  const row=b=>`<div class="flex items-center gap-3 py-2 border-t border-line" style="${have(b[0])?'':'opacity:.5'}"><span class="w-10 h-10 flex items-center justify-center shrink-0" style="${have(b[0])?'':'filter:grayscale(1)'}">${CHSeal(b[0],40)||svg(b[2],17)}</span><div class="min-w-0 flex-1"><p class="text-sm font-semibold">${b[0]}</p><p class="text-xs text-muted">${b[1]}</p></div><span class="text-xs whitespace-nowrap ${have(b[0])?'text-gold font-semibold':'text-muted'}">${have(b[0])?'<svg class="ci"><use href="#i-erledigt"/></svg> erhalten':'offen'}</span></div>`;
+  const row=b=>`<div class="flex items-center gap-3 py-2 border-t border-line" style="${have(b[0])?'':'opacity:.5'}"><span class="w-10 h-10 flex items-center justify-center shrink-0" style="${have(b[0])?'':'filter:grayscale(1)'}">${CHSeal(b[0],40)||svg(b[2],17)}</span><div class="min-w-0 flex-1"><p class="text-sm font-semibold">${have(b[0])?abzName(b[0]):b[0]}</p><p class="text-xs text-muted">${b[1]}</p></div><span class="text-xs whitespace-nowrap ${have(b[0])?'text-gold font-semibold':'text-muted'}">${have(b[0])?'<svg class="ci"><use href="#i-erledigt"/></svg> erhalten':'offen'}</span></div>`;
   return BADGES.map(g=>`<p class="text-xs uppercase tracking-wider text-gold mt-4 mb-1">${g[0]}</p>${g[1].map(row).join('')}`).join('');
 }
 const BADGE_N = BADGES.reduce((s,g)=>s+g[1].length,0);
@@ -2702,7 +2702,7 @@ function mdMedalHQ(name,W){ const id='mq'+Math.random().toString(36).slice(2,7),
 <g clip-path="url(#${id}cc)" opacity=".5">${[...Array(46)].map((_,k)=>`<circle cx="50" cy="74" r="${(k*.78+.5).toFixed(2)}" fill="none" stroke="${k%2?'#FFFFFF':'#9AA3AF'}" stroke-opacity=".22" stroke-width=".28"/>`).join('')}</g>
 <circle cx="50" cy="74" r="36.4" fill="none" stroke="#8A939F" stroke-width=".6"/>
 <text font-family="Archivo,Arial,sans-serif" font-size="3.9" font-weight="700" letter-spacing="1.5" fill="#5F6A78"><textPath href="#${id}arc" startOffset="50%" text-anchor="middle">SALESPLACE</textPath></text>
-<text x="50" y="104.5" text-anchor="middle" font-family="Archivo,Arial,sans-serif" font-size="3" letter-spacing="2" fill="#7A8491"><svg class="ci"><use href="#i-stern_voll"/></svg> <svg class="ci"><use href="#i-stern_voll"/></svg> <svg class="ci"><use href="#i-stern_voll"/></svg></text>
+<text x="50" y="104.5" text-anchor="middle" font-family="Archivo,Arial,sans-serif" font-size="3" letter-spacing="2" fill="#7A8491">★ ★ ★</text>
 <g transform="translate(23 47) scale(2.25)" fill="none" stroke-linecap="round" stroke-linejoin="round">
  <g transform="translate(.28 .38)" stroke="#000" stroke-opacity=".28" stroke-width="2.1">${icRaw}</g>
  <g transform="translate(-.22 -.28)" stroke="#FFFFFF" stroke-opacity=".95" stroke-width="1.9">${icRaw}</g>

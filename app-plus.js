@@ -2559,6 +2559,8 @@ try{ if(typeof MB_ST!=='undefined' && !MB_ST.vergeben) MB_ST.vergeben=['Geschlos
   function anLoad(){ if(AN||!S.user||typeof rpc!=='function') return; AN={}; rpc('ausbilder_namen').then(j=>{ AN=j||{}; if(Object.keys(AN).length) try{ render(); }catch(e){} }).catch(()=>{}); }
   try{ AUSB=function(){ return ''; }; }catch(e){}
   try{ const _bi=badgeIcon; badgeIcon=function(b,act){ const m=/openMedalsFor\((\d+)\)/.exec(act||''); CTX=m?+m[1]:(S.member&&S.member.id); try{ return _bi.apply(this,arguments); } finally{ CTX=null; } }; }catch(e){}
+  try{ const _om=openMedals; openMedals=function(){ CTX=S.member&&S.member.id; try{ return _om.apply(this,arguments); } finally{ CTX=null; } }; }catch(e){}
+  try{ const _omf=openMedalsFor; openMedalsFor=function(mid){ CTX=+mid; try{ return _omf.apply(this,arguments); } finally{ CTX=null; } }; }catch(e){}
   try{ const _an=abzName; abzName=function(b){ if(b==='Ausgebildet von …'&&CTX!=null&&AN&&AN[CTX]) return E('Ausgebildet von '+AN[CTX]); return _an.apply(this,arguments); }; }catch(e){}
 
   /* ---------- 3) Mitglieder werben ---------- */
