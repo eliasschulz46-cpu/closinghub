@@ -149,7 +149,7 @@ window.tailwind=window.tailwind||{}; tailwind.config = { theme: { extend: {
   .bm-row{display:flex;flex-wrap:wrap;align-items:center;gap:12px 22px}
   .bm-b{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
   .bm-m{display:flex;flex-wrap:nowrap;align-items:center;gap:12px;flex:0 0 auto}
-  @media (max-width:560px){ .bm-row{display:block} .bm-m{display:grid;grid-template-columns:repeat(var(--mc,8),minmax(0,1fr));justify-items:center;gap:14px 6px;margin-top:16px;width:100%} } /* r59: Medaillen bleiben im Bildschirm */
+  @media (max-width:560px){ .bm-row{display:block} .bm-m{display:grid;grid-template-columns:repeat(var(--mc,7),34px);justify-content:start;justify-items:start;gap:14px 12px;margin-top:16px;width:100%} } /* r59: Medaillen bleiben im Bildschirm */
   /* Bewertungsfenster */
   .rev-box{width:100%;max-width:380px;padding:18px 18px 12px;max-height:78vh;display:flex;flex-direction:column}
   .rev-tabs{display:flex;gap:6px;margin:12px 0 2px}
@@ -3654,6 +3654,52 @@ const FTHREADS=[];
 try{ JSON.parse(localStorage.getItem('ch_fthreads')||'[]').forEach(t=>{ if(t&&t.cat&&t.q) FTHREADS.push({cat:String(t.cat),q:String(t.q),t:String(t.t||''),a:t.a,r:t.r,own:1}); }); }catch(e){}
 // Antworten auf Forum-Fragen: vorerst ebenfalls nur im Browser dieses Geräts gespeichert.
 let FANS={}; try{ FANS=JSON.parse(localStorage.getItem('ch_fans')||'{}')||{}; }catch(e){ FANS={}; }
+// r59 · Demo-Forum: realistische Fragen und Antworten (nur in der Demo, das echte Forum lädt aus der Datenbank)
+if(window.CH_DEMO){ const FD=[
+ ['Einwandbehandlung','Wie reagiert ihr auf „Das ist mir zu teuer“?','Kommt bei mir in fast jedem zweiten Closing. Ich rutsche dann oft in Rechtfertigungen. Wie macht ihr das?','Marco','Rising',[
+   ['Lena','Dealmaker','Erst mal nicht verteidigen. Ich frage: „Zu teuer im Vergleich wozu?“ Meistens kommt dann der eigentliche Grund raus, und der hat selten mit dem Preis zu tun.'],
+   ['David','Rainmaker','Und vorher sauber den Schmerz aufmachen. Wenn der Kunde selbst ausgerechnet hat, was ihn das Problem jeden Monat kostet, ist der Preis plötzlich klein.'],
+   ['Kevin','Rising','Die Frage von Lena hab ich gestern direkt ausprobiert. Kam raus, dass er eigentlich Angst hatte, es wieder nicht durchzuziehen. Abschluss 🙌']]],
+ ['Einwandbehandlung','„Ich muss das mit meiner Frau besprechen“ – was sagt ihr?','','Hannah','Rising',[
+   ['Stefan','Dealmaker','Am besten vorher klären: „Gibt es noch jemanden, der bei der Entscheidung mitredet?“ Dann sitzt die Partnerin direkt im Call.'],
+   ['Sofia','Performer','Wenn es doch kommt: „Total verständlich. Was glaubst du, welche Frage sie als Erstes stellt?“ Die beantworten wir dann gemeinsam, und ich mache einen festen Folgetermin aus.']]],
+ ['Einwandbehandlung','Kunde sagt „Schick mir mal Infos per Mail“','Ist das ein höfliches Nein oder lohnt es sich nachzuhaken?','Mia','Starter',[
+   ['Tobias','Dealmaker','In 9 von 10 Fällen ein höfliches Nein. Ich frag: „Mach ich gern. Was genau soll drinstehen, damit es für dich relevant ist?“ Wer darauf nichts sagt, will nicht.']]],
+ ['Setting & Terminierung','Wie viele Wählversuche macht ihr pro Lead?','Bei uns heißt es 3 Versuche, dann raus. Kommt mir wenig vor.','Niklas','Starter',[
+   ['Jonas','Performer','Ich mache 6 Versuche über 10 Tage, zu unterschiedlichen Uhrzeiten. Die meisten erreiche ich beim 4. oder 5. Mal.'],
+   ['Minh','Performer','Plus eine kurze WhatsApp nach dem zweiten Versuch. Seitdem deutlich mehr Rückrufe.']]],
+ ['Setting & Terminierung','Wie senkt ihr eure No-Show-Quote?','Fast jeder dritte Termin platzt gerade. Was hilft bei euch wirklich?','Laura','Rising',[
+   ['Lena','Dealmaker','Erinnerung am Vorabend und eine Stunde vorher, beides persönlich und nicht automatisch. Und im Setting-Call schon sagen, was im Termin passiert.'],
+   ['Daniel','Performer','Termine nicht weiter als 48 Stunden in die Zukunft legen. Alles darüber kühlt ab.']]],
+ ['High-Ticket Closing','Wann nennt ihr im Closing den Preis?','','Kevin','Rising',[
+   ['David','Rainmaker','Erst wenn der Kunde selbst gesagt hat, dass er das Ergebnis will und es jetzt angehen möchte. Vorher ist jeder Preis zu hoch.'],
+   ['Felix','Performer','Und nach dem Preis: Klappe halten. Die Pause fühlt sich ewig an, ist aber der wichtigste Moment im Call.']]],
+ ['High-Ticket Closing','Ratenzahlung von Anfang an anbieten oder erst auf Nachfrage?','','Amira','Starter',[
+   ['Stefan','Dealmaker','Erst auf Nachfrage. Sonst verhandelst du gegen dich selbst, bevor der Kunde überhaupt etwas gesagt hat.']]],
+ ['Motivation & Absagen','Wie steckt ihr eine Woche ohne Abschluss weg?','Zweite Woche in Folge ohne Deal. Langsam zweifle ich, ob ich das kann.','Selin','Starter',[
+   ['Sofia','Performer','Kenne ich. Ich schau dann nur noch auf das, was ich steuern kann: Calls, Gesprächsqualität, Nachfassen. Die Abschlüsse kommen hinterher.'],
+   ['Hannah','Rising','Hör dir deine letzten zwei Calls nochmal an. Bei mir war es jedes Mal dieselbe Stelle, an der ich die Leute verloren habe.'],
+   ['Marco','Rising','Hatte im Oktober drei Wochen nix, dann vier Abschlüsse in fünf Tagen. Dranbleiben 💪']]],
+ ['Tagesplanung','Wie sieht euer Morgen vor dem ersten Call aus?','','Felix','Performer',[
+   ['Minh','Performer','6:30 Gym, 8:15 Pipeline durchgehen, 8:45 Pitch einmal laut sprechen, 9:00 erster Call.'],
+   ['Mia','Starter','Bei mir: Kaffee, CRM auf, die drei wichtigsten Termine des Tages aufschreiben. Mehr nicht.']]],
+ ['Tagesplanung','Calls blocken oder über den Tag verteilen?','','Daniel','Performer',[
+   ['Tobias','Dealmaker','Blocken. Zwei Blöcke à 2 Stunden, dazwischen Follow-ups. Sonst bin ich nie richtig drin.']]],
+ ['CRM & Dialer','Welches CRM nutzt ihr als Freelancer?','Ich arbeite für zwei Auftraggeber und will meine eigenen Notizen getrennt halten.','Jonas','Performer',[
+   ['Lena','Dealmaker','Für mich selbst reicht eine schlanke Pipeline mit festen Spalten: Erstgespräch, Closing, Nachfassen, gewonnen. Wichtig ist nur, dass du jeden Tag reinschaust.'],
+   ['Kevin','Rising','Ich nutze das CRM vom Auftraggeber und zusätzlich eine eigene Liste mit Nachfass-Terminen. Doppelt, aber mir geht nix mehr durch.']]],
+ ['Erfolge feiern','Erster High-Ticket-Abschluss! 🎉','Nach 7 Wochen endlich. 4.800 € Coaching-Paket, der Kunde hat im Call selbst gesagt, dass er jetzt starten will.','Niklas','Starter',[
+   ['David','Rainmaker','Riesig, Glückwunsch! Der erste ist der schwerste.'],
+   ['Lena','Dealmaker','Stark! Schreib dir auf, was in dem Call anders war. Das ist ab jetzt deine Vorlage.'],
+   ['Amira','Starter','Motiviert mich gerade richtig. Glückwunsch!']]],
+ ['Erfolge feiern','Monatsziel am 22. geknackt','','Tobias','Dealmaker',[
+   ['Sofia','Performer','Wahnsinn. Was war diesen Monat der Unterschied?'],
+   ['Tobias','Dealmaker','Ehrlich gesagt nur konsequentes Nachfassen. 40 % der Abschlüsse kamen aus Leads, die ich vorher schon abgeschrieben hatte.']]],
+ ['Salesplace','Was wünscht ihr euch auf Salesplace?','Schreibt hier rein, was euch fehlt oder was wir besser machen können. Wir lesen alles.','Salesplace','Rainmaker',[
+   ['Hannah','Rising','Eine Rubrik mit guten Call-Aufnahmen zum Anhören wäre mega.'],
+   ['Felix','Performer','Mehr Live-Rollenspiele für Einwände, gern auch abends.']]]
+];
+ FD.forEach(([cat,q,t,a,r,ans])=>{ if(!FTHREADS.some(x=>x.cat===cat&&x.q===q)) FTHREADS.push({cat,q,t,a,r}); const k=cat+'|'+q; if(!FANS[k]) FANS[k]=ans.map(([a,r,t])=>({a,r,t})); }); }
 function sendAnswer(i,inp){ const t=FTHREADS[i], v=inp?inp.value.trim():''; if(!t||!v) return; const k=t.cat+'|'+t.q; (FANS[k]=FANS[k]||[]).push({a:ME.name,r:ME.rank,t:v}); try{ localStorage.setItem('ch_fans',JSON.stringify(FANS)); }catch(e){} render(); }
 function newThread(cat){
   if(!S.user){ go('login'); return; }
@@ -3824,7 +3870,7 @@ function profile(){
       
     </div>
     <div class="mt-7"><p class="text-xs uppercase tracking-wider text-muted mb-3">Abzeichen und Medaillen</p>
-      <div class="bm-row"><div class="bm-b">${(l=>l.length?l.map(b=>badgeIcon(b)).join(''):badgeQ())(S.badgesShown.filter(b=>ME.badges.includes(b)))}</div>${(r=>{ const n=(ME.medals||[]).filter(m=>m[1]>0).length; return r?`<div class="bm-m" style="--mc:${Math.ceil(n/Math.ceil(n/8))}">${r}</div>`:''; })(medalRow(ME.medals))}</div>
+      <div class="bm-row"><div class="bm-b">${(l=>l.length?l.map(b=>badgeIcon(b)).join(''):badgeQ())(S.badgesShown.filter(b=>ME.badges.includes(b)))}</div>${(r=>{ const n=(ME.medals||[]).filter(m=>m[1]>0).length; return r?`<div class="bm-m" style="--mc:${Math.ceil(n/Math.ceil(n/7))}">${r}</div>`:''; })(medalRow(ME.medals))}</div>
       <button onclick="openMedals()" class="text-gold text-sm mt-3 hover:underline">Alle Abzeichen und Medaillen ansehen →</button></div>
     ${S.member?profTabs(S.member.id,S.myPosts,true):''}<div class="mt-8 grid grid-cols-3 gap-1" ${S.member?'style="display:none"':''}>${POSTS.map((p,i)=>[p,i]).filter(([p])=>(p.img||p.imgs)&&p.a===ME.name).slice(0,6).map(([p,i])=>`<div onclick="startPlayer(${i})" class="aspect-square bg-panel border border-line ${p.img?'':'p-3'} text-[11px] font-serif overflow-hidden cursor-pointer">${p.img?`<img src="${p.img}" alt="" class="w-full h-full object-cover" loading="lazy">`:p.t}</div>`).join('')}</div>
     ${S.user?`<div class="mt-8 flex flex-wrap gap-3"><button onclick="doLogout()" class="btn-ghost">Abmelden</button></div>`:''}

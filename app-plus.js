@@ -3099,7 +3099,7 @@ html:not(.light) .sp54-win{background:rgba(92,199,149,.1)!important;border-left-
     return null; }
   try{ const _nr56=notesReal; notesReal=function(){ const h=_nr56.apply(this,arguments); if(!Array.isArray(S.notes)||!S.notes.length) return h;
     let i=0; return h.replace(/<a ([^>]*?)class="card p-4 text-sm flex gap-3 items-start[\s\S]*?<\/a>/g,(blk)=>{ const n=S.notes[i++]; const t=teilBar(n); if(!t) return blk;
-      return `<div class="card p-0" style="${n.gelesen?'':'border-color:#087A4B'}">${blk.replace('class="card p-4','class="p-4').replace(/style="[^"]*"/,'')}<div class="px-4 pb-3 -mt-1" style="padding-left:3.1rem"><button class="btn-gold text-xs" style="padding:6px 14px" onclick="APLUS_teilenOeffnen('${t.art}','${Q(t.name)}','${Q(t.titel)}')">Teilen</button></div></div>`; }); }; }catch(e){}
+      return `<div class="card p-0 flex items-center" style="${n.gelesen?'':'border-color:#087A4B'}">${blk.replace('class="card p-4','class="p-4 flex-1 min-w-0').replace(/style="[^"]*"/,'')}<button class="btn-gold text-xs inline-flex items-center gap-1.5 shrink-0" style="padding:7px 13px;margin-right:14px;border-radius:999px" onclick="APLUS_teilenOeffnen('${t.art}','${Q(t.name)}','${Q(t.titel)}')">${typeof SHARE_IC!=='undefined'?SHARE_IC:''}Teilen</button></div>`; /* r59: Teilen rechts in der Zeile */ }); }; }catch(e){}
 
   // Story erstellen: Abzeichen zum Teilen anbieten
   try{ const _sc56=statusCreate; statusCreate=function(){ let h=_sc56.apply(this,arguments); if(!S.member) return h;
