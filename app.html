@@ -12,7 +12,7 @@ if (window.CH_DEMO) (function(){
   Storage.prototype.removeItem = function(k){ delete m[k]; };
   Storage.prototype.clear = function(){ m = {}; };
   var of = window.fetch.bind(window);
-  window.fetch = function(u, o){ var s = String(u && u.url || u); if (/supabase\.co|\/api\//.test(s)) return Promise.reject(new Error('Demo')); return of(u, o); };
+  window.fetch = function(u, o){ var s = String(u && u.url || u); if (/supabase\.co|\/api\//.test(s) && !/\/rest\/v1\/rpc\/partner_liste$/.test(s)) return Promise.reject(new Error('Demo')); /* r59: Partner-Liste (öffentlich) auch in der Demo live */ return of(u, o); };
   try { if (navigator.serviceWorker) navigator.serviceWorker.register = function(){ return Promise.reject(new Error('Demo')); }; } catch(e) {}
   try { window.Notification = undefined; } catch(e) {}
   document.documentElement.classList.add('ch-demo');
@@ -189,7 +189,15 @@ window.tailwind=window.tailwind||{}; tailwind.config = { theme: { extend: {
   .chlogo .l2{font-family:'Bebas Neue',sans-serif;font-size:1.12em;letter-spacing:.01em;background:linear-gradient(120deg,#E3F1EA,#087A4B 35%,#06603B 70%,#06603B);-webkit-background-clip:text;background-clip:text;color:transparent}
   .rk{font-size:max(11px,.7em);line-height:1.25;padding:.12em .5em;border-radius:.4em;border:1px solid;font-weight:500}
 
+  /* r59 · Salesplace-Inhalte im Feed hervorheben (Mitmach, Challenge, Bonus-Lauf, Videos, Forum, Jobs, Kontakte, Salesplace-Beiträge) */
+  :root{--spx:8 122 75;--spx2:196 150 40}html:not(.light){--spx:92 199 149;--spx2:224 174 51}
+  section.max-w-\[480px\].py-6.space-y-6>.card:not(article.overflow-hidden):not(#cpBox),section.max-w-\[480px\].py-6.space-y-6>article.spx,section.max-w-\[480px\].py-6.space-y-6>div:not(.card):not(.storyrow)>.card{position:relative;border:1.5px solid rgb(var(--spx)/.5)!important;background-image:linear-gradient(180deg,rgb(var(--spx)/.075),rgb(var(--spx)/0) 160px);box-shadow:0 12px 30px -16px rgb(var(--spx)/.55)}
+  section.max-w-\[480px\].py-6.space-y-6>.card:not(article.overflow-hidden):not(#cpBox)::before,section.max-w-\[480px\].py-6.space-y-6>article.spx::before,section.max-w-\[480px\].py-6.space-y-6>div:not(.card):not(.storyrow)>.card::before{content:'';position:absolute;left:0;right:0;top:0;height:3px;background:linear-gradient(90deg,rgb(var(--spx)),rgb(var(--spx2)));z-index:2;pointer-events:none;border-radius:12px 12px 0 0}
+  section.max-w-\[480px\].py-6.space-y-6>#battle>.bt{box-shadow:0 0 0 1.5px rgb(var(--spx)/.6),0 12px 30px -16px rgb(var(--spx)/.55)}
   /* r59 · Rang-Etikett als Stufen-Balken, eigene Animation je Rang */
+  .ptg{color:#5CC795}html.light .ptg{color:#087A4B}
+  .rkn.r1{color:#C3C9D0}.rkn.r2{color:#FFAA66}.rkn.r3{color:#7DB6FF}.rkn.r4{color:#C39BFF}.rkn.r5{color:#F2CD6B}
+  html.light .rkn.r1{color:#4B5563}html.light .rkn.r2{color:#D9620F}html.light .rkn.r3{color:#1E6FD9}html.light .rkn.r4{color:#7B3FD1}html.light .rkn.r5{color:#B8860B}
   .rkb{display:inline-flex;align-items:center;gap:.42em;font-size:max(11px,.7em);line-height:1.25;font-weight:600;font-family:Archivo,sans-serif;white-space:nowrap}
   .rkb .t{color:var(--a)}.rkb i{display:inline-flex;gap:.17em;align-items:flex-end;height:1.08em;color:var(--a);position:relative}
   .rkb i u{display:block;width:.25em;border-radius:.13em;background:currentColor;opacity:.18;transform-origin:bottom;position:relative;text-decoration:none}
@@ -3341,13 +3349,16 @@ gwCard=function(){
     <p class="text-xs mt-3 border-t border-line pt-2 ${all?'font-semibold':''}" style="${all?'color:#087A4B':''}">${all?`Deine Lose: ${lose} von max. ${maxL} (${done} aus den Gewinnspiel-Punkten + ${+g.extra||0} aus der Challenge). Jeder weitere Punkt und jeder geschaffte Challenge-Tag bringt dir ein Los mehr.`:`Jeder Punkt bringt dir 1 Los, jeder geschaffte Challenge-Tag 1 Extra-Los (max. ${maxL} Lose). In den Lostopf kommst du mit deinem Beitrag auf Salesplace.`}${g.ende?` Teilnahme bis ${g.ende.slice(8)}.${g.ende.slice(5,7)}.`:''} Folgen und Like prüfen wir bei der Auslosung. <a href="#" onclick="event.preventDefault();legalOpen&&legalOpen('gewinnspiel')" style="text-decoration:underline">Teilnahmebedingungen</a></p></div>`; };
 setInterval(()=>{ const g=S.gw; if(g&&g.insta&&g.markiert&&!g.kommentar_ok&&document.getElementById('gwcard')&&!document.hidden) gwLoad(); },90000);
 
+// r59 · Beitragskopf: Rang mittig, Verified in der Beschreibung
+function pHead(p){ return p&&p.foto&&p.a!=='Salesplace'&&!(typeof isPartnerName==='function'&&isPartnerName(p.a)); }
+function pVk(p){ try{ return window.APLUS_vk?APLUS_vk(p.real?p.mid:null,p.a):''; }catch(e){ return ''; } }
 function feed(){
   const ft = S.ptopics || S.topics;
   const fp=feedPool(); const pool = fp ? (ft ? fp.filter(p=>ft.includes(p.k)) : fp) : (ft ? POSTS.filter(p=>ft.includes(p.k)) : POSTS);
   const list = S.onePost ? [S.onePost] : (S.user ? pool : pool.slice(0,GUEST)); S.feedList = list;
   const posts = list.map((p,i)=>`
-    <article class="card overflow-hidden">
-      <div class="p-4 flex justify-between items-center"><span class="inline-flex items-center gap-2 ${p.real||(p.a!=='Salesplace'&&window.APLUS_demoProfil)?'cursor-pointer':''}" ${p.real?`onclick="memberModal(${p.mid})"`:(p.a!=='Salesplace'&&window.APLUS_demoProfil)?`onclick="APLUS_demoProfil('${p.a}')"`:''}>${p.a==='Salesplace'?'<span class="w-8 h-8 rounded-full overflow-hidden inline-block"><span class="w-full h-full flex items-center justify-center" style="background:#0E1A2B;color:#fff;font:400 13px/1 Bebas Neue,Arial Narrow,sans-serif;letter-spacing:.02em;padding-top:2px">SP</span></span>':skAv(p.a,34,pAv(p))}${nameRank(p.a,p.r,null,p.real?p.mid:null)}</span><span class="inline-flex items-center gap-2"><span class="text-[10px] uppercase tracking-wider text-gold border border-line rounded-full px-2 py-0.5">${p.k}</span>${p.mine&&p.real?`<button onclick="event.stopPropagation();postEdit(${p.id})" class="text-muted text-xs">Bearbeiten</button>`:''}${p.mine?`<button onclick="event.stopPropagation();delPost(${p.id})" class="text-muted text-xs" aria-label="Beitrag löschen">Löschen</button>`:''}${p.real&&!p.mine&&S.member?`<button onclick="event.stopPropagation();reportPost(${p.id})" class="text-muted text-xs">Melden</button>`:''}</span></div>
+    <article class="card overflow-hidden${p.a==='Salesplace'?' spx':''}">
+      <div class="p-4 flex justify-between items-center gap-2"><span class="inline-flex items-center gap-2 min-w-0 ${p.real||(p.a!=='Salesplace'&&window.APLUS_demoProfil)?'cursor-pointer':''}" ${p.real?`onclick="memberModal(${p.mid})"`:(p.a!=='Salesplace'&&window.APLUS_demoProfil)?`onclick="APLUS_demoProfil('${p.a}')"`:''}>${p.a==='Salesplace'?'<span class="w-8 h-8 rounded-full overflow-hidden inline-block"><span class="w-full h-full flex items-center justify-center" style="background:#0E1A2B;color:#fff;font:400 13px/1 Bebas Neue,Arial Narrow,sans-serif;letter-spacing:.02em;padding-top:2px">SP</span></span>':skAv(p.a,34,pAv(p))}${pHead(p)?`<span class="font-semibold truncate">${p.a}${pVk(p)}</span>`:nameRank(p.a,p.r,null,p.real?p.mid:null)}</span><span class="inline-flex items-center gap-2 shrink-0"><span class="text-[10px] uppercase tracking-wider text-gold border border-line rounded-full px-2 py-0.5">${p.k}</span>${p.mine&&p.real?`<button onclick="event.stopPropagation();postEdit(${p.id})" class="text-muted text-xs">Bearbeiten</button>`:''}${p.mine?`<button onclick="event.stopPropagation();delPost(${p.id})" class="text-muted text-xs" aria-label="Beitrag löschen">Löschen</button>`:''}${p.real&&!p.mine&&S.member?`<button onclick="event.stopPropagation();reportPost(${p.id})" class="text-muted text-xs">Melden</button>`:''}</span></div>
       <div class="relative aspect-square bg-bg flex items-center justify-center p-8 cursor-pointer border-y border-line overflow-hidden" onclick="S.plist=S.feedList;S.plMk=1;startPlayer(${i})" style="${p.foto?'aspect-ratio:4/5;':''}${p.v&&p.vid===undefined?'background:radial-gradient(circle at 50% 40%,#1c1a14,#0A0A0B 70%)':''}">
         ${p.video?`<video src="${p.video}#t=0.1" class="absolute inset-0 w-full h-full object-cover" muted playsinline loop preload="metadata"></video>`:''}${p.imgs?galFeed(p):p.img?`<img src="${p.img}" class="absolute inset-0 w-full h-full object-cover" loading="lazy">`:''}${(p.img||p.video)&&p.t&&!p.foto?`<span class="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-black/70 to-transparent"></span>`:''}${p.video?`<span class="absolute top-3 right-3 text-white text-lg">▶</span>`:''}
         ${p.vid!==undefined?`<img src="${VIDS[p.vid]}" class="absolute inset-0 w-full h-full object-cover"><span class="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-black/70 to-transparent"></span>`:''}
@@ -3355,8 +3366,8 @@ function feed(){
         ${p.v?`<span class="absolute bottom-3 right-3 text-xs bg-black/70 rounded px-2 py-0.5" style="color:#fff">▶ ${p.v}</span>`:''}
         ${p.foto?'':(p.vid!==undefined||p.img||p.video)?`<p class="absolute left-4 right-20 bottom-3 text-sm" style="position:absolute;color:#fff">${p.t}</p>`:p.vor?'':`<p class="font-serif text-xl leading-relaxed text-center relative" style="${p.v?'color:#F2F4F1':''}">${p.t}</p>`}</div>
       <div class="p-4">
-        ${p.foto?`<p class="text-sm leading-relaxed mb-3"><b class="font-semibold">${p.a}</b> ${p.t}</p>`:''}${actionBar(p,'feed')}
-        ${p.tg?`<p class="text-xs text-muted mt-3">${p.tg.map(t=>'#'+t).join(' ')}</p>`:''}
+        ${p.foto?`<div class="mb-3 text-sm"><p class="font-bold" style="line-height:1.25;margin-bottom:.7em">${p.r&&RKN[p.r]?`<span class="rkn r${RKN[p.r]}">${p.r}</span> `:''}${p.a}</p><p class="leading-relaxed" style="color:rgb(var(--fg) / .72)">${p.t}</p>${p.tg?`<p class="text-xs mt-2 ptg">${p.tg.map(t=>'#'+t).join(' ')}</p>`:''}</div>`:''}${actionBar(p,'feed')}
+        ${p.tg&&!p.foto?`<p class="text-xs text-muted mt-3">${p.tg.map(t=>'#'+t).join(' ')}</p>`:''}
       </div></article>`+mkSlot(i,list.length)).join('');
   if(S.onePost) return onePostView(posts.replace(/<\/article>[\s\S]*$/,'</article>'));
   const guest = S.user?'':`<div class="card p-6 text-center space-y-3"><p class="font-serif text-xl">Du willst mehr sehen?</p><p class="text-muted text-sm">Melde dich kostenlos an – Feed, Jobs, Forum und dein Rang warten.</p><a href="#login" class="btn-gold">Kostenlos anmelden</a></div>`;
@@ -3762,7 +3773,7 @@ function profile(){
     <div class="mt-7"><p class="text-xs uppercase tracking-wider text-muted mb-3">Abzeichen und Medaillen</p>
       <div class="bm-row"><div class="bm-b">${(l=>l.length?l.map(b=>badgeIcon(b)).join(''):badgeQ())(S.badgesShown.filter(b=>ME.badges.includes(b)))}</div>${(r=>r?`<div class="bm-m">${r}</div>`:'')(medalRow(ME.medals))}</div>
       <button onclick="openMedals()" class="text-gold text-sm mt-3 hover:underline">Alle Abzeichen und Medaillen ansehen →</button></div>
-    ${S.member?profTabs(S.member.id,S.myPosts,true):''}<div class="mt-8 grid grid-cols-3 gap-1" ${S.member?'style="display:none"':''}>${POSTS.slice(0,6).map((p,i)=>`<div onclick="startPlayer(${i})" class="aspect-square bg-panel border border-line ${p.img?'':'p-3'} text-[11px] font-serif overflow-hidden cursor-pointer">${p.img?`<img src="${p.img}" alt="" class="w-full h-full object-cover" loading="lazy">`:p.t}</div>`).join('')}</div>
+    ${S.member?profTabs(S.member.id,S.myPosts,true):''}<div class="mt-8 grid grid-cols-3 gap-1" ${S.member?'style="display:none"':''}>${POSTS.map((p,i)=>[p,i]).filter(([p])=>p.img||p.imgs).slice(0,6).map(([p,i])=>`<div onclick="startPlayer(${i})" class="aspect-square bg-panel border border-line ${p.img?'':'p-3'} text-[11px] font-serif overflow-hidden cursor-pointer">${p.img?`<img src="${p.img}" alt="" class="w-full h-full object-cover" loading="lazy">`:p.t}</div>`).join('')}</div>
     ${S.user?`<div class="mt-8 flex flex-wrap gap-3"><button onclick="doLogout()" class="btn-ghost">Abmelden</button></div>`:''}
     <p class="text-xs text-muted mt-6">${LEGAL()} · <button class="hover:underline" onclick="legalOpen('widerruf')">Widerruf</button></p>
   </div>`;

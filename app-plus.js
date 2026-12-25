@@ -3132,7 +3132,7 @@ try{ if(typeof MB_ST!=='undefined' && !MB_ST.vergeben) MB_ST.vergeben=['Geschlos
     try{ stopPlayer(); }catch(e){} closeModal(); try{ closeSheet(); }catch(e){}
     S.mpDemo=n; S._noRestore=true; if(route()==='mitglied'){ render(); window.scrollTo(0,0); } else go('mitglied'); };
   function seite(n){
-    const [rolle,jahre,land,bio,fo,ge,bad]=DP[n], list=(POSTS||[]).filter(p=>p.a===n), rang=rangVon(n), [pg,pm]=PKT[rang]||PKT.Starter;
+    const [rolle,jahre,land,bio,fo,ge,bad]=DP[n], list=(POSTS||[]).filter(p=>p.a===n&&(p.img||p.imgs)), rang=rangVon(n), [pg,pm]=PKT[rang]||PKT.Starter;
     const s=typeof streakOf==='function'?streakOf(n):0, med=MED[n]||[];
     const back=`<button onclick="history.length>1?history.back():go('feed')" class="inline-flex items-center gap-1 text-sm font-semibold mb-4" style="color:#087A4B"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>Zurück</button>`;
     const line=[rolle, jahre?jahre+(jahre===1?' Jahr':' Jahre')+' Erfahrung':'Neu im Vertrieb', land, 'DE'+(jahre>2?', EN':'')];
