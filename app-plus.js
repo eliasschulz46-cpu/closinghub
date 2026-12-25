@@ -2659,6 +2659,22 @@ try{ if(typeof MB_ST!=='undefined' && !MB_ST.vergeben) MB_ST.vergeben=['Geschlos
 .sp54-p{display:flex;flex-direction:column;align-items:center;text-align:center;min-width:0;padding:8px 4px;border-radius:12px;border:1px solid rgb(var(--line));background:none;color:inherit}
 .sp54-av{position:relative;width:46px;height:46px;border-radius:50%;overflow:hidden;display:block}
 .sp54-av img{width:100%;height:100%;object-fit:cover}
+/* r59 · Spotlight als Siegertreppchen */
+.sp54-win{background:rgba(8,122,75,.07)!important;border-left:3px solid #087A4B}
+html:not(.light) .sp54-win{background:rgba(92,199,149,.1)!important;border-left-color:#5CC795}
+.sp54-tag{font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#087A4B}html:not(.light) .sp54-tag{color:#5CC795}
+.sp54-pod{display:grid;grid-template-columns:1fr 1.1fr 1fr;align-items:end;gap:8px;margin-top:6px}
+.sp54-pp{display:flex;flex-direction:column;align-items:center;text-align:center;min-width:0;background:none;border:0;padding:0;color:inherit;cursor:pointer}
+.sp54-cr{color:#C49628;line-height:1;margin-bottom:3px;font-size:18px}
+.sp54-ring{border-radius:50%;padding:3px;display:inline-block;line-height:0}
+.sp54-pp .sp54-av{width:50px;height:50px;border:2px solid rgb(var(--panel))}
+.sp54-g .sp54-av{width:60px;height:60px}
+.sp54-nm{font-weight:700;font-size:14px;margin-top:7px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sp54-pt{font-size:11.5px;font-weight:600;color:#087A4B;margin-bottom:7px}html:not(.light) .sp54-pt{color:#5CC795}
+.sp54-blk{width:100%;border-radius:10px 10px 4px 4px;display:flex;justify-content:center;padding-top:6px;font:800 22px/1 Archivo,sans-serif;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.18)}
+.sp54-g .sp54-ring,.sp54-g .sp54-blk{background:linear-gradient(180deg,#E0B444,#B8892E)}.sp54-g .sp54-blk{height:72px}
+.sp54-s .sp54-ring,.sp54-s .sp54-blk{background:linear-gradient(180deg,#C9D0D6,#98A2AB)}.sp54-s .sp54-blk{height:50px}
+.sp54-b .sp54-ring,.sp54-b .sp54-blk{background:linear-gradient(180deg,#D9925B,#A8622F)}.sp54-b .sp54-blk{height:36px}
 .sp54-pl{position:absolute;right:-2px;bottom:-2px;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font:800 10px Inter,sans-serif;color:#1a1405;background:linear-gradient(135deg,#F1D58A,#D9B45A);box-shadow:0 0 0 2px rgb(var(--panel))}
 .wb54-timer{height:6px;border-radius:3px;background:rgb(var(--line));overflow:hidden;margin:2px 0 12px}
 .wb54-timer i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#087A4B,#D9B45A);transform-origin:left;transition:transform .25s linear}
@@ -2692,11 +2708,12 @@ try{ if(typeof MB_ST!=='undefined' && !MB_ST.vergeben) MB_ST.vergeben=['Geschlos
     const m=S.member?+((S.fx&&S.fx.spot_monat)||0):(new Date().getMonth()+11)%12+1;
     return `<article id="sp54" class="card p-4 sp54">
       <div class="flex items-center justify-between gap-2"><p class="text-xs uppercase tracking-wider font-semibold" style="color:#B8892E">${IC('krone')} Spotlight</p>${m?`<span class="text-[11px] text-muted">${MON[m-1]}</span>`:''}</div>
-      ${win?`<div class="sp54-win">${skAv(win.w.n,40,avatar(win.w.n),'shrink-0')}<div class="min-w-0"><p class="text-[11px] uppercase tracking-wider font-semibold" style="color:#087A4B">Sieger des letzten Einwand-Battles</p>
+      ${win?`<div class="sp54-win">${skAv(win.w.n,40,avatar(win.w.n),'shrink-0')}<div class="min-w-0"><p class="sp54-tag">Gewinnt das Einwand-Battle</p>
         <p class="text-sm mt-0.5"><b>${E(win.w.n)}</b> <span class="text-muted">auf „${E(win.q)}“</span></p><p class="text-sm mt-1" style="font-family:Lora,serif;font-style:italic">„${E(win.w.t)}“</p></div></div>`:''}
       ${top.length?`<p class="text-[11px] uppercase tracking-wider text-muted mt-3 mb-2">Top 3 mit den meisten Punkten${m?' im '+MON[m-1]:''}</p>
-      <div class="sp54-top">${top.map((x,i)=>`<button type="button" class="sp54-p" ${x.id?`onclick="memberModal(${x.id})"`:(S.user?'':`onclick="go('login')"`)}><span class="sp54-av">${avOf(x)}<span class="sp54-pl">${i+1}</span></span>
-        <span class="text-sm font-semibold mt-1.5 w-full truncate">${E(String(x.n||'').split(' ')[0])}</span><span class="text-[11px] text-gold font-semibold">${de(x.p)} P.</span></button>`).join('')}</div>`:''}</article>`;
+      <div class="sp54-pod">${[1,0,2].filter(i=>top[i]).map(i=>{ const x=top[i], c=['g','s','b'][i];
+        return `<button type="button" class="sp54-pp sp54-${c}" ${x.id?`onclick="memberModal(${x.id})"`:(S.user?'':`onclick="go('login')"`)}>${i===0?`<span class="sp54-cr">${IC('krone')}</span>`:''}<span class="sp54-ring"><span class="sp54-av">${avOf(x)}</span></span>
+        <span class="sp54-nm">${E(String(x.n||'').split(' ')[0])}</span><span class="sp54-pt">${de(x.p)} P.</span><span class="sp54-blk">${i+1}</span></button>`; }).join('')}</div>`:''}</article>`;
   }
   window.APLUS_sp54=sp54;
   function spRefresh(){ const e=$('sp54'); if(!e) return; const h=sp54(); if(h) e.outerHTML=h; else e.remove(); }
