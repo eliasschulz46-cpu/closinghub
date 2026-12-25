@@ -2505,7 +2505,7 @@ try{ if(typeof MB_ST!=='undefined' && !MB_ST.vergeben) MB_ST.vergeben=['Geschlos
     PAGES.profile=function(){ demoMe(); let h=_pp51.apply(this,arguments);
       if(!S.user){ const k='<div class="mt-7"><p class="text-xs uppercase tracking-wider text-muted mb-3">Abzeichen und Medaillen</p>';
         const nw=`<div class="mt-7"><p class="text-xs uppercase tracking-wider text-muted mb-3">Geprüfte Nachweise</p><div class="grid grid-cols-2 gap-2">${NW_DEMO.map(([t,d])=>`<div class="rounded-xl border border-line p-3" style="background:rgb(var(--panel))"><p class="text-sm font-semibold"><svg class="ci" style="color:#087A4B"><use href="#i-erledigt"/></svg> ${t}</p><p class="text-xs text-muted mt-0.5">${d}</p></div>`).join('')}</div></div>`;
-        if(h.includes(k)) h=h.replace(k,nw+k); }
+        /* r58: keine Nachweise im Profil anzeigen */ }
       return h; }; }
   demoMe();
 
@@ -2877,7 +2877,7 @@ try{ if(typeof MB_ST!=='undefined' && !MB_ST.vergeben) MB_ST.vergeben=['Geschlos
   function verLaden(){ if(VL||!S.member||typeof rpc!=='function') return; VL=true;
     rpc('verifizierte_ids').then(a=>{ VER=new Set((Array.isArray(a)?a:[]).map(Number)); try{ render(); }catch(e){} }).catch(()=>{ VL=false; }); }
   // Gäste sehen in den Beispielen, wie der Haken aussieht
-  const DEMO=['Lena','Sofia'];
+  const DEMO=['Marco','Sofia','Lena','Tobias','Felix','Hannah','Jonas','Kevin','Daniel','Laura','Minh','Stefan','David'];   // r58: 3/4 der Demo-Mitglieder verifiziert
   function aktiv(mid,n){ if(mid!=null&&mid!==false) return !!(VER&&VER.has(+mid)); return !S.member&&DEMO.includes(String(n)); }
   const HAKEN='<svg class="vk" viewBox="0 0 20 20" role="img" aria-label="Verifiziert"><title>Verifiziert: Ausweis von Salesplace geprüft</title><circle cx="10" cy="10" r="10"/><path d="M5.6 10.3l2.9 2.9 5.9-6.1" fill="none" stroke="#fff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   try{ const st=document.createElement('style'); st.textContent='.vk{width:.95em;height:.95em;flex:none;display:inline-block;vertical-align:-.12em}.vk circle{fill:#087A4B}html:not(.light) .vk circle,.dark-zone .vk circle{fill:#3FA877}'; document.head.appendChild(st); }catch(e){}
@@ -3100,39 +3100,55 @@ try{ if(typeof MB_ST!=='undefined' && !MB_ST.vergeben) MB_ST.vergeben=['Geschlos
 /* ===== r57 · Demo-Profile: Namen in Beispiel-Beiträgen und Kommentaren öffnen ein passendes Profil ===== */
 (function(){
   const DP={
-    Marco:['Closer',2,'Deutschland','Closer für Coaching-Programme · Remote · Burger-Tag nach dem ersten Abschluss der Woche 🍔',214,163,['Day One']],
-    Sofia:['Setterin',3,'Deutschland','Setterin für Instagram-Leads · diese Woche remote am Meer 🌊',486,203,['Day One','Premium']],
+    Marco:['Closer',2,'Deutschland','Closer für Coaching-Programme · Remote · Burger-Tag nach dem ersten Abschluss der Woche 🍔',214,163,['Day One','Verified']],
+    Sofia:['Setterin',3,'Deutschland','Setterin für Instagram-Leads · diese Woche remote am Meer 🌊',486,203,['Day One','Premium','Verified']],
     Lena:['Closerin & Teamleiterin',6,'Deutschland','Teamleiterin Closing · High-Ticket B2B · 312 Calls analysiert',1240,310,['Day One','Premium','Verified','High-Ticket']],
     Tobias:['Sales-Lead',12,'Schweiz','Baut Vertriebsteams und Funnels · Skripte, die nicht nach Skript klingen',982,141,['Premium','Verified','High-Ticket']],
     Amira:['Setterin',0,'Deutschland','Setterin seit drei Wochen · 80 Calls am Tag, sonntags Tee und Serie ☕',58,121,['Day One']],
-    Felix:['Closer',4,'Österreich','Remote Closer aus Wien · 6 Uhr Gym, 9 Uhr erster Call',402,188,['Day One','Premium']],
-    Hannah:['Setterin',1,'Deutschland','Setterin nebenberuflich, jeden Abend 18 bis 20 Uhr · höre jeden Call nach',176,149,['Day One']],
+    Felix:['Closer',4,'Österreich','Remote Closer aus Wien · 6 Uhr Gym, 9 Uhr erster Call',402,188,['Day One','Premium','Verified']],
+    Hannah:['Setterin',1,'Deutschland','Setterin nebenberuflich, jeden Abend 18 bis 20 Uhr · höre jeden Call nach',176,149,['Day One','Verified']],
     Mia:['Setterin',0,'Deutschland','Starterin · erste Freischaltung geschafft · Kater als Einwand-Trainer 🐈',73,96,['Day One']],
-    Jonas:['Closer',3,'Deutschland','Remote Closer · Einwände im Rollenspiel · Pitch-Training vor dem Spiegel 🪥',521,232,['Day One','Premium']],
-    Kevin:['Closer',1,'Deutschland','Closer · Follow-up ist alles · auch um 20:40 noch am Telefon',133,117,['Day One']],
+    Jonas:['Closer',3,'Deutschland','Remote Closer · Einwände im Rollenspiel · Pitch-Training vor dem Spiegel 🪥',521,232,['Day One','Premium','Verified']],
+    Kevin:['Closer',1,'Deutschland','Closer · Follow-up ist alles · auch um 20:40 noch am Telefon',133,117,['Day One','Verified']],
     Selin:['Setterin',0,'Deutschland','Setterin · am Wochenende bleibt das Handy drinnen ☀️',61,88,['Day One']],
     Daniel:['Außendienst',5,'Deutschland','Vertrieb vor Ort, B2B · Termine lieber persönlich als per Zoom',248,134,['Premium','Verified']],
-    Laura:['Setterin',2,'Österreich','Setterin · eine Woche im Jahr Ski statt Headset ⛷️',197,175,['Day One']],
-    Minh:['Closer',3,'Deutschland','Closer · 6:30 Gym, 9:00 erster Call · Energie kommt vom Training',309,142,['Day One','Premium']],
+    Laura:['Setterin',2,'Österreich','Setterin · eine Woche im Jahr Ski statt Headset ⛷️',197,175,['Day One','Verified']],
+    Minh:['Closer',3,'Deutschland','Closer · 6:30 Gym, 9:00 erster Call · Energie kommt vom Training',309,142,['Day One','Premium','Verified']],
     Stefan:['Key-Account-Manager',9,'Deutschland','Key-Account im Mittelstand · Kundenbeziehungen über Jahre ❤️',764,201,['Premium','Verified','High-Ticket']],
     Niklas:['Closer',0,'Deutschland','Junior Closer · erster Deal im Großraumbüro 🔥',47,93,[]]
   };
   const E=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   function rangVon(n){ const p=(POSTS||[]).find(x=>x.a===n); if(p) return p.r; for(const x of POSTS||[]) for(const c of (x.cm||[])) if(c[0]===n) return c[1]; return 'Starter'; }
+  // Medaillen und Punkte passend zu Rang und Beiträgen
+  const MED={Lena:[['Dranbleiber',5],['Creator',3],['Kommentator',4],['Helfer',4],['Top-Beitrag',1],['Erfolgsnachweis',2]],Tobias:[['Dranbleiber',4],['Helfer',5],['Lernstunde',3],['Erfolgsnachweis',3]],
+    Stefan:[['Dranbleiber',3],['Erfolgsnachweis',2],['Helfer',2]],Sofia:[['Dranbleiber',2],['Creator',2],['Kommentator',1]],Jonas:[['Creator',3],['Kommentator',2],['Top-Beitrag',1]],
+    Felix:[['Dranbleiber',3],['Creator',1]],Daniel:[['Dranbleiber',2],['Erfolgsnachweis',1]],Minh:[['Dranbleiber',2]],Marco:[['Creator',1]],Laura:[['Kommentator',1]],Hannah:[['Lernstunde',2]],Kevin:[['Dranbleiber',1]]};
+  const PKT={Starter:[180,60],Rising:[1150,240],Performer:[3400,610],Dealmaker:[8900,1320]};
+  const SEIT={Lena:'Dezember 2026',Tobias:'Dezember 2026',Stefan:'Dezember 2026',Sofia:'Dezember 2026'};
   window.APLUS_demoProfil=function(n){
     if(!S.user&&n===ME.name){ closeModal(); go('profile'); return; }
-    const d=DP[n]; if(!d){ if(!S.user) go('login'); return; }
-    const [rolle,jahre,land,bio,fo,ge,bad]=d, list=(POSTS||[]).filter(p=>p.a===n);
-    const line=[rolle+' <svg class="ci"><use href="#i-stern_voll"/></svg>', jahre?jahre+(jahre===1?' Jahr':' Jahre')+' Erfahrung':'Neu im Vertrieb', land];
-    try{ stopPlayer(); }catch(e){}
-    document.getElementById('modal').innerHTML=`<div class="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4" onclick="closeModal()">
-      <div class="card w-full max-w-md p-6 relative max-h-[90vh] overflow-y-auto" onclick="event.stopPropagation()"><button onclick="closeModal()" class="absolute top-3 right-4 text-muted text-xl" aria-label="Schließen"><svg class="ci"><use href="#i-schliessen"/></svg></button>
-        <div class="flex items-center gap-4">${skAv(n,80,avatar(n),'shrink-0')}
-          <div class="min-w-0"><div class="text-lg">${nameRank(n,rangVon(n))}</div><div class="flex gap-4 text-sm mt-1"><span><b>${fo}</b> Follower</span><span><b>${ge}</b> gefolgt</span><span><b>${list.length}</b> Beiträge</span></div></div></div>
+    if(!DP[n]){ if(!S.user) go('login'); return; }
+    try{ stopPlayer(); }catch(e){} closeModal(); try{ closeSheet(); }catch(e){}
+    S.mpDemo=n; S._noRestore=true; if(route()==='mitglied'){ render(); window.scrollTo(0,0); } else go('mitglied'); };
+  function seite(n){
+    const [rolle,jahre,land,bio,fo,ge,bad]=DP[n], list=(POSTS||[]).filter(p=>p.a===n), rang=rangVon(n), [pg,pm]=PKT[rang]||PKT.Starter;
+    const s=typeof streakOf==='function'?streakOf(n):0, med=MED[n]||[];
+    const back=`<button onclick="history.length>1?history.back():go('feed')" class="inline-flex items-center gap-1 text-sm font-semibold mb-4" style="color:#087A4B"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>Zurück</button>`;
+    const line=[rolle, jahre?jahre+(jahre===1?' Jahr':' Jahre')+' Erfahrung':'Neu im Vertrieb', land, 'DE'+(jahre>2?', EN':'')];
+    const mrow=med.map(([m,c])=>`<span class="relative" title="${m}: ${c}×" style="line-height:0">${CHMedal(m,34)}<span class="absolute -bottom-1 -right-1 text-[10px] font-bold text-gold bg-panel rounded-full px-1" style="line-height:1.4">${c}</span></span>`).join('');
+    const bm=(bad.length||mrow)?`<div class="bm-row mt-4"><div class="bm-b">${bad.map(b=>badgeIcon(b,"go('login')")).join('')}</div>${mrow?`<div class="bm-m">${mrow}</div>`:''}</div>`:'';
+    const stats=`<div class="card p-4 mt-4"><div class="grid grid-cols-3 text-center"><div><p class="font-serif" style="font-size:24px;line-height:1.1">${pg.toLocaleString('de-DE')}</p><p class="text-[11px] text-muted">Punkte gesamt</p></div><div class="border-l border-line"><p class="font-serif text-gold" style="font-size:24px;line-height:1.1">${pm.toLocaleString('de-DE')}</p><p class="text-[11px] text-muted">diesen Monat</p></div><div class="border-l border-line"><p class="font-serif" style="font-size:24px;line-height:1.1"><svg class="ci"><use href="#i-flamme"/></svg> ${s}</p><p class="text-[11px] text-muted">Tage in Folge</p></div></div></div>`;
+    return `<div class="max-w-2xl mx-auto px-4 py-6">${back}
+      <div class="card p-5 md:p-6"><div class="flex items-center gap-5">${skAv(n,96,avatar(n),'shrink-0')}
+        <div class="min-w-0"><div class="text-xl">${nameRank(n,rang)}</div>
+          <div class="flex gap-5 text-sm mt-2"><span><b>${fo}</b> Follower</span><span><b>${ge}</b> gefolgt</span><span><b>${list.length}</b> Beiträge</span></div></div></div>
         <p class="text-sm mt-4">${line.join(' · ')}</p><p class="text-sm text-muted mt-1">${E(bio)}</p>
-        ${bad.length?`<div class="flex gap-2 mt-3">${bad.map(b=>badgeIcon(b)).join('')}</div>`:''}
-        <a href="#login" onclick="closeModal()" class="btn-gold block text-center w-full mt-4">Folgen</a>
-        <a href="#login" onclick="closeModal()" class="btn-ghost block text-center w-full mt-2">Nachricht schreiben</a>
-        ${postGrid(list,false)}</div></div>`;
-  };
+        <p class="text-xs text-muted mt-2">Dabei seit ${SEIT[n]||'Dezember 2026'}${s?` · <svg class="ci"><use href="#i-flamme"/></svg> ${s} Tage Streak`:''}</p>
+        ${stats}${bm}
+        <div class="grid grid-cols-3 gap-2 mt-5"><a href="#login" class="btn-gold text-center">Folgen</a><a href="#login" class="btn-ghost text-center">Nachricht</a><a href="#login" class="btn-ghost text-center">Teilen</a></div></div>
+      <div class="flex gap-6 border-b border-line mt-8"><span class="pb-2 text-sm font-semibold" style="border-bottom:2px solid #087A4B">Beiträge</span></div>
+      ${postGrid(list,false).replace('mt-8 grid','mt-4 grid')}</div>`; }
+  if(typeof PAGES==='object'&&typeof PAGES.mitglied==='function'){ const _pm57=PAGES.mitglied;
+    PAGES.mitglied=function(){ if(!S.member&&S.mpDemo&&DP[S.mpDemo]) return seite(S.mpDemo); return _pm57.apply(this,arguments); }; }
+  try{ const _op57=openProfile; openProfile=function(){ S.mpDemo=null; return _op57.apply(this,arguments); }; }catch(e){}
 })();
