@@ -570,7 +570,7 @@
   window.APLUS_htFix=htFix;
   function htOpen(tag){ tag=htNorm(tag); if(!tag) return;
     try{ if(S.player){ stopPlayer(); closeModal(); } }catch(e){} try{ document.getElementById('peEd')?.remove(); }catch(e){}
-    S.sq='#'+tag; S._srNoFocus=1; if(route()==='search'){ const i=$('srIn'); if(i) i.value=S.sq; srRun(); } else go('search'); window.scrollTo(0,0); }
+    S.sq='#'+tag; S._srNoFocus=1; S._noRestore=true; if(route()==='search'){ const i=$('srIn'); if(i) i.value=S.sq; srRun(); } else go('search'); window.scrollTo(0,0); }
   window.htOpen=htOpen;
   document.addEventListener('click',e=>{ const t=e.target.closest&&e.target.closest('[data-ht]'); if(!t) return;
     if(t.closest('.grid-cols-3')) return;                       // Kachel im Raster: Beitrag öffnen wie bisher
@@ -3094,4 +3094,45 @@ try{ if(typeof MB_ST!=='undefined' && !MB_ST.vergeben) MB_ST.vergeben=['Geschlos
     const i=h.indexOf('<p id="sfErr"'); return i<0?h:h.slice(0,i)+strip+h.slice(i); }; }catch(e){}
 
   try{ const _rd56=render; render=function(){ const x=_rd56.apply(this,arguments); try{ pruefen(); }catch(e){} return x; }; }catch(e){}
+})();
+
+
+/* ===== r57 · Demo-Profile: Namen in Beispiel-Beiträgen und Kommentaren öffnen ein passendes Profil ===== */
+(function(){
+  const DP={
+    Marco:['Closer',2,'Deutschland','Closer für Coaching-Programme · Remote · Burger-Tag nach dem ersten Abschluss der Woche 🍔',214,163,['Day One']],
+    Sofia:['Setterin',3,'Deutschland','Setterin für Instagram-Leads · diese Woche remote am Meer 🌊',486,203,['Day One','Premium']],
+    Lena:['Closerin & Teamleiterin',6,'Deutschland','Teamleiterin Closing · High-Ticket B2B · 312 Calls analysiert',1240,310,['Day One','Premium','Verified','High-Ticket']],
+    Tobias:['Sales-Lead',12,'Schweiz','Baut Vertriebsteams und Funnels · Skripte, die nicht nach Skript klingen',982,141,['Premium','Verified','High-Ticket']],
+    Amira:['Setterin',0,'Deutschland','Setterin seit drei Wochen · 80 Calls am Tag, sonntags Tee und Serie ☕',58,121,['Day One']],
+    Felix:['Closer',4,'Österreich','Remote Closer aus Wien · 6 Uhr Gym, 9 Uhr erster Call',402,188,['Day One','Premium']],
+    Hannah:['Setterin',1,'Deutschland','Setterin nebenberuflich, jeden Abend 18 bis 20 Uhr · höre jeden Call nach',176,149,['Day One']],
+    Mia:['Setterin',0,'Deutschland','Starterin · erste Freischaltung geschafft · Kater als Einwand-Trainer 🐈',73,96,['Day One']],
+    Jonas:['Closer',3,'Deutschland','Remote Closer · Einwände im Rollenspiel · Pitch-Training vor dem Spiegel 🪥',521,232,['Day One','Premium']],
+    Kevin:['Closer',1,'Deutschland','Closer · Follow-up ist alles · auch um 20:40 noch am Telefon',133,117,['Day One']],
+    Selin:['Setterin',0,'Deutschland','Setterin · am Wochenende bleibt das Handy drinnen ☀️',61,88,['Day One']],
+    Daniel:['Außendienst',5,'Deutschland','Vertrieb vor Ort, B2B · Termine lieber persönlich als per Zoom',248,134,['Premium','Verified']],
+    Laura:['Setterin',2,'Österreich','Setterin · eine Woche im Jahr Ski statt Headset ⛷️',197,175,['Day One']],
+    Minh:['Closer',3,'Deutschland','Closer · 6:30 Gym, 9:00 erster Call · Energie kommt vom Training',309,142,['Day One','Premium']],
+    Stefan:['Key-Account-Manager',9,'Deutschland','Key-Account im Mittelstand · Kundenbeziehungen über Jahre ❤️',764,201,['Premium','Verified','High-Ticket']],
+    Niklas:['Closer',0,'Deutschland','Junior Closer · erster Deal im Großraumbüro 🔥',47,93,[]]
+  };
+  const E=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  function rangVon(n){ const p=(POSTS||[]).find(x=>x.a===n); if(p) return p.r; for(const x of POSTS||[]) for(const c of (x.cm||[])) if(c[0]===n) return c[1]; return 'Starter'; }
+  window.APLUS_demoProfil=function(n){
+    if(!S.user&&n===ME.name){ closeModal(); go('profile'); return; }
+    const d=DP[n]; if(!d){ if(!S.user) go('login'); return; }
+    const [rolle,jahre,land,bio,fo,ge,bad]=d, list=(POSTS||[]).filter(p=>p.a===n);
+    const line=[rolle+' <svg class="ci"><use href="#i-stern_voll"/></svg>', jahre?jahre+(jahre===1?' Jahr':' Jahre')+' Erfahrung':'Neu im Vertrieb', land];
+    try{ stopPlayer(); }catch(e){}
+    document.getElementById('modal').innerHTML=`<div class="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4" onclick="closeModal()">
+      <div class="card w-full max-w-md p-6 relative max-h-[90vh] overflow-y-auto" onclick="event.stopPropagation()"><button onclick="closeModal()" class="absolute top-3 right-4 text-muted text-xl" aria-label="Schließen"><svg class="ci"><use href="#i-schliessen"/></svg></button>
+        <div class="flex items-center gap-4">${skAv(n,80,avatar(n),'shrink-0')}
+          <div class="min-w-0"><div class="text-lg">${nameRank(n,rangVon(n))}</div><div class="flex gap-4 text-sm mt-1"><span><b>${fo}</b> Follower</span><span><b>${ge}</b> gefolgt</span><span><b>${list.length}</b> Beiträge</span></div></div></div>
+        <p class="text-sm mt-4">${line.join(' · ')}</p><p class="text-sm text-muted mt-1">${E(bio)}</p>
+        ${bad.length?`<div class="flex gap-2 mt-3">${bad.map(b=>badgeIcon(b)).join('')}</div>`:''}
+        <a href="#login" onclick="closeModal()" class="btn-gold block text-center w-full mt-4">Folgen</a>
+        <a href="#login" onclick="closeModal()" class="btn-ghost block text-center w-full mt-2">Nachricht schreiben</a>
+        ${postGrid(list,false)}</div></div>`;
+  };
 })();
