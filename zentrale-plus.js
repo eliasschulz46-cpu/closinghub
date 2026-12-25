@@ -982,7 +982,7 @@
         }catch(e){} return h; }; }
   }catch(e){ console.warn('r51', e); }
 
-  /* ---------- r52 · Block E: Rainmaker-Regel, „Ausgebildet von [Name]“, Werbeprämien, Support-Infos ---------- */
+  /* ---------- r52 · Block E: Rainmaker-Regel, „Trained by [Name]“, Werbeprämien, Support-Infos ---------- */
   try{
     /* Rainmaker: 5 Jahre + 24 Monate Abrechnungen + High-Ticket (kein telefonisches Gegenprüfen mehr) */
     rankAuto=function(m){ const f=mbFacts(m); let r=1;
@@ -994,7 +994,7 @@
         5:[[f.mon>=60,'5 Jahre im Vertrieb'],[f.abr>=24,'bestätigte Abrechnungen über mindestens 24 Monate'],[f.ht,'ein bestätigter High-Ticket-Abschluss ab 5.000 €']]}[r+1];
       return need.filter(x=>!x[0]).map(x=>x[1]); };
 
-    /* Ausgebildet von: Fenster nach dem Freigeben eines Ausbildungszertifikats, Vorschlag aus der Texterkennung */
+    /* Trained by: Fenster nach dem Freigeben eines Ausbildungszertifikats, Vorschlag aus der Texterkennung */
     const _rr52=rdRules; rdRules=function(words,lines,name){ try{ ZP.ocr={t:lines.map(li=>li.map(w=>w.t)),name:String(name||'')}; }catch(e){} return _rr52.apply(this,arguments); };
     const _re52=redEditor; redEditor=function(){ ZP.ocr=null; return _re52.apply(this,arguments); };
     function ausbVorschlag(){ const o=ZP.ocr; if(!o||!o.t) return '';
@@ -1009,14 +1009,14 @@
       return ''; }
     ZP.ausbAsk=function(pid){ const p=(D.proofs||[]).find(x=>x.id===pid); if(!p) return; const m=(D.members||[]).find(x=>x.id===p.member_id)||{};
       const v=p.ausbilder_name||ausbVorschlag(), alt=[...new Set((D.proofs||[]).map(x=>x.ausbilder_name).filter(Boolean))];
-      openModal(`<h3 style="font-size:18px;margin:0 0 6px">Ausgebildet von</h3>
-        <p class="muted" style="font-size:13px;margin:0 0 12px">Wer hat <b>${esc(m.name||'das Mitglied')}</b> ausgebildet? Der Name steht dann im Abzeichen „Ausgebildet von …“ in der App und im Auftraggeber-Portal.${v&&!p.ausbilder_name?' Vorschlag aus dem Zertifikat, bitte prüfen.':''}</p>
+      openModal(`<h3 style="font-size:18px;margin:0 0 6px">Trained by</h3>
+        <p class="muted" style="font-size:13px;margin:0 0 12px">Wer hat <b>${esc(m.name||'das Mitglied')}</b> ausgebildet? Der Name steht dann im Abzeichen „Trained by …“ in der App und im Auftraggeber-Portal.${v&&!p.ausbilder_name?' Vorschlag aus dem Zertifikat, bitte prüfen.':''}</p>
         <input class="in" id="ausbN" list="ausbL" maxlength="80" value="${esc(v)}" placeholder="Vor- und Nachname oder Akademie"><datalist id="ausbL">${alt.map(a=>`<option value="${esc(a)}">`).join('')}</datalist>
         <div class="row" style="justify-content:flex-end;gap:8px;margin-top:14px"><button class="btn" onclick="closeModal()">${p.ausbilder_name?'Abbrechen':'Später'}</button><button class="btn gold-b" onclick="ZP.ausbSave(${pid},this)">Speichern</button></div>`);
       setTimeout(()=>{ const i=$('ausbN'); if(i){ i.focus(); i.select(); } },50); };
     ZP.ausbSave=async function(pid,b){ const v=(($('ausbN')||{}).value||'').trim().replace(/\s+/g,' ');
       b.disabled=true; try{ await api(`member_proofs?id=eq.${pid}`,{method:'PATCH',body:{ausbilder_name:v||null}});
-        const p=(D.proofs||[]).find(x=>x.id===pid); if(p) p.ausbilder_name=v||null; closeModal(); render(); toast(v?'Gespeichert – Abzeichen zeigt „Ausgebildet von '+v+'“':'Name entfernt'); }
+        const p=(D.proofs||[]).find(x=>x.id===pid); if(p) p.ausbilder_name=v||null; closeModal(); render(); toast(v?'Gespeichert – Abzeichen zeigt „Trained by '+v+'“':'Name entfernt'); }
       catch(e){ b.disabled=false; toast('⚠️ Speichern hat nicht geklappt. Ist salesplace-runde52 ausgeführt?'); } };
     const _mps52=mbProofSet; mbProofSet=async function(pid,patch){ const p0=(D.proofs||[]).find(x=>x.id===pid), war=p0&&p0.status;
       const r=await _mps52.apply(this,arguments);

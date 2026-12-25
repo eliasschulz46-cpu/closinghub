@@ -632,7 +632,7 @@
     const ql=q.toLowerCase(), jobs=(JOBS||[]).filter(j=>(j.live||!S.member)&&[j.t,j.ind,j.p,j.reg,j.roles].join(' ').toLowerCase().includes(ql)).slice(0,6);
     const offs=[]; try{ (PARTNERS||[]).filter(p=>p.real).forEach(p=>{ ((S.ptAll&&S.ptAll[p.n])||p.offers||[]).forEach(o=>{ if([o.t,p.s,p.n].join(' ').toLowerCase().includes(ql)) offs.push({p,o}); }); }); }catch(e){}
     const list=posts.map(mapPost);
-    put(`<div data-q="~${esc2(q)}"></div>`+(S.member?sec('Mitglieder',mem.length?mem.map(m=>`<button class="w-full flex items-center gap-3 text-left p-3 rounded-xl hover:bg-panel" onclick="openProfile(${m.id})"><span class="w-11 h-11 rounded-full overflow-hidden shrink-0">${m.avatar_url?`<img src="${esc(m.avatar_url)}" class="w-full h-full object-cover">`:initAv(m.name)}</span><span class="min-w-0"><span class="block text-sm">${nameRank(esc(m.name),RANKS[(m.rang||1)-1])}</span><span class="text-xs text-muted">${esc([m.rolle,m.land].filter(Boolean).join(' · '))}</span></span></button>`).join(''):'<p class="text-sm text-muted">Kein Mitglied gefunden.</p>'):sec('Mitglieder','<p class="text-sm text-muted"><a href="#login" class="text-gold">Melde dich an</a>, um Mitglieder zu finden.</p>'))
+    put(`<div data-q="~${esc2(q)}"></div>`+(S.member?sec('Mitglieder',mem.length?mem.map(m=>`<button class="w-full flex items-center gap-3 text-left p-3 rounded-xl hover:bg-panel" onclick="openProfile(${m.id})"><span class="w-11 h-11 rounded-full overflow-hidden shrink-0">${m.avatar_url?`<img src="${esc(m.avatar_url)}" class="w-full h-full object-cover">`:initAv(m.name)}</span><span class="min-w-0"><span class="block text-sm">${nameRank(esc(m.name),RANKS[(m.rang||1)-1],null,m.id)}</span><span class="text-xs text-muted">${esc([m.rolle,m.land].filter(Boolean).join(' · '))}</span></span></button>`).join(''):'<p class="text-sm text-muted">Kein Mitglied gefunden.</p>'):sec('Mitglieder','<p class="text-sm text-muted"><a href="#login" class="text-gold">Melde dich an</a>, um Mitglieder zu finden.</p>'))
       +(sug.length?sec('Hashtags',`<div class="ht-chips">${sug.map(s=>chip(s.tag,s.n)).join('')}</div>`):'')
       +(list.length?sec(`Beiträge mit #${esc2(t)}`,htGrid(list.slice(0,9))+(list.length>9?`<button class="text-sm text-gold mt-2" onclick="htOpen('${esc2(t)}')">Alle ${list.length} Beiträge ansehen</button>`:'')):'')
       +(offs.length?sec('Angebote der Partner',offs.slice(0,8).map(({p,o})=>`<button class="w-full text-left p-3 rounded-xl hover:bg-panel" onclick="APLUS_ptOpen('${esc(p.n).replace(/'/g,'')}')"><b class="text-sm block">${esc(o.t)}</b><span class="text-xs text-muted">${esc(p.n)} · ${esc(p.s)}${o.pr?' · '+esc(o.pr)+(/€|[a-zA-Z]/.test(String(o.pr))?'':' €'):''}</span></button>`).join('')):'')
@@ -742,7 +742,7 @@
       <p class="text-xs uppercase tracking-wider ${big?'':'text-muted'} mb-3"${big?' style="color:#C9D3E3"':''}>Kontaktvorschlag · ${m.gleiche_stadt?'aus deiner Stadt':'aus deinem Land'}</p>
       <div class="flex ${big?'flex-col text-center':''} items-center gap-3">
         <span class="rounded-full overflow-hidden shrink-0 cursor-pointer" style="width:${sz}px;height:${sz}px" onclick="event.stopPropagation();${big?'closeModal();stopPlayer();':''}memberModal(${m.id})">${av}</span>
-        <span class="min-w-0 flex-1"${big?' style="color:#fff"':''}><span class="block">${nameRank(esc(m.name),RANKS[(m.rang||1)-1])}</span><span class="text-xs ${big?'':'text-muted'}"${big?' style="color:#C9D3E3"':''}>${ort}</span></span>
+        <span class="min-w-0 flex-1"${big?' style="color:#fff"':''}><span class="block">${nameRank(esc(m.name),RANKS[(m.rang||1)-1],null,m.id)}</span><span class="text-xs ${big?'':'text-muted'}"${big?' style="color:#C9D3E3"':''}>${ort}</span></span>
         <button class="btn-gold text-sm kv-fol" style="padding:7px 16px" onclick="event.stopPropagation();APLUS_kvFol(${m.id},this)">Folgen</button>
       </div></article>`;
   }
@@ -1562,7 +1562,7 @@
     const row=m=>`<div class="flex items-center gap-3 py-2">
       <button class="flex items-center gap-3 min-w-0 flex-1 text-left" onclick="closeSheet();openProfile(${+m.id})">
         <span class="w-11 h-11 rounded-full overflow-hidden shrink-0">${m.avatar_url?`<img src="${esc(m.avatar_url)}" alt="" class="w-full h-full object-cover">`:initAv(m.name||'?')}</span>
-        <span class="min-w-0"><span class="block text-sm truncate">${nameRank(esc(m.name||''),RANKS[(m.rang||1)-1])}</span><span class="block text-xs text-muted truncate">${esc([m.rolle,m.stadt].filter(Boolean).join(' · '))}</span></span></button>
+        <span class="min-w-0"><span class="block text-sm truncate">${nameRank(esc(m.name||''),RANKS[(m.rang||1)-1],null,m.id)}</span><span class="block text-xs text-muted truncate">${esc([m.rolle,m.stadt].filter(Boolean).join(' · '))}</span></span></button>
       ${m.ich?'<span class="text-xs text-muted pr-1">Du</span>':`<button class="${m.folge?'btn-ghost':'btn-gold'} text-sm shrink-0" style="padding:6px 14px;min-width:92px" onclick="APLUS_flTog(${+m.id},this)">${m.folge?'Gefolgt':'Folgen'}</button>`}</div>`;
     function draw(first){
       const tab=(a,l)=>`<button class="${FL.art===a?'btn-gold':'btn-ghost'} flex-1 text-sm" onclick="APLUS_flArt('${a}')">${l}${FL.n[a]!=null?' · '+FL.n[a]:''}</button>`;
@@ -2497,7 +2497,7 @@ try{ if(typeof MB_ST!=='undefined' && !MB_ST.vergeben) MB_ST.vergeben=['Geschlos
 
   /* ---------- 6) Beispielprofil vor der Anmeldung (keine echte Person) ---------- */
   const DEMO={ name:'David', rank:'Rainmaker', role:'Closer', years:7, country:'Deutschland', langs:'DE, EN', bio:'High-Ticket Closer für Coaching & B2B-Software · Remote · Fokus auf ehrliche Gespräche statt Druck', followers:1284, following:211, rating:4.9,
-    badges:['Day One','Premium','Identität geprüft','High-Ticket','Hired via Salesplace','Challenger'],
+    badges:['Day One','Premium','Verified','High-Ticket','Hired via Salesplace','Challenger'],
     medals:[['Dranbleiber',6],['Creator',4],['Kommentator',5],['Helfer',3],['Lernstunde',4],['Top-Beitrag',2],['Punktejäger',3],['Vermittelt',2],['Erfolgsnachweis',3]] };
   function demoMe(){ if(S.user) return; Object.assign(ME,DEMO,{badges:DEMO.badges.slice(),medals:DEMO.medals.map(m=>m.slice())}); S.badgesShown=DEMO.badges.slice(0,5); }
   const NW_DEMO=[['Provisionsabrechnungen','12 Monate, geprüft'],['High-Ticket-Abschluss','ab 5.000 €, geprüft'],['Ausbildungszertifikat','geprüft'],['Identität','Ausweis geprüft']];
@@ -2541,7 +2541,7 @@ try{ if(typeof MB_ST!=='undefined' && !MB_ST.vergeben) MB_ST.vergeben=['Geschlos
   setInterval(()=>{ try{ fix(); }catch(e){} },1500);
 })();
 
-/* ===== r52 · Block E: Mitglieder werben (30 € je Mitglied), Support, „Ausgebildet von [Name]“, Abzeichen-Texte ===== */
+/* ===== r52 · Block E: Mitglieder werben (30 € je Mitglied), Support, „Trained by [Name]“, Abzeichen-Texte ===== */
 (function(){
   const E=s=>esc(String(s??'')), $=id=>document.getElementById(id), msg=t=>{ try{ toastMsg(t); }catch(e){ alert(t); } };
   const dt=x=>{ const d=new Date(x); return isNaN(d)?'':d.toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric'}); };
@@ -2557,14 +2557,14 @@ try{ if(typeof MB_ST!=='undefined' && !MB_ST.vergeben) MB_ST.vergeben=['Geschlos
   function fixTx(){ [$('app')||document.body,$('modal')].forEach(r=>{ if(!r) return; const all=r.textContent||''; if(!TX.some(([a])=>all.includes(a))) return;
     const w=document.createTreeWalker(r,NodeFilter.SHOW_TEXT); let n; while((n=w.nextNode())){ let v=n.nodeValue; TX.forEach(([a,b])=>{ if(v.includes(a)) v=v.split(a).join(b); }); if(v!==n.nodeValue) n.nodeValue=v; } }); }
 
-  /* ---------- 2) „Ausgebildet von [Name]“ je Mitglied (Name trägt Elias beim Freigeben ein) ---------- */
+  /* ---------- 2) „Trained by [Name]“ je Mitglied (Name trägt Elias beim Freigeben ein) ---------- */
   let AN=null, CTX=null;
   function anLoad(){ if(AN||!S.user||typeof rpc!=='function') return; AN={}; rpc('ausbilder_namen').then(j=>{ AN=j||{}; if(Object.keys(AN).length) try{ render(); }catch(e){} }).catch(()=>{}); }
   try{ AUSB=function(){ return ''; }; }catch(e){}
   try{ const _bi=badgeIcon; badgeIcon=function(b,act){ const m=/openMedalsFor\((\d+)\)/.exec(act||''); CTX=m?+m[1]:(S.member&&S.member.id); try{ return _bi.apply(this,arguments); } finally{ CTX=null; } }; }catch(e){}
   try{ const _om=openMedals; openMedals=function(){ CTX=S.member&&S.member.id; try{ return _om.apply(this,arguments); } finally{ CTX=null; } }; }catch(e){}
   try{ const _omf=openMedalsFor; openMedalsFor=function(mid){ CTX=+mid; try{ return _omf.apply(this,arguments); } finally{ CTX=null; } }; }catch(e){}
-  try{ const _an=abzName; abzName=function(b){ if(b==='Ausgebildet von …'&&CTX!=null&&AN&&AN[CTX]) return E('Ausgebildet von '+AN[CTX]); return _an.apply(this,arguments); }; }catch(e){}
+  try{ const _an=abzName; abzName=function(b){ if(b==='Trained by …'&&CTX!=null&&AN&&AN[CTX]) return E('Trained by '+AN[CTX]); return _an.apply(this,arguments); }; }catch(e){}
 
   /* ---------- 3) Mitglieder werben ---------- */
   try{ const q=new URLSearchParams(location.search).get('ref'); if(q&&/^m\d{1,12}$/i.test(q)) localStorage.setItem('ch_ref',q.toLowerCase()); }catch(e){}
@@ -2869,4 +2869,19 @@ try{ if(typeof MB_ST!=='undefined' && !MB_ST.vergeben) MB_ST.vergeben=['Geschlos
       return h; }; }
 
   try{ if(route()==='feed') render(); }catch(e){}
+})();
+
+/* ===== r55 · Grüner Verified-Haken neben dem Namen (Ausweis bestätigt = Abzeichen „Verified“) ===== */
+(function(){
+  let VER=null, VL=false;
+  function verLaden(){ if(VL||!S.member||typeof rpc!=='function') return; VL=true;
+    rpc('verifizierte_ids').then(a=>{ VER=new Set((Array.isArray(a)?a:[]).map(Number)); try{ render(); }catch(e){} }).catch(()=>{ VL=false; }); }
+  // Gäste sehen in den Beispielen, wie der Haken aussieht
+  const DEMO=['Lena','Sofia'];
+  function aktiv(mid,n){ if(mid!=null&&mid!==false) return !!(VER&&VER.has(+mid)); return !S.member&&DEMO.includes(String(n)); }
+  const HAKEN='<svg class="vk" viewBox="0 0 20 20" role="img" aria-label="Verifiziert"><title>Verifiziert: Ausweis von Salesplace geprüft</title><circle cx="10" cy="10" r="10"/><path d="M5.6 10.3l2.9 2.9 5.9-6.1" fill="none" stroke="#fff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  try{ const st=document.createElement('style'); st.textContent='.vk{width:.95em;height:.95em;flex:none;display:inline-block;vertical-align:-.12em}.vk circle{fill:#087A4B}html:not(.light) .vk circle,.dark-zone .vk circle{fill:#3FA877}'; document.head.appendChild(st); }catch(e){}
+  try{ const _nr55=nameRank; nameRank=function(n,r,medals,mid){ const h=_nr55.apply(this,arguments);
+    if(n==='Salesplace'||!aktiv(mid,n)) return h; const i=h.indexOf('</span>'); return i<0?h:h.slice(0,i+7)+HAKEN+h.slice(i+7); }; }catch(e){}
+  try{ const _rd55=render; render=function(){ const x=_rd55.apply(this,arguments); try{ verLaden(); }catch(e){} return x; }; }catch(e){}
 })();
