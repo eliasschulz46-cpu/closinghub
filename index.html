@@ -1019,6 +1019,266 @@ footer button:hover,footer a:hover{color:var(--ink);text-decoration:underline}
 .ntoast.right::after{left:-6px;rotate:135deg}
 @media (max-width:760px){.ntoast{display:none}}
 @media (prefers-reduced-motion:reduce){.reels,.storyv,.reel-track,.ntoast,.view,.page,.fset{transition:none}.reel .still{animation:none}}
+
+/* ===================== Startseite, Stand 26.12.2026 ===================== */
+.anchor{position:absolute;top:-80px}
+/* Hero */
+.v2-hero{padding:48px 0 40px}
+.v2-kicker{font-size:16px;font-weight:700;color:var(--deal);margin-bottom:14px}
+.v2-hero h1{font-size:clamp(46px,6.4vw,92px);line-height:.9}
+.v2-hero .lead{margin-top:20px;font-size:19.5px;max-width:44ch}
+.v2-offer{display:flex;gap:14px;align-items:center;margin-top:26px;max-width:520px}
+.v2-offer .seal{width:54px;height:54px;flex:none}
+.v2-offer p{font-size:16.5px;line-height:1.45;color:var(--ink-2)}
+.v2-offer b{color:var(--ink)}
+.v2-mini{display:grid;grid-template-columns:1fr 1.4fr auto;gap:8px;margin-top:20px;max-width:620px;align-items:stretch}
+.v2-f{position:relative;display:block}
+.v2-f span{position:absolute;left:-9999px}
+.v2-f input{width:100%;height:100%;min-height:60px;border:1.5px solid var(--rule);border-radius:var(--r-s);background:var(--sheet);font:inherit;font-size:17px;padding:0 16px;color:var(--ink);transition:border-color .15s}
+.v2-f input:focus{outline:none;border-color:var(--deal);box-shadow:0 0 0 3px rgba(8,122,75,.15)}
+.v2-mini .btn{white-space:nowrap}
+.v2-trust{list-style:none;display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:14px;font-size:14.5px;color:var(--ink-2);font-weight:600}
+.v2-trust li{display:flex;align-items:center;gap:6px}
+.v2-trust svg{color:var(--deal)}
+.v2-cd{margin-top:26px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;max-width:none}
+.v2-cd .cd-t{margin:0;font-size:14px;color:var(--ink-3);font-weight:600}
+.v2-cd .cd-row{display:flex;gap:6px}
+.v2-cd .cd-row span{display:flex;align-items:baseline;gap:3px;padding:6px 10px}
+.v2-cd .cd-row b{font-size:19px;display:inline}
+.v2-cd .cd-row small{margin:0;font-size:11.5px}
+.hero .wrap.v2-proof{display:flex;grid-template-columns:none;align-items:center;gap:14px;margin-top:36px;padding-top:22px;border-top:1px solid var(--rule)}
+.v2-avs{display:flex}
+.v2-avs>*{width:40px;height:40px;border-radius:50%;object-fit:cover;border:2.5px solid var(--paper);margin-left:-10px;background:var(--ink);color:#fff;display:grid;place-items:center;font-weight:800;font-size:13px}
+.v2-avs>*:first-child{margin-left:0}
+.v2-proof p{font-size:15px;color:var(--ink-2)}
+.v2-proof b{color:var(--ink)}
+/* Vorher / Nachher */
+.v2-vn{background:var(--ink);color:#fff}
+.v2-vn h2{font-size:clamp(38px,4.8vw,64px);max-width:18ch}
+.vn-pain{font-size:19px;line-height:1.55;color:var(--navy-text);max-width:60ch;margin:22px 0 44px}
+.vn-head{display:grid;grid-template-columns:1fr 1fr;gap:28px;font-size:14px;font-weight:700;color:var(--navy-text);padding-bottom:12px;border-bottom:1px solid var(--navy-line)}
+.vn-head span:last-child{color:#7FD1A8}
+.vn-list{list-style:none}
+.vn-list li{display:grid;grid-template-columns:1fr 1fr;gap:28px;padding:20px 0;border-bottom:1px solid var(--navy-line)}
+.vn-list p{display:flex;gap:12px;align-items:flex-start;font-size:18px;line-height:1.45}
+.vn-list i{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;margin-top:1px}
+.vn-a{color:#8D9AB0}
+.vn-a i{background:rgba(255,255,255,.06);color:#8D9AB0}
+.vn-b{color:#fff;font-weight:600}
+.vn-b i{background:var(--deal);color:#fff}
+/* Tour */
+.tour{background:var(--sheet);border-bottom:1px solid var(--rule)}
+.tr-grid{display:grid;grid-template-columns:1fr 340px;gap:56px;align-items:start}
+.tr-list{list-style:none;display:grid;gap:8px}
+.tr-i{display:flex;gap:16px;align-items:flex-start;width:100%;text-align:left;background:none;border:1px solid transparent;border-radius:14px;padding:16px 18px;cursor:pointer;color:var(--ink);transition:background-color .2s,border-color .2s}
+.tr-i:hover{background:var(--paper)}
+.tr-i.on{background:var(--paper);border-color:var(--rule);box-shadow:inset 3px 0 0 var(--deal)}
+.tr-ic{width:40px;height:40px;border-radius:11px;background:var(--tint);display:grid;place-items:center;flex:none;color:var(--ink);transition:background-color .2s,color .2s}
+.tr-i.on .tr-ic{background:var(--deal);color:#fff}
+.tr-tx b{display:block;font-size:19px;font-weight:800;font-variation-settings:"wdth" 88;line-height:1.25}
+.tr-tx span{display:block;margin-top:4px;color:var(--ink-2);font-size:15.5px;line-height:1.5;max-width:56ch}
+.tr-i:not(.on) .tr-tx span{display:none}
+.tr-phone-col{position:sticky;top:96px}
+.tr-phone{width:320px;margin:0 auto}
+/* Partner */
+.pt-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.pt-card{background:var(--sheet);border:1px solid #E3E7E1;border-radius:16px;padding:20px;display:flex;flex-direction:column;gap:12px;min-height:200px}
+.pt-skel{background:linear-gradient(90deg,#EEF0EC,#F6F7F5,#EEF0EC);background-size:200% 100%;animation:ptsk 1.4s linear infinite}
+@keyframes ptsk{to{background-position:-200% 0}}
+.pt-top{display:flex;gap:12px;align-items:center}
+.pt-av{width:56px;height:56px;border-radius:50%;object-fit:cover;flex:none;background:var(--ink);color:#fff;display:grid;place-items:center;font-weight:800;font-size:18px;box-shadow:0 0 0 2px var(--sheet),0 0 0 3.5px var(--seal)}
+.pt-top b{display:block;font-size:18px;font-weight:800;font-variation-settings:"wdth" 88;line-height:1.2}
+.pt-top small{display:block;font-size:13px;color:var(--ink-3);margin-top:2px}
+.pt-role{font-size:15px;color:var(--ink-2);line-height:1.45}
+.pt-tags{margin-top:auto;display:flex;flex-wrap:wrap;gap:6px}
+.pt-tags span{font-size:12.5px;font-weight:700;border-radius:99px;padding:4px 10px;background:var(--deal-soft);color:#0B4F33}
+.pt-tags span.lv{background:var(--ink);color:#fff}
+/* Angebot + Vereinbarung */
+.v2-deal{position:relative;background:linear-gradient(180deg,#E6ECE4,var(--paper));padding:96px 0;border-top:1px solid var(--rule)}
+.v2-deal-head{display:flex;justify-content:space-between;align-items:flex-end;gap:32px;flex-wrap:wrap;margin-bottom:40px}
+.v2-deal-head h2{font-size:clamp(40px,5.2vw,68px);max-width:13ch}
+.v2-deal-head p{font-size:18px;color:var(--ink-2);max-width:36ch;font-weight:600}
+.v2-deal-grid{display:grid;grid-template-columns:.9fr 1.1fr;gap:28px;align-items:start}
+.v2-quote{background:var(--sheet);border:1px solid #E3E7E1;border-radius:var(--r-m);padding:30px 30px 26px;box-shadow:0 24px 50px -30px rgba(14,26,43,.35);position:sticky;top:96px}
+.q-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding-bottom:18px;border-bottom:2px solid var(--ink)}
+.q-head h3{font-size:24px;font-weight:850;font-variation-settings:"wdth" 80}
+.q-head p{font-size:14px;color:var(--ink-3);margin-top:2px}
+.q-left{font-size:13px;color:#9A3412;background:#FFF1E6;border-radius:99px;padding:5px 10px;white-space:nowrap}
+.q-left b{font-weight:800}
+.q-lines{list-style:none}
+.q-lines li{display:flex;justify-content:space-between;gap:16px;padding:14px 0;border-bottom:1px dashed var(--rule);font-size:16.5px;font-weight:700}
+.q-lines small{display:block;font-size:13.5px;font-weight:500;color:var(--ink-3);margin-top:2px;line-height:1.4}
+.q-lines em{font-style:normal;white-space:nowrap;color:var(--ink-2);font-weight:600}
+.q-sum{padding-top:14px}
+.q-sum div{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.q-sum s{color:var(--ink-3);font-size:17px}
+.q-sum span{font-size:15px;color:var(--ink-2)}
+.q-you{margin-top:6px}
+.q-you span{font-weight:800;color:var(--ink);font-size:18px}
+.q-you b{font-size:48px;font-weight:850;font-variation-settings:"wdth" 72;color:var(--deal);line-height:1}
+.q-safe{display:flex;gap:12px;align-items:flex-start;margin-top:20px;padding:14px 16px;border-radius:var(--r-m);background:var(--deal-soft);color:#0B4F33;font-size:15px;line-height:1.5}
+.q-safe svg{flex:none;margin-top:1px}
+.q-safe b{color:#073E28}
+.df-steps{display:flex;gap:8px 16px;flex-wrap:wrap;margin-bottom:14px;counter-reset:st;list-style:none}
+.df-steps li{counter-increment:st;font-size:14px;font-weight:600;color:var(--ink-2);display:inline-flex;align-items:center;gap:7px}
+.df-steps li::before{content:counter(st);width:22px;height:22px;border-radius:50%;background:var(--ink);color:#fff;font-weight:800;font-size:12px;display:grid;place-items:center}
+.contract.prefilled{box-shadow:0 0 0 3px rgba(8,122,75,.35),var(--shadow)}
+.pf-hint{display:none;margin:-6px 0 16px;padding:10px 14px;border-radius:var(--r-s);background:var(--deal-soft);color:#0B4F33;font-size:15px;font-weight:600}
+.contract.prefilled .pf-hint{display:block}
+.contract.done .pf-hint{display:none}
+/* Gründer */
+.v2-founder h2{font-size:clamp(36px,4.4vw,56px)}
+/* Preise */
+.pr-grid{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:16px;align-items:stretch}
+.pr-card{background:var(--sheet);border:1px solid #E3E7E1;border-radius:16px;padding:26px;display:flex;flex-direction:column;gap:10px}
+.pr-card h3{font-size:20px;font-weight:800}
+.pr-card p{color:var(--ink-2);font-size:15.5px;line-height:1.5}
+.pr-price{display:flex;align-items:baseline;gap:8px}
+.pr-price b{font-size:40px;font-weight:850;font-variation-settings:"wdth" 74;color:var(--ink)}
+.pr-price span{font-size:14px;color:var(--ink-3)}
+.pr-d1{background:var(--ink);border-color:var(--ink);color:#fff}
+.pr-d1 h3,.pr-d1 .pr-price b{color:#fff}
+.pr-d1 p{color:var(--navy-text)}
+.pr-d1 .btn{margin-top:auto;align-self:flex-start}
+.pr-card:not(.pr-d1) .pr-price b{text-decoration:none}
+/* Schluss */
+.v2-final{background:var(--deal);color:#fff;padding:88px 0;text-align:center}
+.v2-final h2{font-size:clamp(36px,4.8vw,64px);max-width:20ch;margin:0 auto}
+.v2-final .v2-cd{justify-content:center;margin:30px 0 26px}
+.v2-final .cd-row span{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.25);color:#fff}
+.v2-final .cd-row small{color:#CFEBDD}
+.v2-final .cd-row b{color:#fff}
+.v2-final .btn{background:#fff;color:var(--deal);box-shadow:0 10px 24px -10px rgba(0,0,0,.4)}
+.v2-final .btn:hover{background:#F0F7F3}
+.fn-note{margin-top:14px;font-size:14.5px;color:#CFEBDD}
+/* Mit Salesplace arbeiten */
+.work{padding:64px 0}
+.wk-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.wk-card{border:1px solid var(--rule);border-radius:16px;padding:24px;display:flex;flex-direction:column;align-items:flex-start;gap:8px}
+.wk-card h3{font-size:19px;font-weight:800}
+.wk-card p{color:var(--ink-2);font-size:15.5px;max-width:46ch;margin-bottom:8px}
+.wk-card .btn{margin-top:auto}
+@media (max-width:980px){
+  .v2-hero .wrap{grid-template-columns:1fr}
+  .tr-grid{grid-template-columns:1fr;gap:24px}
+  .tr-phone-col{position:static;order:-1}
+  .tr-phone{width:280px}
+  .pt-grid{grid-template-columns:1fr 1fr}
+  .v2-deal-grid{grid-template-columns:1fr}
+  .v2-quote{position:static}
+  .pr-grid{grid-template-columns:1fr}
+}
+@media (max-width:760px){
+  .v2-hero{padding:28px 0 32px}
+  .v2-hero h1{font-size:13.4vw}
+  .v2-hero h1 span{display:block}
+  .v2-hero .lead{font-size:17.5px;margin-top:16px}
+  .v2-mini{grid-template-columns:1fr}
+  .v2-f input{min-height:54px}
+  .v2-cd .cd-row b{font-size:17px}
+  .v2-proof{flex-direction:column;align-items:flex-start}
+  .v2-vn h2{margin-bottom:28px}
+  .vn-head{display:none}
+  .vn-list li{grid-template-columns:1fr;gap:10px;padding:18px 0}
+  .vn-list p{font-size:16.5px}
+  .tr-list{display:flex;overflow-x:auto;gap:8px;scroll-snap-type:x mandatory;margin:0 -20px;padding:0 20px 6px;scrollbar-width:none}
+  .tr-list::-webkit-scrollbar{display:none}
+  .tr-list li{flex:0 0 82%;scroll-snap-align:center}
+  .tr-i{height:100%;border-color:var(--rule);background:var(--paper)}
+  .tr-i:not(.on) .tr-tx span{display:block}
+  .tr-tx b{font-size:17px}.tr-tx span{font-size:14.5px}
+  .pt-grid{grid-template-columns:1fr}
+  .pt-card{min-height:0}
+  .v2-deal{padding:64px 0}
+  .v2-quote{padding:22px 18px}
+  .q-head{flex-direction:column}
+  .q-you b{font-size:40px}
+  .wk-grid{grid-template-columns:1fr}
+  .v2-final{padding:64px 0}
+}
+@media (prefers-reduced-motion:reduce){.pt-skel{animation:none}}
+/* ===================== v3 ===================== */
+.v2-hero h1{font-size:clamp(46px,5.6vw,78px)}
+.v2-hero{padding-top:36px}
+.v2-hero .lead{margin-top:16px;font-size:19px}
+.v3-why{list-style:none;display:grid;gap:9px;margin-top:20px;max-width:620px}
+.v3-why li{display:flex;gap:11px;align-items:center;font-size:16px;line-height:1.4;color:var(--ink-2)}
+.v3-why b{color:var(--ink)}
+.v3-why i{flex:none;width:30px;height:30px;border-radius:9px;background:var(--deal-soft);color:var(--deal);display:grid;place-items:center}
+.v2-offer{margin-top:22px}
+.v2-mini{margin-top:16px}
+/* Feed-Collage */
+.hv{position:relative;height:620px;max-width:520px;justify-self:center;width:100%}
+.hv-card{position:absolute;background:var(--sheet);border:1px solid #E3E7E1;border-radius:18px;box-shadow:0 30px 60px -28px rgba(14,26,43,.45),0 8px 18px -10px rgba(14,26,43,.18)}
+.hv-post{left:0;top:30px;width:280px;padding:12px;rotate:-3deg;z-index:2}
+.hv-post header{display:flex;align-items:center;gap:9px;margin-bottom:10px}
+.hv-post header img{width:34px;height:34px;border-radius:50%;object-fit:cover}
+.hv-post header b{font-size:14px;display:block;line-height:1.1}
+.hv-post header small{font-size:12px;color:var(--ink-3)}
+.hv-rk{font-style:normal;font-weight:700;color:#B8860B}
+.hv-post header em{margin-left:auto;font-style:normal;font-size:11px;font-weight:700;background:var(--deal-soft);color:var(--deal);border-radius:99px;padding:3px 8px}
+.hv-ph{width:100%;aspect-ratio:4/3.4;object-fit:cover;border-radius:11px;display:block}
+.hv-post>p{font-size:13.5px;line-height:1.45;margin:10px 2px 8px}
+.hv-post footer{display:flex;justify-content:space-between;align-items:center;font-size:12.5px;font-weight:700;color:var(--ink-2);padding:0 2px}
+.hv-like{display:inline-flex;align-items:center;gap:5px;color:#E0245E;font-weight:700;font-size:12.5px}
+.hv-chat{right:0;top:150px;width:272px;padding:14px;rotate:2.5deg;z-index:3;display:flex;flex-direction:column;gap:7px}
+.hv-chat header{display:flex;align-items:center;gap:9px;padding-bottom:10px;margin-bottom:3px;border-bottom:1px solid #EEF0EC}
+.hv-chat header img{width:34px;height:34px;border-radius:50%;object-fit:cover}
+.hv-chat header b{display:block;font-size:14px;line-height:1.1}
+.hv-chat header small{font-size:12px;color:var(--deal);font-weight:600}
+.hv-chat p{font-size:13px;line-height:1.4;padding:8px 11px;border-radius:14px;max-width:88%}
+.hv-in{align-self:flex-start;background:#EEF1EC;color:var(--ink);border-bottom-left-radius:4px!important}
+.hv-out{align-self:flex-end;background:var(--deal);color:#fff;border-bottom-right-radius:4px!important}
+.hv-job{left:24px;bottom:0;width:290px;padding:16px 18px;rotate:-1.5deg;z-index:4;display:grid;gap:2px}
+.hv-top{justify-self:start;font-size:11px;font-weight:800;color:#fff;background:var(--deal);border-radius:99px;padding:3px 9px;margin-bottom:6px}
+.hv-job b{font-size:17px}
+.hv-job small{font-size:13px;color:var(--ink-3)}
+.hv-pv{font-weight:800;color:var(--deal);font-size:14.5px;margin-top:6px}
+.hv-go{position:absolute;right:16px;top:12px;background:var(--ink);color:#fff;font-size:12.5px;font-weight:700;border-radius:8px;padding:4px 11px}
+.hv-pause{position:absolute;right:20px;top:60px;z-index:5;display:flex;gap:9px;align-items:center;background:#FFF8E6;border:1px solid #EBD9A6;border-radius:99px;padding:8px 14px 8px 10px;color:#7A5606;box-shadow:0 10px 24px -14px rgba(14,26,43,.4);rotate:3deg}
+.hv-pause b{display:block;font-size:13px;color:#4A3403;line-height:1.1}
+.hv-pause small{font-size:11.5px}
+.hv-vid{position:absolute;right:0;bottom:24px;z-index:6;display:flex;align-items:center;gap:10px;border:1px solid var(--rule);background:var(--sheet);color:var(--ink);border-radius:99px;padding:7px 16px 7px 7px;font:inherit;text-align:left;cursor:pointer;box-shadow:0 14px 30px -16px rgba(14,26,43,.5)}
+.hv-vid i{width:36px;height:36px;border-radius:50%;background:var(--deal);color:#fff;display:grid;place-items:center}
+.hv-vid b{display:block;font-size:14px}
+.hv-vid small{font-size:12px;color:var(--ink-3)}
+.hv-vid:hover{border-color:var(--ink)}
+.vbox{position:fixed;inset:0;z-index:95;background:rgba(8,14,24,.82);display:grid;place-items:center;padding:20px}
+.vbox[hidden]{display:none}
+.vbox-in{position:relative;width:min(420px,100%);aspect-ratio:9/16;max-height:88vh}
+.vbox video{width:100%;height:100%;border-radius:16px;background:#000;object-fit:contain}
+.vbox-x{position:absolute;right:-6px;top:-44px;width:36px;height:36px;border-radius:50%;border:0;background:#fff;color:var(--ink);font-size:16px;cursor:pointer}
+/* Partner v3 */
+.pt-grid{align-items:stretch}
+.pt-card{display:flex;flex-direction:column;align-items:center;text-align:center;gap:0;padding:28px 20px 20px;min-height:0}
+.pt-card .pt-av{width:84px;height:84px;font-size:26px;box-shadow:0 0 0 3px var(--sheet),0 0 0 5px var(--seal);margin-bottom:16px}
+.pt-n{font-size:20px;font-weight:850;font-variation-settings:"wdth" 86;line-height:1.15}
+.pt-s{font-size:13.5px;font-weight:700;color:var(--deal);margin-top:4px}
+.pt-card .pt-role{font-size:14.5px;color:var(--ink-2);line-height:1.45;margin:10px 0 18px;max-width:28ch}
+.pt-lvs{margin-top:auto;width:100%;display:grid;gap:8px}
+.pt-card .pt-live{margin-top:0;width:100%;border-top:0;padding:12px 14px;border-radius:12px;background:var(--paper);text-align:left;align-items:flex-start}
+.pt-card .pt-live svg{margin-top:2px}
+.pt-role{font-size:14.5px}
+.pt-stat{font-size:14px;color:var(--ink-2)}
+.pt-stat b{color:var(--ink)}
+.pt-live{margin-top:auto;display:flex;gap:10px;align-items:center;padding-top:12px;border-top:1px solid #EEF0EC;font-size:14px;color:var(--ink-2)}
+.pt-live svg{flex:none;color:var(--deal)}
+.pt-live b{display:block;color:var(--ink);font-size:14px}
+.pt-miss{color:#9A3412}
+.pt-miss svg{color:#9A3412}
+.pt-miss span{border:1.5px dashed #F0B48A;border-radius:8px;padding:4px 8px}
+@media (max-width:1100px){.hv{transform:scale(.9);transform-origin:50% 0;height:600px}}
+@media (max-width:980px){.hv{transform:none;height:620px;margin-top:28px}}
+@media (max-width:760px){
+  .v3-why{grid-template-columns:1fr;gap:12px}
+  .hv{height:auto;display:grid;gap:14px;margin-top:30px}
+  .hv-card,.hv-pause,.hv-vid{position:relative;left:auto;right:auto;top:auto;bottom:auto;rotate:0deg;width:auto}
+  .hv-post{order:2}.hv-chat{order:3}.hv-job{order:4}
+  .hv-pause{order:1;justify-self:start}
+  .hv-vid{order:5;justify-self:start}
+  .hv-ph{aspect-ratio:4/3}
+}
+
 </style>
 <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
 </head>
@@ -1027,16 +1287,13 @@ footer button:hover,footer a:hover{color:var(--ink);text-decoration:underline}
 <header class="top">
   <div class="wrap">
     <a class="logo" href="#" aria-label="Salesplace, zum Seitenanfang"><span class="l1">sales</span><span class="l2">PLACE</span></a>
-    <nav class="nav" aria-label="Seitenbereiche">
-      <a href="#funktionen">Funktionen</a><a href="#day-ones">Day Ones</a><a href="#preise">Preise</a><a href="#kooperationen">Kooperationen</a><a href="#faq">FAQ</a>
-    </nav>
     <div class="top-right">
       <button class="top-link" type="button" data-open="kontakt">Für Auftraggeber</button>
-      <a class="btn btn-s" href="#vertrag"><span class="cta-l">Auf die Warteliste</span><span class="cta-s">Warteliste</span></a>
+      <a class="btn btn-s" href="#vertrag"><span class="cta-l">Day-One-Platz sichern</span><span class="cta-s">Platz sichern</span></a>
     </div>
   </div>
 </header>
-<div class="livebar" aria-label="Day-One-Plätze">
+<div class="livebar" aria-label="Day-One-Angebot">
   <div class="wrap num">
     <span class="dot" aria-hidden="true"></span>
     <span><b>Day-One-Angebot endet in</b> <span class="num" data-cd>…</span></span>
@@ -1045,82 +1302,132 @@ footer button:hover,footer a:hover{color:var(--ink);text-decoration:underline}
 </div>
 
 <main>
-<!-- ===================== HERO + APP ===================== -->
-<section class="hero" id="app" aria-labelledby="h1">
+<!-- ===================== 1. HERO: Versprechen + Angebot + Mini-Formular ===================== -->
+<section class="hero v2-hero" id="app" aria-labelledby="h1">
   <div class="wrap">
     <div>
-      <h1 class="display" id="h1"><span>Social Media für Closer,</span> <span>Setter &amp;&nbsp;Vertriebler.</span></h1>
-      <p class="lead">Salesplace startet am 3.&nbsp;Januar 2027. Trag dich jetzt kostenlos auf die Warteliste ein und sei ab Tag&nbsp;1 dabei.</p>
-      <ul class="hero-points" style="grid-template-columns:1fr;max-width:500px">
-        <li><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v10H9l-5 4z"/></svg>Livevorträge und Feed zum Weiterlernen</li>
-        <li><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/></svg>Eine Community, die dich pusht</li>
-        <li><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12l4 6-10 12L2 9z"/></svg>Mit einem Klick auf High-Ticket-Jobs bewerben</li>
+      <p class="v2-kicker">Das soziale Netzwerk für Closer, Setter und Vertriebler</p>
+      <h1 class="display" id="h1"><span>Scrollen, das sich</span> <span>auszahlt.</span></h1>
+      <p class="lead">Salesplace ist Social Media nur für den Vertrieb. Statt Tanzvideos und Promi-News siehst du Abschlüsse, Einwände, Jobs und den Alltag von Leuten, die so arbeiten wie du.</p>
+      <ul class="v3-why">
+        <li><i><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></i><span><b>Vertrieb und echtes Leben:</b> der Abschluss um 21 Uhr, das Gym um 6, die Remote-Woche am Meer.</span></li>
+        <li><i><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9.5 2.5h5"/></svg></i><span><b>Kein Endlos-Sog:</b> Nach 5 Minuten kommt eine Atempause.</span></li>
+        <li><i><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 5 6v5c0 4.5 3 8.2 7 10 4-1.8 7-5.5 7-10V6z"/><path d="m9 12 2 2 4-4"/></svg></i><span><b>Echte Verkäufer statt Fake-Gurus:</b> Abzeichen zeigen, wer wirklich abschließt.</span></li>
       </ul>
-      <div class="hero-cta">
-        <a class="btn btn-l" href="#vertrag">Kostenlos auf die Warteliste</a>
-        <p><b style="color:var(--ink)">Die ersten <span data-total>250</span> bekommen das 1.&nbsp;Jahr gratis + <span data-p="pm">3</span>&nbsp;Monate Premium.</b> Dauert 30&nbsp;Sekunden.</p>
+
+      <div class="v2-offer">
+        <span class="seal" data-seal="Day One" style="display:block"></span>
+        <p><b>Die ersten <span data-total>250</span> sind ein Jahr kostenlos dabei.</b> Inklusive <span data-p="pm">3</span>&nbsp;Monate Premium, im Wert von <span class="num" data-p="d1Total">134,88 €</span>.</p>
       </div>
-      <div class="cd" role="timer" aria-label="Das Day-One-Angebot endet mit dem Start am 3. Januar 2027 um 19 Uhr">
-        <p class="cd-t">Mit dem Start endet das Day-One-Angebot:</p>
-        <div class="cd-row num" data-cdt><span><b data-u="d">00</b><small>Tage</small></span><span><b data-u="h">00</b><small>Std</small></span><span><b data-u="m">00</b><small>Min</small></span><span><b data-u="s">00</b><small>Sek</small></span></div>
-        <p class="cd-end">Danach gibt es keine Day-One-Plätze mehr.</p>
-      </div>
+
+      <form class="hero-cta v2-mini" id="heroForm" novalidate>
+        <label class="v2-f"><span>Vorname</span><input id="h-name" autocomplete="given-name" placeholder="Vorname" maxlength="60"></label>
+        <label class="v2-f v2-f-mail"><span>E-Mail</span><input id="h-mail" type="email" inputmode="email" autocomplete="email" placeholder="deine@mail.de" maxlength="120"></label>
+        <button class="btn btn-l" type="submit">Day-One-Platz sichern</button>
+      </form>
+      <ul class="v2-trust">
+        <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>Kostenlos</li><li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>Keine Zahlungsdaten</li><li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>Endet automatisch</li>
+      </ul>
+
     </div>
 
-    <div class="stage-col">
-      <div class="stage">
-        <div class="ntoast" id="ntoast" aria-live="polite"><i id="nt-i"></i><span><b id="nt-b"></b><small id="nt-s"></small></span></div>
-
-        <div class="phone" id="phone">
-          <div class="screen">
-            <div class="notch" aria-hidden="true"></div>
-            <div class="sbar num" aria-hidden="true"><span>9:41</span><span>5G</span></div>
-            <!-- Die echte App im Demo-Modus: keine Datenbank, keine Anmeldung, immer aktuell -->
-            <div class="app-wrap"><div class="app-load" aria-hidden="true"><span class="logo"><span class="l1">sales</span><span class="l2">PLACE</span></span></div><iframe class="app-frame" id="appframe" title="Salesplace App-Demo" data-src="app.html?demo=1" loading="lazy" allow="autoplay"></iframe></div>
-            <!-- Vorstellungsvideo: blendet sich über die Demo -->
-            <div class="vplay paused" id="vplay" aria-hidden="true">
-              <video id="vvid" playsinline preload="none" poster="assets/video/vorstellung.jpg" src="assets/video/vorstellung.mp4"></video>
-              <button type="button" class="vp-x" aria-label="Video schließen und zur Demo zurück">✕</button>
-              <button type="button" class="vp-big" aria-label="Abspielen"><svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg></button>
-              <div class="vp-bar">
-                <button type="button" class="vp-pp" aria-label="Abspielen oder anhalten"><svg class="i-pause" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg><svg class="i-play" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg></button>
-                <input type="range" class="vp-seek" min="0" max="1000" value="0" step="1" aria-label="Im Video springen">
-                <span class="vp-time num">0:00</span>
-                <button type="button" class="vp-mute" aria-label="Ton an oder aus"><svg class="i-vol1" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5h3l5-4v13l-5-4H4z" fill="currentColor"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg><svg class="i-vol0" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5h3l5-4v13l-5-4H4z" fill="currentColor"/><path d="M16.5 9.5l5 5M21.5 9.5l-5 5"/></svg></button>
-                <button type="button" class="vp-full" aria-label="Video vergrößern oder verkleinern"><svg class="i-max" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><svg class="i-min" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg></button>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-      <div class="vbtn-row"><button type="button" class="vbtn" id="vbtn" aria-controls="vplay"><i><svg class="ic-p" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg><svg class="ic-x" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="3" width="10" height="18" rx="2.5"/></svg></i><span><span class="vbtn-t">Vorstellungsvideo</span><small class="vbtn-s">2 Min. ansehen</small></span></button></div>
-      <p class="phone-cap">Die echte App als Demo. Tipp dich gern durch.</p>
+    <div class="hv" aria-label="So sieht dein Feed auf Salesplace aus">
+      <article class="hv-card hv-post">
+        <header><img src="assets/app/profil/sofia.jpg" alt=""><span><b>Sofia</b><small><i class="hv-rk">Performer</i> · vor 12 Minuten</small></span><em>Alltag</em></header>
+        <img class="hv-ph" src="posts/22_balkon-meer.jpg" alt="Laptop auf einem Balkon mit Blick aufs Meer">
+        <p>Remote-Woche am Meer. Gleiche Calls, besseres Wetter. 🌊</p>
+        <footer><span class="hv-like"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.8 4.5c2.1 0 3.6 1.1 4.6 2.6.9-1.5 2.5-2.6 4.6-2.6 3.8 0 5.9 3.9 4.4 7.3C19.5 16.4 12 21 12 21z"/></svg>156</span><span>Kommentieren</span></footer>
+      </article>
+      <article class="hv-card hv-chat" aria-label="Beispiel für einen Chat">
+        <header><img src="assets/app/profil/amira.jpg" alt=""><span><b>Amira</b><small>Setterin · online</small></span></header>
+        <p class="hv-in">Hey Felix, dein Beitrag zum Preis-Einwand war stark. Suchst du gerade was Neues?</p>
+        <p class="hv-out">Ja, ab Februar. Am liebsten High-Ticket.</p>
+        <p class="hv-in">Mein Auftraggeber sucht noch einen Closer. Soll ich euch morgen vorstellen?</p>
+        <p class="hv-out">Mega, sehr gerne! 🤝</p>
+      </article>
+      <article class="hv-card hv-job">
+        <p class="hv-top">Top-Job</p>
+        <b>High-Ticket Closer (Remote)</b>
+        <small>Coaching · DACH</small>
+        <p class="hv-pv">10&nbsp;% Provision pro Abschluss</p>
+        <span class="hv-go">Bewerben</span>
+      </article>
+      <button class="hv-vid" type="button" id="hvVid"><i><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg></i><span><b>Vorstellungsvideo</b><small>2 Min. ansehen</small></span></button>
     </div>
   </div>
 </section>
 
-<div class="ticker" aria-label="Alle Bereiche der App">
-  <div class="ticker-track" id="ticker"></div>
-</div>
+<div hidden><div id="ticker"></div><div id="spec"></div></div>
 
-<!-- ===================== VERTRAG ===================== -->
-<section class="sign-up" id="vertrag" aria-labelledby="h-sign">
+<!-- ===================== 2. VORHER / NACHHER ===================== -->
+<section class="sec v2-vn" aria-labelledby="h-vn">
   <div class="wrap">
-    <div>
-      <h2 class="display" id="h-sign">Dein erster Abschluss heute: dein&nbsp;eigener.</h2>
-      <p class="sign-lead">Trag dich in 30 Sekunden auf die Warteliste ein und sichere dir einen der <span data-total>250</span> Day-One-Plätze. Bezahlt wird nichts.</p>
-      <ol class="steps">
-        <li><div><b>Ausfüllen</b><span>Vorname, Rolle und E-Mail.</span></div></li>
-        <li><div><b>Unterschreiben</b><span>Mit dem Finger, mit Maus oder Touchpad, oder du tippst deinen Namen einfach ein.</span></div></li>
-        <li><div><b>Zugang bekommen</b><span>Am 3.&nbsp;Januar kommt dein Zugang per Mail.</span></div></li>
-      </ol>
-      <div class="no-renew">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 5 6v5c0 4.5 3 8.2 7 10 4-1.8 7-5.5 7-10V6z"/><path d="m9 12 2 2 4-4"/></svg>
-        <span><b>Keine Abofalle.</b> Dein Gratisjahr endet von selbst. Nichts wird abgebucht. Ob du bleibst, entscheidest du.</span>
-      </div>
-    </div>
+    <h2 class="display" id="h-vn">Vertrieb ist hart genug. Du musst es nicht allein machen.</h2>
+    <p class="vn-pain">Du telefonierst den ganzen Tag, hörst dreißigmal Nein und hängst mit deinem Einkommen am nächsten Abschluss. Abends fragt dich keiner, wie es lief. Und wenn du dich weiterbilden willst, landest du bei jemandem, der dir vor allem etwas verkaufen will.</p>
+    <div class="vn-head" aria-hidden="true"><span>Bisher</span><span>Mit Salesplace</span></div>
+    <ul class="vn-list"><li><p class="vn-a"><i><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></i>Abends noch eine Stunde Instagram. Danach fühlst du dich schlechter als vorher und weißt nichts, was dir morgen im Call hilft.</p><p class="vn-b"><i><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></i>Fünf Minuten Salesplace, und du nimmst einen Gedanken mit, den du morgen im Call nutzt.</p></li><li><p class="vn-a"><i><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></i>„Ich muss das mit meiner Frau besprechen.“ Du spürst, wie der Deal gerade stirbt, und dir fällt nichts ein.</p><p class="vn-b"><i><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></i>Im Forum zeigen dir erfahrene Closer, wie sie genau diesen Satz drehen.</p></li><li><p class="vn-a"><i><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></i>Dein Feed ist voller Gurus im Lambo, die dir einen Kurs für ein paar Tausend Euro verkaufen wollen.</p><p class="vn-b"><i><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></i>Hier zeigen Abzeichen und Bewertungen, wer wirklich abschließt.</p></li><li><p class="vn-a"><i><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></i>Du jagst Jobs in Telegram-Gruppen hinterher. Die Provision erfährst du erst im dritten Gespräch, wenn überhaupt.</p><p class="vn-b"><i><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></i>Jede Stelle zeigt die Provision vorab. Auftraggeber zahlen für jeden Kontakt, also meldet sich nur, wer es ernst meint.</p></li><li><p class="vn-a"><i><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></i>Dein bester Monat? Weiß außer dir keiner. Deine schlimmste Woche auch nicht.</p><p class="vn-b"><i><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></i>Du teilst den Abschluss als Moment und bekommst Glückwünsche. Und nach einer harten Woche sind Leute da, die genau wissen, wie sich das anfühlt.</p></li><li><p class="vn-a"><i><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></i>7:30 Uhr, Homeoffice, die Neins von gestern noch im Kopf. Keiner da, der dich anschiebt.</p><p class="vn-b"><i><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></i>Montag bis Freitag um 7:30 Uhr startest du mit dem Motivations-Call, zusammen mit Leuten, die genauso ticken.</p></li></ul>
+  </div>
+</section>
 
-    <form class="contract" id="wl" novalidate aria-labelledby="c-title">
+<!-- ===================== 3. TOUR: die echte App ===================== -->
+<section class="sec tour" id="funktionen" aria-labelledby="h-fn">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2 class="display" id="h-fn">Sieh selbst. Das ist die echte App.</h2>
+      <p>Tipp auf einen Bereich. Das Handy springt genau dorthin.</p>
+    </div>
+    <div class="tr-grid">
+      <ul class="tr-list"><li><button type="button" class="tr-i on" data-go="#jobs" data-el="" aria-pressed="true"><span class="tr-ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13h18"/></svg></span><span class="tr-tx"><b>Jobs mit Provision auf einen Blick</b><span>Du siehst vor der Bewerbung, was du verdienst. Bewerben mit einem Klick, anonym, bis der Auftraggeber dich freischaltet. Top-Jobs stehen oben.</span></span></button></li><li><button type="button" class="tr-i" data-go="#feed" data-el="battle" aria-pressed="false"><span class="tr-ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 17.5 3 6V3h3l11.5 11.5M13 19l6-6M16 16l4 4M19 21l2-2"/></svg></span><span class="tr-tx"><b>Jeden Tag ein Einwand-Battle</b><span>Jeden Tag ein Einwand, den du nur zu gut kennst, und die Community sucht die witzigste Antwort darauf. Wer die meisten Lacher holt, landet im Spotlight.</span></span></button></li><li><button type="button" class="tr-i" data-go="#feed" data-el="momnotes" aria-pressed="false"><span class="tr-ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span><span class="tr-tx"><b>Moments und Notes</b><span>Der Abschluss am Abend, das Gym um 6, der Sonntag ohne Handy: Moments sind 24 Stunden oben im Feed, Notes sind kurze Gedanken für alle.</span></span></button></li><li><button type="button" class="tr-i" data-go="#feed" data-el="swipees" aria-pressed="false"><span class="tr-ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M10 8.5v7l6-3.5z"/></svg></span><span class="tr-tx"><b>Ein Feed, der dich weiterbringt</b><span>Seminar-Ausschnitte, Member-Videos und die Reihe swipees. Du wählst deine Themen selbst, und nach 5 Minuten kommt eine Atempause.</span></span></button></li><li><button type="button" class="tr-i" data-go="#forum" data-el="thread:Einwandbehandlung" aria-pressed="false"><span class="tr-ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v10H9l-5 4z"/></svg></span><span class="tr-tx"><b>Antworten von Leuten, die es können</b><span>Zum Beispiel: Was sagst du auf „Das ist mir zu teuer“? Closer und Setter antworten, die hilfreichsten Antworten stehen oben.</span></span></button></li><li><button type="button" class="tr-i" data-go="#feed" data-el="chcard54" aria-pressed="false"><span class="tr-ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg></span><span class="tr-tx"><b>Start-Challenge für die ersten 14 Tage</b><span>Jeden Tag zwei kleine Aufgaben. Nach zwei Wochen kennst du die Leute, hast deine ersten Punkte und das Challenger-Abzeichen.</span></span></button></li><li><button type="button" class="tr-i" data-go="#profile" data-el="" aria-pressed="false"><span class="tr-ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="5"/><path d="M8.5 12.5 7 22l5-3 5 3-1.5-9.5"/></svg></span><span class="tr-tx"><b>Ein Profil, das für dich verkauft</b><span>Rang, Abzeichen für belegte Erfolge, Medaillen und Bewertungen nach jeder Zusammenarbeit. Auftraggeber sehen sofort, was du kannst.</span></span></button></li></ul>
+      <div class="tr-phone-col"><div class="phone tr-phone"><div class="screen"><div class="notch" aria-hidden="true"></div><div class="sbar num" aria-hidden="true"><span>9:41</span><span>5G</span></div>
+        <div class="app-wrap" id="trWrap"><div class="app-load" aria-hidden="true"><span class="logo"><span class="l1">sales</span><span class="l2">PLACE</span></span></div><iframe class="app-frame" id="trFrame" title="Salesplace App-Demo, Rundgang" data-src="app.html?demo=1#jobs" loading="lazy"></iframe></div></div></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== 4. PARTNER (Autorität) ===================== -->
+<section class="sec partners" id="partner" aria-labelledby="h-pt">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2 class="display" id="h-pt">Von diesen Profis lernst du ab Tag&nbsp;1.</h2>
+      <p>Live-Calls, Beratung und Rabatte, die es nur für Member gibt.</p>
+    </div>
+    <div class="pt-grid" id="ptGrid"><div class="pt-card pt-skel"></div><div class="pt-card pt-skel"></div><div class="pt-card pt-skel"></div><div class="pt-card pt-skel"></div></div>
+  </div>
+</section>
+
+<!-- ===================== 5. ANGEBOT + VEREINBARUNG ===================== -->
+<section class="v2-deal" id="vertrag" aria-labelledby="h-deal">
+  <span id="day-ones" class="anchor"></span>
+  <div class="wrap">
+    <div class="v2-deal-head">
+      <h2 class="display" id="h-deal">Dein erster Abschluss 2027: dein eigener.</h2>
+      <p>Nur <span data-total>250</span> Plätze. Nur bis 3.&nbsp;Januar, 19&nbsp;Uhr. Danach zahlt jeder den normalen Preis.</p>
+    </div>
+    <div class="v2-deal-grid">
+      <div class="v2-quote">
+        <div class="q-head">
+          <div><h3>Angebot für Day Ones</h3><p>Gültig bis 3.&nbsp;Januar 2027, 19&nbsp;Uhr</p></div>
+          <span class="q-left num">Endet in <b data-cd>…</b></span>
+        </div>
+        <ul class="q-lines num">
+          <li><span>Salesplace Plus<small><span data-p="rest">9</span> Monate</small></span><em data-p="d1Plus">89,91 €</em></li>
+          <li><span>Salesplace Premium<small>die ersten <span data-p="pm">3</span> Monate</small></span><em data-p="d1Prem">44,97 €</em></li>
+          <li><span>Live-Calls mit Profis<small>Motivations-Call Mo–Fr um 7:30 Uhr und Partner-Vorträge</small></span><em>inklusive</em></li>
+          <li><span>Alle Partner-Rabatte<small>nur für Member</small></span><em>inklusive</em></li>
+          <li><span>Day-One-Abzeichen<small>für immer in deinem Profil</small></span><em>nur jetzt</em></li>
+        </ul>
+        <div class="q-sum num">
+          <div><span>Regulärer Preis</span><s data-p="d1Total">134,88 €</s></div>
+          <div class="q-you"><span>Dein Preis</span><b>0,00&nbsp;€</b></div>
+        </div>
+        <div class="q-safe">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 5 6v5c0 4.5 3 8.2 7 10 4-1.8 7-5.5 7-10V6z"/><path d="m9 12 2 2 4-4"/></svg>
+          <p><b>Keine Abofalle.</b> Dein Gratisjahr endet von selbst. Nichts wird abgebucht. Ob du bleibst, entscheidest du.</p>
+        </div>
+      </div>
+      <div class="deal-form">
+        <ol class="df-steps"><li>Ausfüllen</li><li>Unterschreiben</li><li>Zugang am 3.&nbsp;Januar per Mail</li></ol>
+        <form class="contract" id="wl" novalidate aria-labelledby="c-title">
       <div class="c-head">
         <div><h3 id="c-title">Day-One-Vereinbarung</h3><p>Dein Eintrag in die Warteliste. Kostenlos, keine Zahlungsdaten.</p></div>
         <span class="seal" data-seal="Day One" style="display:block"></span>
@@ -1129,6 +1436,7 @@ footer button:hover,footer a:hover{color:var(--ink);text-decoration:underline}
       <input type="hidden" name="abo" id="f-abo" value="dayone">
 
       <div id="wl-body">
+        <p class="pf-hint">Fast geschafft. Jetzt nur noch unterschreiben und den Haken setzen.</p>
         <p class="clause">
           Ich,
           <span class="blank"><input aria-label="Vorname" id="f-name" name="name" autocomplete="given-name" placeholder="Vorname" maxlength="60" required></span>,
@@ -1173,216 +1481,86 @@ footer button:hover,footer a:hover{color:var(--ink);text-decoration:underline}
         </div>
       </div>
     </form>
-  </div>
-</section>
-
-<!-- ===================== FUNKTIONEN ===================== -->
-<section class="sec" id="funktionen" aria-labelledby="h-fn">
-  <div class="wrap">
-    <div class="sec-head">
-      <h2 class="display" id="h-fn">Was du auf Salesplace machen kannst</h2>
-      <p>Alles, was dein Vertriebsalltag braucht, in einer App. Fahr über einen Bereich, um die Details zu sehen.</p>
-    </div>
-    <div class="spec" id="spec"></div>
-
-    <h3 class="soon-h">Bald verfügbar</h3>
-    <ul class="soon-list">
-      <li><span class="ico-s"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h6v6H5zM13 14h6v6h-6zM11 7h4a3 3 0 0 1 3 3v4M13 17H9a3 3 0 0 1-3-3v-4"/></svg></span><div><b>Closer Arena</b><span>Tritt im 1-gegen-1-Duell gegen andere Member an und zeig, wer den besten Einwand-Konter hat.</span></div></li>
-      <li><span class="ico-s"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="15" height="14" rx="2"/><path d="M17 10l5-3v10l-5-3z"/></svg></span><div><b>Livestreams von unseren Partnern</b><span>Lerne live von erfahrenen Closern und Ausbildern und stell deine Fragen direkt.</span></div></li>
-      <li><span class="ico-s"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></span><div><b>Live-Events</b><span>Triff die Community bei Online- und Vor-Ort-Events.</span></div></li>
-    </ul>
-  </div>
-</section>
-
-<!-- ===================== DAY ONES ===================== -->
-<section class="deal" id="day-ones" aria-labelledby="h-deal">
-  <div class="wrap split">
-    <div class="deal-copy">
-      <h2 class="display" id="h-deal"><span class="dh-a">Gut: Einer von Tausend.</span><span class="dh-b">Besser: 1 von <span data-total>250</span>.</span></h2>
-      <p>Pro Land nehmen wir vorerst maximal 1.000 Member auf, und nur die ersten <span data-total>250</span> werden Day Ones.</p>
-      <ul class="perks">
-        <li><i><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></i><div><b>1. Jahr kostenlos</b><span>Statt <span data-p="d1Total">39,96 €</span>. Endet danach automatisch, ohne Kündigung.</span></div></li>
-        <li><i><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 5 6v5c0 4.5 3 8.2 7 10 4-1.8 7-5.5 7-10V6z"/></svg></i><div><b>Exklusives Day-One-Abzeichen</b><span>Für immer sichtbar in deinem Profil.</span></div></li>
-        <li><i><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg></i><div><b>Von Anfang an Teil der Community</b><span>Du bist von Tag 1 dabei, und alle werden dich kennen.</span></div></li>
-        <li><i><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg></i><div><b>Die ersten <span data-p="pm">3</span> Monate Premium aufs Haus</b><span>Im Wert von <span data-p="d1Prem">29,97 €</span>. Jobs 24 h früher, 10 Bewerbungen im Monat, Fragen an die Sprecher der Live-Vorträge.</span></div></li>
-      </ul>
-      <div class="tally">
-        <div class="tally-row"><span><b>Nur <span data-total>250</span> Plätze, nur bis 3.&nbsp;Januar, 19&nbsp;Uhr.</b> Endet in <span class="num" data-cd>…</span></span></div>
-      </div>
-      <a class="btn btn-l" href="#vertrag">Day-One-Platz sichern</a>
-    </div>
-
-    <div style="display:flex;align-items:center;justify-content:center;align-self:stretch">
-      <div class="member" aria-hidden="true" style="width:92%;max-width:420px;margin:0">
-        <div class="mrow"><span class="logo"><span class="l1">sales</span><span class="l2">PLACE</span></span><span class="seal" data-seal="Day One" style="display:block"></span></div>
-        <div class="mrow"><div><b>Day One</b><small>Salesplace, Mitglied seit 2026</small></div><small class="num">Nr. ___ / <span data-total>250</span></small></div>
       </div>
     </div>
   </div>
 </section>
 
-<!-- ===================== GRÜNDER ===================== -->
-<section class="sec founder" aria-labelledby="h-founder">
+<!-- ===================== 6. GRÜNDER ===================== -->
+<section class="sec founder v2-founder" aria-labelledby="h-founder">
   <div class="wrap">
     <img src="assets/app/elias_gruender.jpg" onerror="this.onerror=null;this.src='assets/app/elias_portraet_eng.jpg'" alt="Elias, Gründer von Salesplace" width="720" height="1290" loading="lazy">
     <div>
-      <h2 class="display" id="h-founder">Gebaut für Leute, die vom Verkaufen&nbsp;leben. <span style="color:var(--deal)">Heute und in zehn&nbsp;Jahren.</span></h2>
-      <p>Ich bin Elias, Gründer von Salesplace. Der Vertrieb erlebt gerade seinen größten Umbruch seit Jahrzehnten. KI schreibt Nachrichten, sucht Leads und vereinbart Termine. Wer nur das kann, wird es schwer haben. Wer sich weiterentwickelt, Vertrauen aufbaut und abschließt, wird gefragter sein als je zuvor.</p>
-      <p>Meine Vision: die größte Plattform für Closer, Setter und Vertriebler, damit keiner von uns auf der Strecke bleibt. Ein Ort, an dem jeder, der vom Verkaufen lebt, alles für seinen Erfolg findet: Auftraggeber, Wissen von Profis, ehrlichen Austausch und eine Community, die dich antreibt. Wir starten im deutschsprachigen Raum und wachsen von dort Land für Land. Wer jetzt dabei ist, baut diese Plattform von Anfang an mit auf.</p>
-      <ul class="founder-list">
-        <li><b>Verbinden:</b> Closer, Setter, Vertriebler und Auftraggeber an einem Ort.</li>
-        <li><b>Wachsen:</b> Wissen, Feedback und Vorbilder für deinen nächsten Schritt.</li>
-        <li><b>Feiern:</b> Jeder Erfolg wird gesehen.</li>
-      </ul>
+      <h2 class="display" id="h-founder">Warum ich Salesplace baue.</h2>
+      <p>Ich bin Elias. KI schreibt heute Nachrichten, sucht Leads und vereinbart Termine. Wer nur das kann, wird es schwer haben. Wer Vertrauen aufbaut und abschließt, wird gefragter sein als je zuvor.</p>
+      <p>Deshalb baue ich den Ort, an dem jeder, der vom Verkaufen lebt, alles für seinen Erfolg findet: Auftraggeber, Wissen von Profis und eine Community, die dich antreibt. Wer jetzt dabei ist, baut Salesplace von Anfang an mit auf.</p>
       <p class="founder-sig">Elias</p>
     </div>
   </div>
 </section>
 
-<!-- ===================== PREISE ===================== -->
-<section class="sec" id="preise" aria-labelledby="h-preise">
+<!-- ===================== 7. PREISANKER ===================== -->
+<section class="sec v2-price" id="preise" aria-labelledby="h-preise">
   <div class="wrap">
     <div class="sec-head">
-      <h2 class="display" id="h-preise">Klare Preise. Kein Kleingedrucktes.</h2>
-      <p>Als Day One zahlst du im ersten Jahr nichts. Danach entscheidest du selbst, ob und mit welchem Paket du bleibst.</p>
+      <h2 class="display" id="h-preise">Ab dem 3.&nbsp;Januar kostet Salesplace Geld.</h2>
+      <p>Wer jetzt Day One wird, zahlt im ersten Jahr nichts.</p>
     </div>
-    <div class="offer">
-      <div class="plan basic" hidden>
-        <h3>Basic</h3>
-        <div class="price num"><b>Kostenlos</b><span>ohne Abo</span></div>
-        <p class="sub">Gilt automatisch nach dem 7-Tage-Test, wenn du kein Abo abschließt.</p>
-        <ul>
-          <li><b>Jobs:</b> 1 Bewerbung pro Monat</li>
-          <li><b>Community:</b> Feed, Jobs und Forum lesen</li>
-        </ul>
-        <a class="btn btn-l btn-ghost" href="#vertrag">Kostenlos starten</a>
+    <div class="pr-grid">
+      <div class="pr-card pr-d1">
+        <h3>Day One</h3>
+        <p class="pr-price num"><b>0&nbsp;€</b><span>im 1. Jahr</span></p>
+        <p>Plus und die ersten <span data-p="pm">3</span>&nbsp;Monate Premium. Nur für die ersten <span data-total>250</span>.</p>
+        <a class="btn btn-l" href="#vertrag">Day-One-Platz sichern</a>
       </div>
-      <div class="plan best">
-        <h3>Day One <small>Nur <span data-total>250</span> Plätze</small></h3>
-        <div class="price num"><b>Kostenlos</b><span>im 1. Jahr</span></div>
-        <p class="sub num">Statt <span data-p="d1Total">59,94 €</span> (<span data-p="pm">3</span> × <span data-p="premiumM">9,99 €</span> Premium + <span data-p="rest">9</span> × <span data-p="plus">3,33 €</span> Plus). Endet automatisch.</p>
-        <ul>
-          <li><b>Jobs:</b> 10 Bewerbungen pro Monat (erste <span data-p="pm">3</span> Monate)</li>
-          <li><b>Community:</b> Feed, Stories, Forum und Nachrichten</li>
-          <li><b>Live:</b> Partner-Vorträge, Motivations-Call und Gastbeiträge</li>
-          <li><b>Erfolge:</b> Punkte, Ränge, Medaillen und Abzeichen</li>
-          <li><b>Partner-Deals:</b> alle Rabatte unserer Partner</li>
-          <li><b>Live-Chat:</b> Fragen direkt an den Sprecher (erste <span data-p="pm">3</span> Monate)</li>
-          <li><b>Vorsprung:</b> neue Jobs 24&nbsp;h früher (erste <span data-p="pm">3</span> Monate)</li>
-          <li><b>Nur für Day Ones:</b> exklusives Abzeichen und neue Funktionen als Erste testen</li>
-        </ul>
-        <a class="btn btn-l" href="#vertrag" data-abo="dayone">Day-One-Platz sichern</a>
-        <p class="left">Nur bis 3.&nbsp;Januar, 19&nbsp;Uhr. Endet in <span class="num" data-cd>…</span></p>
-      </div>
-      <div class="plan">
+      <div class="pr-card">
         <h3>Plus</h3>
-        <div class="price num"><b data-p="plus">9,99 €</b><span>im Monat</span></div>
-        <p class="sub num">Oder <span data-p="plusY">107,89 €</span> im Jahr<span data-save="savePlusY" style="display:none">, du sparst <span data-p="savePlusY">0</span> %</span>. Inklusive 1 Monat Premium.</p>
-        <ul>
-          <li><b>Jobs:</b> 5 Bewerbungen pro Monat</li>
-          <li><b>Community:</b> Feed, Stories, Forum und Nachrichten</li>
-          <li><b>Live:</b> Partner-Vorträge, Motivations-Call und Gastbeiträge</li>
-          <li><b>Erfolge:</b> Punkte, Ränge, Medaillen und Abzeichen</li>
-          <li><b>Partner-Deals:</b> alle Rabatte unserer Partner</li>
-        </ul>
-        <a class="btn btn-l btn-ghost" href="#vertrag" data-abo="plus">Für Plus vormerken</a>
+        <p class="pr-price num"><b data-p="plus">9,99 €</b><span>im Monat</span></p>
+        <p>5 Bewerbungen im Monat, Feed, Forum, Nachrichten, Live-Calls und Partner-Rabatte.</p>
       </div>
-      <div class="plan prem">
-        <h3>Premium <small>Preis-Leistung</small></h3>
-        <div class="price num"><b data-p="premiumM">14,99 €</b><span>im Monat</span></div>
-        <p class="sub num">Oder <span data-p="premiumY">161,89 €</span> im Jahr<span data-save="saveY" style="display:none">, du sparst <span data-p="saveY">0</span> %</span>.</p>
-        <ul>
-          <li><b>Jobs:</b> 10 Bewerbungen pro Monat</li>
-          <li><b>Community:</b> Feed, Stories, Forum und Nachrichten</li>
-          <li><b>Live:</b> Partner-Vorträge, Motivations-Call und Gastbeiträge</li>
-          <li><b>Erfolge:</b> Punkte, Ränge, Medaillen und Abzeichen</li>
-          <li><b>Partner-Deals:</b> alle Rabatte unserer Partner</li>
-          <li><b>Live-Chat:</b> Fragen direkt an den Sprecher</li>
-          <li><b>Vorsprung:</b> neue Jobs 24&nbsp;h vor allen anderen</li>
-          <li><b>Offline-Event:</b> einmal im Jahr live dabei</li>
-        </ul>
-        <a class="btn btn-l" href="#vertrag" data-abo="premium">Für Premium vormerken</a>
+      <div class="pr-card">
+        <h3>Premium</h3>
+        <p class="pr-price num"><b data-p="premiumM">14,99 €</b><span>im Monat</span></p>
+        <p>Alles aus Plus, dazu 10 Bewerbungen im Monat, Jobs 24&nbsp;h früher und Fragen an die Sprecher.</p>
       </div>
-    </div>
-    <div class="cmp">
-      <h3>Was steckt in welchem Abo?</h3>
-      <div class="matrix" role="table" aria-label="Abo-Vergleich">
-        <div class="m-row m-head" role="row"><div class="m-feat" role="columnheader">Pro 30 Tage</div><div class="m-col" role="columnheader">Basic</div><div class="m-col" role="columnheader">Plus</div><div class="m-col pc" role="columnheader">Premium</div></div>
-        <div class="m-row" role="row"><div class="m-feat" role="rowheader"><b>Preis im Monat</b></div><div class="m-col" role="cell">Kostenlos</div><div class="m-col num" role="cell" data-p="plus">9,99 €</div><div class="m-col pc num" role="cell" data-p="premiumM">14,99 €</div></div>
-        <div class="m-row" role="row"><div class="m-feat" role="rowheader"><b>Bewerbungen auf Jobs</b></div><div class="m-col num" role="cell">1</div><div class="m-col num" role="cell">5</div><div class="m-col pc num" role="cell">10</div></div>
-        <div class="m-row" role="row"><div class="m-feat" role="rowheader"><b>Neue Jobs sehen</b></div><div class="m-col" role="cell">normal</div><div class="m-col" role="cell">normal</div><div class="m-col pc" role="cell">24&nbsp;h früher</div></div>
-        <div class="m-row" role="row"><div class="m-feat" role="rowheader"><b>Feed, Jobs und Forum lesen</b></div><div class="m-col" role="cell"><i class="ok" aria-label="enthalten"></i></div><div class="m-col" role="cell"><i class="ok" aria-label="enthalten"></i></div><div class="m-col pc" role="cell"><i class="ok" aria-label="enthalten"></i></div></div>
-        <div class="m-row" role="row"><div class="m-feat" role="rowheader"><b>Posten, Fragen stellen, Mitgliedern schreiben</b></div><div class="m-col" role="cell"></div><div class="m-col" role="cell"><i class="ok" aria-label="enthalten"></i></div><div class="m-col pc" role="cell"><i class="ok" aria-label="enthalten"></i></div></div>
-        <div class="m-row" role="row"><div class="m-feat" role="rowheader"><b>Punkte, Medaillen und Abzeichen</b></div><div class="m-col" role="cell"></div><div class="m-col" role="cell"><i class="ok" aria-label="enthalten"></i></div><div class="m-col pc" role="cell"><i class="ok" aria-label="enthalten"></i></div></div>
-        <div class="m-row" role="row"><div class="m-feat" role="rowheader"><b>Motivations-Call und Gastbeiträge live</b></div><div class="m-col" role="cell"></div><div class="m-col" role="cell"><i class="ok" aria-label="enthalten"></i></div><div class="m-col pc" role="cell"><i class="ok" aria-label="enthalten"></i></div></div>
-        <div class="m-row" role="row"><div class="m-feat" role="rowheader"><b>Partner-Rabatte</b></div><div class="m-col" role="cell"></div><div class="m-col" role="cell"><i class="ok" aria-label="enthalten"></i></div><div class="m-col pc" role="cell"><i class="ok" aria-label="enthalten"></i></div></div>
-        <div class="m-row" role="row"><div class="m-feat" role="rowheader"><b>Wöchentliche Partner-Vorträge live</b></div><div class="m-col" role="cell"></div><div class="m-col" role="cell"><i class="ok" aria-label="enthalten"></i></div><div class="m-col pc" role="cell"><i class="ok" aria-label="enthalten"></i></div></div>
-        <div class="m-row" role="row"><div class="m-feat" role="rowheader"><b>Fragen an den Sprecher im Live-Chat</b></div><div class="m-col" role="cell"></div><div class="m-col" role="cell"></div><div class="m-col pc" role="cell"><i class="ok" aria-label="enthalten"></i></div></div>
-        <div class="m-row" role="row"><div class="m-feat" role="rowheader"><b>Jährliches Offline-Event</b></div><div class="m-col" role="cell"></div><div class="m-col" role="cell"></div><div class="m-col pc" role="cell"><i class="ok" aria-label="enthalten"></i></div></div>
-      </div>
-      <p class="note">Basic bekommst du nach dem 7-Tage-Test automatisch, wenn du kein Abo abschließt. Day Ones haben im 1.&nbsp;Jahr Plus und in den ersten <span data-p="pm">3</span>&nbsp;Monaten Premium.</p>
     </div>
   </div>
 </section>
 
-<!-- ===================== SCHLUSS-CTA ===================== -->
-<section class="final" aria-labelledby="h-final">
-  <div class="wrap">
-    <div>
-      <h2 class="display" id="h-final">Jeder gute Closer weiß: Wer zögert, verliert den&nbsp;Deal.</h2>
-      <p>Bis zum Start am 3.&nbsp;Januar um 19&nbsp;Uhr bekommst du als Day One das 1.&nbsp;Jahr gratis und <span data-p="pm">3</span>&nbsp;Monate Premium, im Wert von <span data-p="d1Total">149,88 €</span>. Wer danach kommt, testet 7&nbsp;Tage und zahlt für Plus <span data-p="plus">9,99 €</span> im Monat.</p>
-    </div>
-    <div>
-      <div class="tally" style="max-width:none">
-        <div class="tally-row"><span><b>Day-One-Angebot endet in <span class="num" data-cd>…</span></b></span></div>
-      </div>
-      <a class="btn btn-l" href="#vertrag">Day-One-Platz sichern</a>
-    </div>
-  </div>
-</section>
-
-<!-- ===================== FAQ ===================== -->
+<!-- ===================== 8. FAQ (Einwände) ===================== -->
 <section class="sec faq" id="faq" aria-labelledby="h-faq">
   <div class="wrap">
     <div class="faq-aside">
-      <h2 class="display" id="h-faq">Häufige Fragen</h2>
-      <p>Noch etwas offen? Schreib uns an <a href="mailto:info@salesplace.de">info@salesplace.de</a>.</p>
+      <h2 class="display" id="h-faq">Noch Fragen?</h2>
+      <p>Schreib uns an <a href="mailto:info@salesplace.de">info@salesplace.de</a>.</p>
     </div>
-    <div>
-      <details><summary>Wann startet Salesplace?<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></summary><p>Am Sonntag, 3. Januar 2027, um 19 Uhr mit dem Start-Livestream. Alle auf der Warteliste bekommen zum Start eine Mail mit ihrem Zugang. Die ersten <span data-total>250</span> sind als Day Ones das erste Jahr gratis dabei. Mit dem Start endet das Day-One-Angebot.</p></details>
-      <details><summary>Was kostet Salesplace?<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></summary><p>Plus kostet <span data-p="plus">9,99 €</span> im Monat oder <span data-p="plusY">107,89 €</span> im Jahr und enthält 1 Monat Premium. Premium kostet <span data-p="premiumM">14,99 €</span> im Monat oder <span data-p="premiumY">161,89 €</span> im Jahr. Die ersten <span data-total>250</span> Member (Day Ones) bekommen 1 Jahr Mitgliedschaft gratis und die ersten <span data-p="pm">3</span> Monate Premium aufs Haus. Auftraggeber zahlen kein Abo, sondern nur <span data-p="unlock">25 €</span> pro freigeschaltetem Kandidaten – sonst nichts, auch nicht bei einer Einstellung.</p></details>
-      <details><summary>Ist Salesplace seriös?<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></summary><p>Auftraggeber veröffentlichen ihre Jobs mit Vergütung und zahlen für jeden Kandidaten, den sie freischalten. Wer nur Spam verschicken will, hat hier wenig davon. Nach jeder Zusammenarbeit bewertet ihr euch gegenseitig, und auffällige Profile kannst du melden und blockieren.</p></details>
-      <details><summary>Warum nicht einfach LinkedIn oder Telegram-Gruppen?<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></summary><p>Dort gehen gute Jobs zwischen Werbung und Spam unter. Auf Salesplace siehst du die Vergütung vorab, die besten Antworten im Forum stehen oben, und dein Profil zeigt deine Erfolge mit Rang, Abzeichen und Bewertungen.</p></details>
-      <details><summary>Verlängert sich mein Day-One-Jahr automatisch?<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></summary><p>Nein. Nach 12 Monaten endet es von selbst, ohne Kündigung und ohne Abbuchung. Wir erinnern dich rechtzeitig per Mail. Wenn du bleiben willst, wählst du dein Paket selbst aus.</p></details>
-      <details><summary>Warum soll ich unterschreiben?<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></summary><p>Weil du dir einen von nur <span data-total>250</span> Plätzen reservierst. Die Unterschrift ist dein Handschlag mit uns. Sie kostet nichts und verpflichtet dich zu nichts.</p></details>
-      <details><summary>Ich habe noch keine Erfahrung im Vertrieb. Ist das was für mich?<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></summary><p>Ja. Viele starten als Setter. Im Feed lernst du mit kurzen Inhalten, im Forum bekommst du Antworten von erfahrenen Closern, und in den Live-Calls unserer Partner lernst du direkt von Profis.</p></details>
-      <details><summary>Wie funktioniert es für Auftraggeber?<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></summary><p>Du veröffentlichst deinen Job anonym. Closer und Setter bewerben sich mit ihrem Profil. Erst wenn du einen Kontakt freischaltest, seht ihr euch gegenseitig. Stellst du jemanden ein, kostet dich das nichts extra. So bleibt alles fair und nachvollziehbar.</p></details>
-    </div>
+    <div><details><summary>Kostet mich das wirklich nichts?<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></summary><p>Ja. Als Day One zahlst du im ersten Jahr nichts und gibst keine Zahlungsdaten an. Du bekommst 9&nbsp;Monate Plus und die ersten <span data-p="pm">3</span>&nbsp;Monate Premium geschenkt.</p></details><details><summary>Verlängert sich mein Day-One-Jahr automatisch?<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></summary><p>Nein. Nach 12 Monaten endet es von selbst, ohne Kündigung und ohne Abbuchung. Wir erinnern dich rechtzeitig per Mail. Wenn du bleiben willst, wählst du dein Paket selbst aus.</p></details><details><summary>Warum soll ich unterschreiben?<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></summary><p>Weil du dir einen von nur <span data-total>250</span> Plätzen reservierst. Die Unterschrift ist dein Handschlag mit uns. Sie kostet nichts und verpflichtet dich zu nichts.</p></details><details><summary>Ist Salesplace seriös?<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></summary><p>Auftraggeber veröffentlichen ihre Jobs mit Vergütung und zahlen für jeden Kandidaten, den sie freischalten. Wer nur Spam verschicken will, hat hier wenig davon. Nach jeder Zusammenarbeit bewertet ihr euch gegenseitig, und auffällige Profile kannst du melden und blockieren.</p></details><details><summary>Was ist anders als bei Instagram, TikTok oder LinkedIn?<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></summary><p>Dort konkurriert dein Vertriebswissen mit Tanzvideos, Promi-News und Werbung, und der Feed hört nie auf. Auf Salesplace teilen Leute aus dem Vertrieb ihren Alltag: Abschlüsse und Learnings genauso wie das Leben drumherum. Du wählst deine Themen selbst, und nach 5 Minuten bekommst du eine Atempause. Dazu kommen Dinge, die es dort nicht gibt: Jobs mit Provision, das tägliche Einwand-Battle und ein Profil mit belegten Erfolgen.</p></details><details><summary>Warum nicht einfach Telegram- oder WhatsApp-Gruppen?<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></summary><p>Dort gehen gute Jobs zwischen Spam und Fake-Angeboten unter, und niemand weiß, wer wirklich abschließt. Auf Salesplace siehst du die Provision vorab, Auftraggeber zahlen für jeden Kontakt, und nach jeder Zusammenarbeit bewertet ihr euch gegenseitig.</p></details><details><summary>Ich habe noch keine Erfahrung im Vertrieb. Ist das was für mich?<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></summary><p>Ja. Viele starten als Setter. Im Feed lernst du mit kurzen Inhalten, im Forum bekommst du Antworten von erfahrenen Closern, und in den Live-Calls unserer Partner lernst du direkt von Profis. Die Start-Challenge führt dich durch deine ersten 14 Tage.</p></details><details><summary>Wie viel Zeit muss ich investieren?<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></summary><p>So viel du willst. Fünf Minuten am Morgen reichen für ein paar Beiträge und einen Lacher im Einwand-Battle. In den ersten 14 Tagen gibt dir die Start-Challenge jeden Tag zwei kleine Aufgaben.</p></details><details><summary>Wie funktioniert das Einwand-Battle?<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></summary><p>Es geht ums Lachen, nicht ums Lernen. Jeden Tag gibt es einen Einwand, den jeder aus dem Vertrieb kennt, und du schickst die witzigste Antwort, die dir einfällt. Die 2 Antworten mit den meisten Likes kommen um 0 Uhr ins Finale, der Sieger steht im Spotlight.</p></details><details><summary>Was bringen Rang, Abzeichen und Medaillen?<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></summary><p>Sie zeigen, was du kannst, ohne dass du es behaupten musst. Medaillen sammelst du durch Aktivität und Lob, Abzeichen gibt es für belegte Erfolge, zum Beispiel High-Ticket für einen nachgewiesenen Abschluss ab 5.000 € oder Verified für einen bestätigten Ausweis. Auftraggeber sehen das in deinem Profil.</p></details><details><summary>Sehen Auftraggeber sofort meine Daten?<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></summary><p>Nein. Du bewirbst dich mit deinem Profil. Erst wenn ein Auftraggeber dich freischaltet, seht ihr euch gegenseitig und könnt direkt Kontakt aufnehmen.</p></details><details><summary>Kann ich Kollegen einladen?<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></summary><p>Ja. Nach deiner Anmeldung bekommst du einen Link, den du per WhatsApp teilen kannst. Solange es Day-One-Plätze gibt, sichern sich deine Kollegen damit auch ihr Gratisjahr.</p></details><details><summary>Wann startet Salesplace?<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></summary><p>Am Sonntag, 3. Januar 2027, um 19 Uhr mit dem Start-Livestream. Alle auf der Warteliste bekommen zum Start eine Mail mit ihrem Zugang. Mit dem Start endet das Day-One-Angebot.</p></details><details><summary>Was kostet Salesplace nach dem Start?<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></summary><p>Plus kostet <span data-p="plus">9,99 €</span> im Monat, Premium <span data-p="premiumM">14,99 €</span> im Monat. Wer nach dem Start kommt, kann 7 Tage testen und danach ein Abo wählen. Ein Gratisjahr gibt es dann nicht mehr.</p></details><details><summary>Ich bin Auftraggeber. Was kostet mich das?<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></summary><p>Kein Abo. Du veröffentlichst deinen Job anonym und zahlst nur <span data-p="unlock">25 €</span> pro Kandidat, den du freischaltest. Stellst du jemanden ein, kostet dich das nichts extra.</p></details></div>
   </div>
 </section>
 
-<section class="biz" aria-label="Für Auftraggeber">
+<!-- ===================== 9. SCHLUSS ===================== -->
+<section class="v2-final" aria-labelledby="h-final">
   <div class="wrap">
-    <p><b>Du suchst Closer oder Setter?</b> Veröffentliche deinen Job anonym. Kein Abo: Du zahlst nur <span data-p="unlock">25 €</span> pro freigeschaltetem Kandidaten. Keine Gebühr bei Einstellung.</p>
-    <button class="btn btn-s" type="button" data-open="kontakt">Stellenangebot einreichen</button>
+    <h2 class="display" id="h-final">Jeder gute Closer weiß: Wer zögert, verliert den&nbsp;Deal.</h2>
+    <div class="cd v2-cd dk" role="timer" aria-label="Restzeit des Day-One-Angebots">
+      <div class="cd-row num" data-cdt><span><b data-u="d">00</b><small>Tage</small></span><span><b data-u="h">00</b><small>Std</small></span><span><b data-u="m">00</b><small>Min</small></span><span><b data-u="s">00</b><small>Sek</small></span></div>
+    </div>
+    <a class="btn btn-l" href="#vertrag">Day-One-Platz sichern</a>
+    <p class="fn-note">Kostenlos, keine Zahlungsdaten, endet automatisch.</p>
   </div>
 </section>
 
-<section class="sec koop" id="kooperationen" aria-labelledby="h-koop">
+<!-- ===================== 10. MIT SALESPLACE ARBEITEN ===================== -->
+<section class="sec work" id="kooperationen" aria-labelledby="h-work">
   <div class="wrap">
-    <div class="sec-head">
-      <h2 class="display" id="h-koop">Kooperationen</h2>
-      <p>Du hast ein Tool, ein Training oder eine Community für Vertriebler? Lass uns gemeinsam etwas für Closer, Setter und Vertriebler aufbauen.</p>
+    <div class="wk-grid">
+      <div class="wk-card"><h3>Du suchst Closer oder Setter?</h3><p>Veröffentliche deinen Job anonym. Kein Abo: Du zahlst nur <span data-p="unlock">25 €</span> pro freigeschaltetem Kandidaten. Keine Gebühr bei Einstellung.</p><button class="btn btn-s btn-ghost" type="button" data-open="kontakt">Stellenangebot einreichen</button></div>
+      <div class="wk-card"><h3>Du hast ein Tool, Training oder eine Community?</h3><p>Biete Member-Rabatte an, halte Live-Vorträge oder plane mit uns Events für die Community.</p><a class="btn btn-s btn-ghost" href="mailto:info@salesplace.de?subject=Kooperation%20mit%20Salesplace">Kooperation anfragen</a></div>
     </div>
-    <ul class="koop-list">
-      <li><b>Partner-Deals</b><span>Biete dein Tool oder deinen Service mit Rabatt exklusiv für unsere Member an.</span></li>
-      <li><b>Live-Vorträge</b><span>Halte wöchentliche Vorträge für unsere Plus- und Premium-Member und zeig, was du kannst.</span></li>
-      <li><b>Events</b><span>Plane mit uns Online- oder Vor-Ort-Events für die Community.</span></li>
-    </ul>
-    <a class="btn btn-l btn-ghost" href="mailto:info@salesplace.de?subject=Kooperation%20mit%20Salesplace">Kooperation anfragen</a>
   </div>
 </section>
 </main>
+<div class="vbox" id="vbox" role="dialog" aria-modal="true" aria-label="Vorstellungsvideo" hidden><div class="vbox-in"><button type="button" class="vbox-x" aria-label="Video schließen">✕</button><video id="vboxV" controls playsinline preload="none" poster="assets/video/vorstellung.jpg" src="assets/video/vorstellung.mp4"></video></div></div>
 
 <footer>
   <div class="wrap">
@@ -1410,7 +1588,7 @@ footer button:hover,footer a:hover{color:var(--ink);text-decoration:underline}
 </section>
 <div class="dock" id="dock" aria-hidden="true">
   <div><b>Day One endet in</b><small class="num" data-cd>…</small></div>
-  <a class="btn btn-s" href="#vertrag" tabindex="-1">Eintragen</a>
+  <a class="btn btn-s" href="#vertrag" tabindex="-1">Platz sichern</a>
 </div>
 
 <!-- ===================== MODALS ===================== -->
@@ -1912,6 +2090,78 @@ document.querySelectorAll('[data-seal]').forEach(e=>{e.innerHTML=CHSeal(e.datase
 })();
 sizePad();applyPrices();drawSpots();loadSettings();pollCount();setInterval(pollCount,60000);
 document.fonts&&document.fonts.ready.then(sizePad);
+
+/* ===== v3: Vorstellungsvideo ===== */
+(function(){ const b=document.getElementById('hvVid'), m=document.getElementById('vbox'), v=document.getElementById('vboxV'); if(!b||!m||!v) return;
+  const close=()=>{ v.pause(); m.hidden=true; document.documentElement.classList.remove('vlock'); b.focus(); };
+  b.addEventListener('click',()=>{ m.hidden=false; document.documentElement.classList.add('vlock'); const p=v.play(); if(p&&p.catch) p.catch(()=>{}); m.querySelector('.vbox-x').focus(); });
+  m.addEventListener('click',e=>{ if(e.target===m||e.target.closest('.vbox-x')) close(); });
+  document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&!m.hidden) close(); });
+})();
+/* ===== v2: Mini-Formular im Hero füllt die Vereinbarung vor ===== */
+(function(){ const hf=document.getElementById('heroForm'); if(!hf) return;
+  hf.addEventListener('submit',e=>{ e.preventDefault();
+    const n=document.getElementById('h-name').value.trim(), m=document.getElementById('h-mail').value.trim();
+    if(n) nameIn.value=n; if(m) mailIn.value=m;
+    form.classList.toggle('prefilled',!!(n&&m));
+    document.getElementById('vertrag').scrollIntoView({behavior:reduce?'auto':'smooth',block:'start'});
+    setTimeout(()=>{ if(!nameIn.value) nameIn.focus({preventScroll:true}); else if(!mailIn.value) mailIn.focus({preventScroll:true}); else { const p=document.getElementById('pad'); p.scrollIntoView({behavior:reduce?'auto':'smooth',block:'center'}); p.classList.add('focus'); setTimeout(()=>p.classList.remove('focus'),1600); } },reduce?0:700);
+  });
+})();
+/* ===== v2: Tour-Handy ===== */
+(function(){ const f=document.getElementById('trFrame'); if(!f) return; const w=f.parentNode;
+  const fit=()=>{ const W=w.clientWidth,H=w.clientHeight; if(!W) return; const k=W/375; f.style.transform='scale('+k+')'; f.style.height=(H/k)+'px'; };
+  fit(); if(window.ResizeObserver) new ResizeObserver(fit).observe(w);
+  f.addEventListener('load',()=>setTimeout(()=>w.classList.add('ready'),400));
+  let pend=null, mt=0;
+  const momEnde=win=>{ clearTimeout(mt); try{ win.document.documentElement.classList.remove('nur-notes'); win.eval('if(S.story) closeStory()'); }catch(e){} };
+  /* Moments und Notes: erst einen Moment oeffnen, danach Moments-Leiste und Notes ohne die uebrigen Karten zeigen */
+  const momNotes=win=>{ const d=win.document;
+    if(!d.getElementById('nnCss')){ const c=d.createElement('style'); c.id='nnCss';
+      c.textContent='.nur-notes section.py-6.space-y-6>*:not(.storyrow):not(#cpBox):not([data-flid="301"]):not([data-flid="302"]):not([data-flid="303"]){display:none!important}'; d.head.appendChild(c); }
+    d.documentElement.classList.add('nur-notes'); win.scrollTo(0,0); win.eval('openStory(0)');
+    mt=setTimeout(()=>{ try{ win.eval('if(S.story) closeStory()'); win.scrollTo(0,0); }catch(e){} },4200); };
+  const show=(h,el)=>{ try{ const win=f.contentWindow; if(!win||!win.document||!win.document.getElementById('app')) { pend=[h,el]; return; }
+      momEnde(win);
+      const th=el&&el.startsWith('thread:')?el.slice(7):null; try{ win.eval('S.thread='+(th?JSON.stringify(th):'null')); }catch(e){}
+      if(win.location.hash!==h) win.location.hash=h; else if(win.render) win.render();
+      if(th){ setTimeout(()=>{ try{ win.scrollTo(0,0); }catch(e){} },350); return; }
+      mt=setTimeout(()=>{ try{ const d=win.document; const to=e=>{ if(e) win.scrollTo(0,e.getBoundingClientRect().top+win.scrollY-70); };
+        if(el==='momnotes'){ momNotes(win); return; }
+        if(el==='swipees'){ to([...d.querySelectorAll('p')].find(x=>x.textContent.trim()==='swipees')); return; }
+        if(el&&el!=='top'){ to(d.getElementById(el)); return; }
+        win.scrollTo(0,0); }catch(e){} },350);
+    }catch(e){} };
+  f.addEventListener('load',()=>setTimeout(()=>{ if(pend){ const p=pend; pend=null; show(...p); } },900));
+  const start=()=>{ if(!f.src) f.src=f.dataset.src; };
+  if('IntersectionObserver' in window){ const io=new IntersectionObserver(es=>{ if(es.some(e=>e.isIntersecting)){ io.disconnect(); start(); } },{rootMargin:'300px'}); io.observe(w); } else start();
+  document.querySelectorAll('.tr-i').forEach(b=>b.addEventListener('click',()=>{
+    document.querySelectorAll('.tr-i').forEach(x=>{ x.classList.toggle('on',x===b); x.setAttribute('aria-pressed',x===b); });
+    start(); show(b.dataset.go,b.dataset.el);
+    if(innerWidth<=980){ const r=w.getBoundingClientRect(); if(r.top<60||r.bottom>innerHeight) w.scrollIntoView({block:'center',behavior:reduce?'auto':'smooth'}); }
+  }));
+})();
+/* ===== v2: Partner live aus der Datenbank (Hero-Leiste + Karten) ===== */
+(async function(){ const g=document.getElementById('ptGrid');
+  const esc=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  try{ const r=await sb('rpc/partner_liste',{method:'POST',body:'{}'}); const l=await r.json(); if(!Array.isArray(l)||!l.length) throw 0;
+    const ini=p=>String(p.n||'?').split(' ').map(x=>x[0]).join('').slice(0,2);
+    const av=(p,c)=>p.img?`<img class="${c}" src="${esc(p.img)}" alt="">`:`<span class="${c}">${esc(ini(p))}</span>`;
+    const pr=document.getElementById('proof'); if(pr){ document.getElementById('proofAv').innerHTML=l.slice(0,5).map(p=>av(p,'')).join('');
+      const nm=l.map(p=>String(p.n).split(' ')[0]); const last=nm.pop();
+      document.getElementById('proofTx').innerHTML=`Live-Calls und Member-Deals von <b>${esc(nm.join(', '))}${nm.length?' und ':''}${esc(last)}</b>`; pr.hidden=false; }
+    /* Live-Zeiten: hier pflegen, bis sie öffentlich aus der Datenbank kommen. Leer = fehlt noch */
+    const PT_LIVE={'Paul Seegert':'Montag bis Freitag, 7:30 Uhr','Danny Kiel':'Alle 4 Wochen sonntags, 10⁠–⁠10:30 Uhr','Christopher':'Alle 4 Wochen sonntags, 10⁠–⁠10:30 Uhr','Yana Yury':'Alle 4 Wochen sonntags, 10⁠–⁠10:30 Uhr'};
+    const PT_VOR='Alle 4 Wochen sonntags, 10⁠–⁠10:30 Uhr';
+    const PT_WAS={'Paul Seegert':'Motivations-Call'};
+    const CAL='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>';
+    if(g) g.innerHTML=l.slice(0,8).map(p=>{
+      const t=(p.n in PT_LIVE)?PT_LIVE[p.n]:(p.live||''), was=PT_WAS[p.n]||'Live-Vortrag';
+      const k=Array.isArray(p.k)&&p.k[0]?`<p class="pt-stat"><b>${esc(p.k[0])}</b> ${esc(p.k[1]||'')}</p>`:'';
+      const lv=t?`<p class="pt-live">${CAL}<span><b>${esc(was)}</b>${esc(t)}</span></p>`:`<p class="pt-live pt-miss">${CAL}<span><b>${esc(was)}</b>Uhrzeit fehlt noch</span></p>`;
+      return `<div class="pt-card">${av(p,'pt-av')}<b class="pt-n">${esc(p.n)}</b><span class="pt-s">${esc(p.s||'')}</span>${p.meta?`<p class="pt-role">${esc(p.meta.replace(/\s+/g,' '))}</p>`:''}<div class="pt-lvs"><div class="pt-live">${CAL}<span><b>${esc(was)}</b>${esc(t||'Termin folgt')}</span></div>${PT_WAS[p.n]?`<div class="pt-live">${CAL}<span><b>Live-Vortrag</b>${PT_VOR}</span></div>`:''}</div></div>`; }).join('');
+  }catch(e){ const p=document.getElementById('partner'); if(p) p.remove(); }
+})();
 </script>
 </body>
 </html>
