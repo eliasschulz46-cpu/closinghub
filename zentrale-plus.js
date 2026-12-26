@@ -362,7 +362,7 @@
       ${sel?afDetail(sel):''}
       ${free.length?`<div class="card" style="margin-top:16px"><h3 style="margin:0 0 6px">Links ohne Affiliate</h3><p class="muted" style="font-size:12.5px;margin:0 0 10px">Über diese ?ref-Codes haben sich Leute eingetragen, es gibt aber noch keinen Affiliate dazu. Lege ihn an, dann werden die Anmeldungen automatisch nachgetragen.</p>
         ${free.map(c=>`<div class="item" style="align-items:center"><div style="flex:1"><b>?ref=${esc(c.code)}</b> <span class="muted" style="font-size:12.5px">· ${num(c.anzahl)} Anmeldung${+c.anzahl===1?'':'en'}</span></div><button class="btn sm" onclick="ZP.afFromCode('${esc(c.code)}')">Als Affiliate anlegen</button></div>`).join('')}</div>`:''}
-      <p class="muted" style="font-size:12px;margin-top:14px">Provision geschätzt mit den aktuellen Abo-Preisen (Plus ${eur(pr.plus||0)}, Premium ${eur(pr.premium||0)} pro Monat), bis die Zahlungen über den Zahlungsanbieter laufen. Day-One-Mitglieder zählen erst, wenn sie bezahlen.</p>`;
+      <p class="muted" style="font-size:12px;margin-top:14px">Provision geschätzt mit dem gespeicherten Preis jedes Mitglieds ohne 19 % Umsatzsteuer, bis die Zahlungen über den Zahlungsanbieter laufen. Wer neu abschließt, zahlt gerade ${eur(pr.plus||0)} für Plus oder ${eur(pr.premium||0)} für Premium. Day-One-Mitglieder zählen erst, wenn sie bezahlen.</p>`;
   };
 
   /* ---------- Live-Calls (Runde 22) ----------
@@ -1205,6 +1205,52 @@
         h=h.replace(`<td><b>${esc(t.title)}</b>`,`<td><span class="pill" style="margin-right:6px">Hinweis</span><b>${esc(t.title)}</b>`); });
       return h; };
   }catch(e){ console.warn('r54 laufband',e); }
+
+  /* ===== r61 · Preisstaffel nach aktiven Nutzern, Preis je Mitglied, neues Angebot 3 Tage nach Testende (26.12.2026) ===== */
+  try{
+    D.pr61=undefined;
+    const pLoad=async()=>{ D.pr61=null; try{ D.pr61=await RPC('preis_admin'); }catch(e){ D.pr61={ok:false}; } if(['member','einstellungen'].includes(route())) render(); };
+    const holen=()=>{ if(D.pr61===undefined) setTimeout(pLoad,0); return D.pr61; };
+    ZP.p61=()=>{ D.pr61=undefined; render(); };
+    const karte=lang=>{ const p=holen();
+      if(!p) return '<div class="card" style="margin-bottom:14px"><h3>Abo-Preise</h3><p class="muted">Lädt …</p></div>';
+      if(!p.ok) return '<div class="card" style="margin-bottom:14px"><h3>Abo-Preise</h3><p class="muted">Fehlt noch: salesplace-runde61-preisstaffel.sql in Supabase ausführen.</p></div>';
+      const s=(p.stufen||[]).find(x=>x.stufe===p.stufe)||{};
+      return `<div class="card" style="margin-bottom:14px"><div class="row between" style="gap:10px;flex-wrap:wrap"><h3 style="margin:0">Abo-Preise: Stufe ${p.stufe} von 4</h3><button class="btn sm" onclick="ZP.p61()">Aktualisieren</button></div>
+        <p style="margin:8px 0 0;font-size:14px"><b>${num(p.aktive)}</b> aktive Nutzer · Plus <b>${eur(s.plus)}</b>, Premium <b>${eur(s.premium)}</b> im Monat · ${p.plaetze==null?'höchste Stufe erreicht':`noch <b>${num(p.plaetze)}</b> Plätze bis zur nächsten Stufe`}</p>
+        <p class="muted" style="font-size:12.5px;margin:4px 0 0">Aktiv heißt: in den letzten 30 Tagen in der App angemeldet. Partner und Testkonten${+p.testkonten?` (${num(p.testkonten)})`:''} zählen nicht. Die Stufe steigt nur.</p>
+        ${lang?`<div class="tw" style="margin-top:10px"><table><thead><tr><th>Stufe</th><th>Aktive Nutzer</th><th>Plus Monat / Jahr</th><th>Premium Monat / Jahr</th></tr></thead><tbody>${(p.stufen||[]).map(x=>`<tr${x.stufe===p.stufe?' style="font-weight:700"':''}><td>${x.stufe}${x.stufe===p.stufe?' (jetzt)':''}</td><td>${x.bis?`${num(x.ab)} bis ${num(x.bis-1)}`:`ab ${num(x.ab)}`}</td><td>${eur(x.plus)} / ${eur(x.plus_jahr)}</td><td>${eur(x.premium)} / ${eur(x.premium_jahr)}</td></tr>`).join('')}</tbody></table></div>`:''}</div>`; };
+    const preisTxt=m=>{ const jetzt=Date.now();
+      if(m.partner_id) return 'Partner, gratis';
+      if(m.premium_lebenslang) return 'Premium lebenslang, gratis';
+      if(m.preis_seit) return `${m.preis_plan==='premium'?'Premium':'Plus'} · ${eur(m.preis)} / ${m.zahlweise==='jaehrlich'?'Jahr':'Monat'}`;
+      if(m.abo_test) return 'Premium-Test, gratis';
+      if(m.abo_tag_bis&&Date.parse(m.abo_tag_bis)>jetzt) return '24 Stunden gewonnen, gratis';
+      if(m.abo==='dayone') return 'Day One gratis, danach 9,99 / 14,99 €';
+      if(m.abo==='basic') return m.day_one&&!m.preis_ende_at?'Basic, kostenlos (Day-One-Preis 9,99 / 14,99 €)':'Basic, kostenlos';
+      return (m.abo==='premium'?'Premium':'Plus')+', kein Preis gespeichert'; };
+    const _m61=PAGES.member;
+    PAGES.member=function(){ let h=_m61.apply(this,arguments); if(!D.members) return h;
+      const m=D.members.find(x=>x.id===mbSel);
+      if(m){ const z=(l,v)=>`<div class="row between" style="padding:8px 0;border-top:1px solid var(--line)"><span class="muted">${l}</span><span style="text-align:right">${v}</span></div>`;
+        const k='<div class="row between" style="padding:8px 0;border-top:1px solid var(--line)"><span class="muted">Punkte diesen Monat</span>';
+        const extra=z('Abo-Preis',esc(preisTxt(m)))+('testkonto' in m?z('Testkonto (zählt nicht als aktiver Nutzer)',`<label class="switch"><input type="checkbox" ${m.testkonto?'checked':''} onchange="ZP.testkonto(${m.id},this)"><span></span></label>`):'');
+        return h.replace(k,()=>extra+k)
+          .replace('<option value="tag14"','<option value="angebot"').replace('Test: Tag 14 (Angebot 24 h)','Test: Angebot 3 Tage nach Testende (Gratis-Monat)</option><option value="hinweis">Test: 3 Tage nach Testende (unter 50 Plätze, Testkonto)'); }
+      h=h.replace('<th>Mahnungen</th>','<th>Mahnungen</th><th>Abo-Preis</th>').replace('colspan="9"','colspan="10"')
+        .replace(/(onclick="mbSel=(\d+);render\(\)">[\s\S]*?<td>\d+\/3<\/td>)/g,(x,a,id)=>{ const y=D.members.find(q=>q.id===+id); return a+`<td class="muted" style="font-size:12.5px">${y?esc(preisTxt(y)):''}</td>`; });
+      const i=h.indexOf('<div class="card tw">'); return i<0?h:h.slice(0,i)+karte(false)+h.slice(i); };
+    ZP.testkonto=async(id,el)=>{ el.disabled=true; await mbSet(id,{testkonto:el.checked},el.checked?'Zählt nicht mehr mit':'Zählt wieder mit'); D.pr61=undefined; };
+    /* Test-Zustände: Tag 14 gibt es nicht mehr, das Angebot kommt 3 Tage nach Testende */
+    const _p61=mbAboPatch; mbAboPatch=function(v){ const t=d=>new Date(Date.now()+d*864e5).toISOString(), neu=(D.members||[]).some(m=>'angebot_art' in m);
+      if(v==='angebot'||v==='hinweis') return {abo:'basic',abo_test:false,test_bis:t(-3-1/1440),angebot_ab:t(-1/1440),angebot_bis:t(1),eingefroren:true,...(neu?{angebot_art:v==='hinweis'?'hinweis':'gratis'}:{}),...(neu&&v==='hinweis'?{testkonto:true}:{})};
+      const r=_p61.apply(this,arguments); if(neu) r.angebot_art=null; return r; };
+    /* Einstellungen: Abo-Preise nicht mehr von Hand, sondern nach Stufe */
+    const _e61=PAGES.einstellungen;
+    PAGES.einstellungen=function(){ let h=_e61.apply(this,arguments);
+      ['plus','plusY','premiumM','premiumY'].forEach(k=>{ h=h.replace(new RegExp(`<label class="f">[^<]*<div class="row" style="flex-wrap:nowrap"><input class="in" type="number" step="0\\.01" data-k="${k}"[\\s\\S]*?</label>`),''); });
+      return h.replace('<div class="card"><h3>Abos</h3>','<div class="card"><h3>Umsatzsteuer</h3>').replace('<div class="grid g2">',()=>karte(true)+'<div class="grid g2">'); };
+  }catch(e){ console.warn('r61',e); }
 
   /* ---------- Start ---------- */
   drawNav(); liveDraw();

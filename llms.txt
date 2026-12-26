@@ -13,8 +13,10 @@
 - Ränge nach nachgewiesener Erfahrung (1 Starter bis 5 Rainmaker), Abzeichen, Medaillen und Punkte
 
 ## Preise
-- Plus: 9,99 € pro Monat oder 107,89 € pro Jahr (10 % gespart)
-- Premium: 14,99 € pro Monat oder 161,89 € pro Jahr (10 % gespart)
+- Basic: kostenlos, mit 7 Tagen Premium-Test
+- Plus zum Start: 7,99 € pro Monat oder 86,29 € pro Jahr (10 % gespart), der erste Monat mit Premium
+- Premium zum Start: 9,99 € pro Monat oder 107,89 € pro Jahr (10 % gespart)
+- Die Preise steigen mit der Zahl der aktiven Nutzer: ab 500 auf 9,99 € / 14,99 €, ab 1.000 auf 12,99 € / 17,99 €, ab 2.000 auf 14,99 € / 19,99 € pro Monat (Plus / Premium). Mitglieder behalten ihren Preis, solange sie nicht kündigen
 - Die ersten 250 Mitglieder (Day Ones) sind das erste Jahr kostenlos dabei
 - Auftraggeber zahlen kein Abo und keine Einstellungsgebühr, sondern 25 € pro freigeschaltetem Kandidaten
 
