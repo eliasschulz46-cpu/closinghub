@@ -677,6 +677,10 @@
     const nachher=async()=>{ await gwA(); try{ if(typeof gwzLoad==='function') await gwzLoad(); }catch(e){} };
     const ig=u=>u?`<a href="https://instagram.com/${encodeURIComponent(u)}" target="_blank" rel="noopener">@${esc(u)}</a>`:'<span class="muted">kein Instagram-Name</span>';
     const gueltig=()=>((D.gwA||{}).gewinner||[]).filter(w=>w.status!=='ungueltig');
+    /* Preis „Lebenslang Premium“: Knopf, sobald der Gewinner bestätigt ist (Runde 60) */
+    const lebBtn=w=>{ if(w.status!=='bestaetigt'||!/lebenslang/i.test(w.preis||'')||!/premium/i.test(w.preis||'')) return '';
+      const m=(D.members||[]).find(x=>x.id===w.member_id); return m&&m.premium_lebenslang?'<span style="font-size:12px;font-weight:700;color:#087A4B">Premium aktiv ✓</span>'
+        :`<button class="btn sm gold" onclick="ZP.gwLebenslang(${w.id},${w.member_id},this)">Premium freischalten</button>`; };
     const stc={gezogen:['Prüfen','#B8892E'],bestaetigt:['Bestätigt','#087A4B'],ungueltig:['Ungültig','#c0392b']};
 
     function karte(){
@@ -697,7 +701,7 @@
             return `<div class="item" style="align-items:center;gap:8px;margin-top:8px;${w.status==='ungueltig'?'opacity:.55':''}"><div style="flex:1;min-width:0"><b>${esc(w.name||'Mitglied #'+w.member_id)}</b> <span class="muted" style="font-size:11.5px">${esc(w.email||'')}</span>
               <div style="font-size:12px">${ig(w.insta)} · ${w.lose||'?'} Lose${w.story_beweis?` · <a href="${esc(w.story_beweis)}" target="_blank" rel="noopener" class="gold">Story ↗</a>`:''}${w.preis?` · <b>${esc(w.preis)}</b>`:''}</div></div>
               <span style="font-size:12px;font-weight:700;color:${s[1]}">${s[0]}</span>
-              ${w.status==='gezogen'?`<button class="btn sm" onclick="ZP.gwSet(${w.id},'bestaetigt',this)">✓</button><button class="btn sm" style="color:#c0392b" onclick="ZP.gwSet(${w.id},'ungueltig',this)">Ungültig</button>`:''}</div>`; }).join('')}</div>`; };
+              ${lebBtn(w)}${w.status==='gezogen'?`<button class="btn sm" onclick="ZP.gwSet(${w.id},'bestaetigt',this)">✓</button><button class="btn sm" style="color:#c0392b" onclick="ZP.gwSet(${w.id},'ungueltig',this)">Ungültig</button>`:''}</div>`; }).join('')}</div>`; };
       const probe=GW.probe?`<div style="margin-top:12px;padding:12px;border-radius:12px;background:rgba(217,180,90,.12)"><b>Probe-Ziehung</b> <span class="muted" style="font-size:12px">(nicht gespeichert, nur zum Ausprobieren)</span>
         ${GWT.map(([k,n])=>{ const r=GW.probe[k]||{}; return `<div style="font-size:12.5px;margin-top:6px"><b>${n}</b> (${r.plaetze||0} Plätze): ${(r.gezogen||[]).length?(r.gezogen||[]).map(x=>`${esc(x.name)}${x.insta?' @'+esc(x.insta):''} (${x.lose})`).join(', '):'<span class="muted">niemand im Topf</span>'}</div>`; }).join('')}</div>`:'';
       const ok=gueltig(), ohne=ok.filter(w=>!w.preis).length;
@@ -735,6 +739,13 @@
         toast(`✓ ${j.gezogen} gezogen`); GW.probe=null; await nachher(); }catch(e){ toast(e.message); b.disabled=false; } };
     ZP.gwSet=async(id,st,b)=>{ if(st==='ungueltig'&&!confirm('Als ungültig markieren? Der Preis wird wieder frei.')) return; b.disabled=true;
       try{ await RPC('gewinnspiel_gewinner_setzen',{p_id:id,p_status:st}); toast(st==='ungueltig'?'Ungültig – zieh jetzt einen Ersatz':'✓ Bestätigt'); await nachher(); }catch(e){ b.disabled=false; } };
+    ZP.gwLebenslang=async(id,mid,b)=>{ const w=((D.gwA||{}).gewinner||[]).find(x=>x.id===id)||{};
+      if(!confirm(`${w.name||'Diesem Mitglied'} lebenslang Premium freischalten? Das Mitglied bekommt sofort eine Mitteilung.`)) return; b.disabled=true;
+      try{ const j=await RPC('gewinnspiel_premium_freischalten',{p_id:id});
+        if(!j||!j.ok) throw new Error(({status:'Bestätige den Gewinner zuerst mit ✓',preis:'Dieser Preis ist kein lebenslanges Premium',fehlt:'Gewinner nicht gefunden'})[j&&j.grund]||'Freischalten hat nicht geklappt');
+        const m=(D.members||[]).find(x=>x.id===mid); if(m) Object.assign(m,{premium_lebenslang:j.seit,abo:'premium',abo_test:false,test_bis:null,eingefroren:false});
+        toast(j.schon?'War schon freigeschaltet':'✓ Premium ist lebenslang aktiv'); render(); }
+      catch(e){ toast(/^(Bestätige|Dieser|Gewinner)/.test(e.message)?e.message:'⚠️ Freischalten hat nicht geklappt (SQL Runde 60 ausgeführt?)'); b.disabled=false; } };
     ZP.gwPreiseSave=async b=>{ const l=($('gw-preise').value||'').split('\n').map(x=>x.trim()).filter(Boolean).slice(0,50);
       if(!l.length) return toast('Bitte mindestens einen Preis eintragen'); b.disabled=true;
       try{ const cur=(await api('settings?select=value&key=eq.launch'))||[]; const v={...((cur[0]&&cur[0].value)||D.launch||{}),preise:l};

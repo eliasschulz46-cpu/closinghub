@@ -1648,7 +1648,7 @@
           :`<div class="text-center space-y-2"><p class="text-xs uppercase tracking-wider text-gold font-semibold">Upgrade</p>
           <p class="font-serif text-2xl leading-tight">Wähle dein Abo</p>
           <p class="text-sm text-muted">Mit Plus oder Premium kannst du ${esc(typeof was==='string'&&was?was:'alle Funktionen nutzen')}.</p></div>`}
-        ${loss.length?`<div class="ab-loss mt-4"><span style="font-size:20px;color:#C0392B"><svg class="ci"><use href="#i-sanduhr"/></svg></span><span>Deine ${loss.join(', ').replace(/, ([^,]*)$/,' und $1')} bleiben eingefroren, wenn du nicht wechselst.</span></div>`:''}
+        ${loss.length&&['basic','angebot'].includes(a.phase)?`<div class="ab-loss mt-4"><span style="font-size:20px;color:#C0392B"><svg class="ci"><use href="#i-sanduhr"/></svg></span><span>Deine ${loss.join(', ').replace(/, ([^,]*)$/,' und $1')} bleiben eingefroren, wenn du nicht wechselst.</span></div>`:''}
         <div class="grid gap-3 mt-4">${planCard('premium',true,off)}${planCard('plus',false,off)}</div>
         <p class="text-[11px] text-muted mt-3 text-center">${off?`${NATIVE_IOS()?'Das Angebot kannst du auf salesplace.de einlösen. ':''}Danach regulärer Preis, monatlich kündbar.`:`${NATIVE_IOS()?'Ein Abo kannst du auf salesplace.de abschließen. ':''}Monatlich kündbar.`} Sichere Bezahlung über einen geprüften Zahlungsanbieter.</p>
         <button class="text-sm text-muted w-full mt-2" onclick="document.getElementById('abMd').remove()">${off?'Nein danke, ich bleibe bei Basic':'Später'}</button></div>`;
@@ -3271,4 +3271,25 @@ html,body{-webkit-tap-highlight-color:transparent}
 @media (max-width:767px){ .cp58{align-items:flex-start!important;padding-top:calc(env(safe-area-inset-top) + 18px)!important} }
 `; document.head.appendChild(st); }catch(e){}
   try{ if(route()==='feed') render(); }catch(e){}
+})();
+
+/* ===== r60 · Abo-Hinweise (25.12.2026): Mitteilung „abo“ mit Knopf „Abo ansehen“, Link #abo aus Push und Mail öffnet das Abo-Fenster ===== */
+(function(){
+  if(window.APLUS_R60) return; window.APLUS_R60=1;
+  const offen=()=>{ if(typeof plusModal==='function') plusModal('alle Funktionen nutzen'); };
+  try{ if(typeof N_IC==='object') N_IC.abo='<svg class="ci"><use href="#i-sanduhr"/></svg>'; }catch(e){}
+  // Antippen der Mitteilung öffnet das Abo-Fenster
+  const _no=window.APLUS_noteOpen;
+  window.APLUS_noteOpen=function(l,typ){ if(String(l||'').replace(/^#+/,'')==='abo') return offen(); return _no?_no.apply(this,arguments):undefined; };
+  window.APLUS_aboOeffnen=offen;
+  // Knopf „Abo ansehen“ unter dem Text
+  try{ const _nr60=notesReal; notesReal=function(){ const h=_nr60.apply(this,arguments); if(!Array.isArray(S.notes)||!S.notes.some(n=>n&&n.typ==='abo')) return h;
+    let i=0; return h.replace(/<a ([^>]*?)class="[^"]*text-sm flex gap-3 items-start[\s\S]*?<\/a>/g,(blk)=>{ const n=S.notes[i++]; if(!n||n.typ!=='abo'||!/class="card p-4/.test(blk)) return blk;
+      return `<div class="card p-0" style="${n.gelesen?'':'border-color:#087A4B'}">${blk.replace('class="card p-4','class="p-4 pb-2').replace(/style="[^"]*"/,'')}<div style="padding:0 16px 14px 48px"><button class="btn-gold text-xs" style="padding:7px 14px;border-radius:999px" onclick="APLUS_aboOeffnen()">Abo ansehen</button></div></div>`; }); }; }catch(e){}
+  // salesplace.de/app#abo (Push, Mail): Feed zeigen und Abo-Fenster öffnen, sobald angemeldet
+  function hashAbo(){ if(String(location.hash||'').replace(/^#+/,'')!=='abo') return;
+    try{ history.replaceState(null,'',location.pathname+location.search+'#feed'); }catch(e){}
+    try{ S.route='feed'; render(); }catch(e){}
+    const t0=Date.now(); (function w(){ if(S.member) return offen(); if(Date.now()-t0<600000) setTimeout(w,500); })(); }
+  hashAbo(); window.addEventListener('hashchange',hashAbo);
 })();

@@ -314,7 +314,7 @@ async function loadAll(){
   D.requests = cr.map(r=>({ id:r.id, type:r.typ==='werbung'?'Werbung':r.typ==='sonstiges'?'Sonstiges':'Auftraggeber', name:r.firma ? `${r.firma} · ${r.name}` : r.name, email:r.email, text:r.nachricht||'', at:fmtAt(r.created_at), st:r.status }));
   const S = Object.fromEntries(st.map(x=>[x.key,x.value]));
   const p=S.preise||{}, d1=S.dayone||{}, li=S.limits||{}, h=S.hero||{}; D.recht=S.recht||{}; D.gate=S.app_gate||{}; fxLoad(S); setTimeout(()=>{ mxLoad(); meldLoad(); ptzLoad(); paLoad(); },600); D.markt=(S.markt&&Array.isArray(S.markt.services)&&S.markt.services.length)?S.markt.services:MARKT_DEFAULT.slice();
-  D.settings = { ...DEFAULT_SETTINGS, ...p, dayoneTotal:d1.total??250, dayoneFreeMonths:d1.freeMonths??12, dayonePremiumMonths:d1.premiumMonths??3,
+  D.settings = { ...DEFAULT_SETTINGS, ...p, dayoneTotal:d1.total??250, dayoneFreeMonths:d1.freeMonths??12, dayonePremiumMonths:3,
     maxPerCountry:li.maxPerCountry??1000, perCategory:li.perCategory??10, heroTop:h.top??DEFAULT_SETTINGS.heroTop, heroGold:h.gold??DEFAULT_SETTINGS.heroGold, heroSub:h.sub??DEFAULT_SETTINGS.heroSub, heroLead:h.lead??DEFAULT_SETTINGS.heroLead,
     features:{ ...DEFAULT_SETTINGS.features, ...(S.features||{}) } };
   D.ticker = tk.map(t=>({ id:t.id, title:t.title, offer:t.offer, partner:t.partner||'', price:+t.price||0, until:t.until||'', on:t.active, sort:t.sort, link:t.link||'' }));
@@ -989,7 +989,7 @@ function mbProfile(m){
   const pr=mbProofs(m.id), miss=rankMissing(m), auto=rankAuto(m), f=mbFacts(m);
   const row=(l,v)=>`<div class="row between" style="padding:8px 0;border-top:1px solid var(--line)"><span class="muted">${l}</span><span style="text-align:right">${v}</span></div>`;
   return `<a href="#member" class="muted" onclick="mbSel=null;render()">← Alle Member</a>
-  <div class="row between" style="margin-top:8px"><div><h1 class="h1">${esc(m.name)} <span class="pill p-gold">${m.rang} ${RANG[m.rang]}</span></h1><p class="sub">${esc(m.rolle)} · dabei seit ${new Date(m.created_at).toLocaleDateString('de-DE')}${m.email?' · '+esc(m.email):''}</p></div>
+  <div class="row between" style="margin-top:8px"><div><h1 class="h1">${esc(m.name)} <span class="pill p-gold">${m.rang} ${RANG[m.rang]}</span>${m.premium_lebenslang?' <span class="pill p-gold">Premium lebenslang</span>':''}</h1><p class="sub">${esc(m.rolle)} · dabei seit ${new Date(m.created_at).toLocaleDateString('de-DE')}${m.email?' · '+esc(m.email):''}</p></div>
     <div class="row">${m.email?`<a class="btn" href="mailto:${esc(m.email)}">Mail</a>`:''}<button class="btn" onclick="mbWarn(${m.id})">+ Mahnung (−500 Punkte)</button>${m.status==='gesperrt'?`<button class="btn" onclick="mbSet(${m.id},{status:'aktiv'},'Entsperrt')">Entsperren</button>`:`<button class="btn red" onclick="if(confirm('${esc(m.name)} sperren? Gesperrte Konten werden nach 3 Monaten automatisch endgültig gelöscht.'))mbSet(${m.id},{status:'gesperrt'},'Gesperrt')">Sperren</button>`}<button class="btn red" onclick="mbDel(${m.id})">Endgültig löschen</button>${m.status==='gesperrt'&&m.gesperrt_at?`<div class="muted" style="font-size:12px;width:100%;margin-top:6px">Wird am ${new Date(new Date(m.gesperrt_at).setMonth(new Date(m.gesperrt_at).getMonth()+3)).toLocaleDateString('de-DE')} automatisch gelöscht.</div>`:''}</div></div>
   <div class="grid g2">
     <div class="card"><h3>Rang und Erfahrung</h3>
@@ -1005,7 +1005,7 @@ function mbProfile(m){
     <div class="card"><h3>Stammdaten und Aktivität</h3>
       <div class="grid g2" style="gap:12px;margin-top:6px"><label class="f">Name<input class="in" id="mb-name" value="${esc(m.name)}"></label><label class="f">E-Mail<input class="in" id="mb-mail" type="email" value="${esc(m.email||'')}"></label>
         <label class="f">Rolle<select class="in" id="mb-rolle">${['Closer','Setter','Vertriebler'].map(r=>`<option ${r===m.rolle?'selected':''}>${r}</option>`).join('')}</select></label>
-        <label class="f">Paket<select class="in" id="mb-abo">${(()=>{const cur=m.abo_test?'test1':m.abo;return [['dayone','Day One'],['plus','Plus'],['premium','Premium'],['basic','Basic'],['test1','Test: Premium-Test Tag 1'],['test7','Test: Premium-Test Tag 7'],['tag8','Test: Tag 8 (ab jetzt Basic)'],['tag14','Test: Tag 14 (Angebot 24 h)']].map(([k,l])=>`<option value="${k}" ${k===cur?'selected':''}>${l}${k==='test1'&&m.abo_test&&m.test_bis?' (bis '+new Date(m.test_bis).toLocaleDateString('de-DE')+')':''}</option>`).join('')})()}</select></label></div>
+        <label class="f">Paket<select class="in" id="mb-abo">${(()=>{const cur=mbAboCur(m);return [['dayone','Day One'],['plus','Plus'],['premium','Premium'],...('premium_lebenslang' in m?[['lebenslang','Premium lebenslang (geschenkt)']]:[]),['basic','Basic'],['test1','Test: Premium-Test Tag 1'],['test7','Test: Premium-Test Tag 7'],['tag8','Test: Tag 8 (ab jetzt Basic)'],['tag14','Test: Tag 14 (Angebot 24 h)']].map(([k,l])=>`<option value="${k}" ${k===cur?'selected':''}>${l}${k==='test1'&&m.abo_test&&m.test_bis?' (bis '+new Date(m.test_bis).toLocaleDateString('de-DE')+')':''}</option>`).join('')})()}</select></label></div>
       <label class="f" style="margin-top:12px">Notiz (nur für dich)<textarea class="in" id="mb-notiz" rows="2">${esc(m.notiz||'')}</textarea></label>
       <button class="btn gold-b" style="margin-top:12px" onclick="mbSaveBase(${m.id},this)">Speichern</button>
       <div style="margin-top:14px">${row('Punkte diesen Monat',m.punkte_monat)}${row('Punkte gesamt',m.punkte)}${row('Mahnungen',m.mahnungen+' von 3')}${row('Status',pill(m.status==='gekuendigt'?'gekündigt':m.status))}</div></div>
@@ -1031,9 +1031,14 @@ async function mbSaveRank(id,b){
   if(!fest&&rang<m.rang&&!confirm('Der Rang sinkt damit. Ohne „Rang fest einstellen“ steigt er wieder automatisch, sobald die Nachweise es hergeben. Trotzdem speichern?')) return;
   b.disabled=true; await mbSet(id,{im_vertrieb_seit:seit,rang,rang_fest:fest},'Gespeichert');
 }
-async function mbSaveBase(id,b){ const n=$('mb-name').value.trim(); if(!n) return toast('Name fehlt'); b.disabled=true; await mbSet(id,Object.assign({name:n,email:$('mb-mail').value.trim()||null,rolle:$('mb-rolle').value,notiz:$('mb-notiz').value.trim()||null},mbAboPatch($('mb-abo').value)),'Gespeichert'); }
+const mbAboCur = m => m.premium_lebenslang?'lebenslang':m.abo_test?'test1':m.abo;
+async function mbSaveBase(id,b){ const n=$('mb-name').value.trim(); if(!n) return toast('Name fehlt');
+  const m=mbById(id), neu=$('mb-abo').value, abo=neu===mbAboCur(m)?{}:mbAboPatch(neu); /* Paket nur ändern, wenn ein anderes gewählt ist (sonst begann der Premium-Test bei jedem Speichern neu) */
+  if('abo' in abo&&'premium_lebenslang' in m){ abo.premium_lebenslang=neu==='lebenslang'?new Date().toISOString():null;
+    if(m.premium_lebenslang&&!confirm(`${m.name} hat Premium lebenslang. Wirklich wegnehmen?`)) return; }
+  b.disabled=true; await mbSet(id,Object.assign({name:n,email:$('mb-mail').value.trim()||null,rolle:$('mb-rolle').value,notiz:$('mb-notiz').value.trim()||null},abo),'Gespeichert'); }
 /* Paket + Test-Zustände (Premium-Test 7 Tage, ab Tag 8 Basic, Angebot an Tag 14) – Tag 8 nutzt die echte Umstellung beim nächsten App-Öffnen */
-function mbAboPatch(v){ const t=d=>new Date(Date.now()+d*864e5).toISOString();
+function mbAboPatch(v){ const t=d=>new Date(Date.now()+d*864e5).toISOString(); if(v==='lebenslang') v='premium';
   if(v==='basic') return {abo:'basic',abo_test:false,test_bis:t(-8),angebot_ab:t(-2),angebot_bis:t(-1),eingefroren:true};
   if(v==='test1') return {abo:'premium',abo_test:true,test_bis:t(7),angebot_ab:null,angebot_bis:null,eingefroren:false};
   if(v==='test7') return {abo:'premium',abo_test:true,test_bis:t(1),angebot_ab:null,angebot_bis:null,eingefroren:false};
@@ -1325,7 +1330,7 @@ function einstellungen(){
   return `<h1 class="h1">Preise & Einstellungen</h1><p class="sub">Alle Zahlen des Geschäftsmodells an einem Ort.</p>
   <div class="grid g2">
     <div class="card"><h3>Abos</h3><div class="grid g2" style="gap:12px">${n('plus','Plus / Monat','0.01','€')}${n('plusY','Plus / Jahr','0.01','€')}${n('premiumM','Premium / Monat','0.01','€')}${n('premiumY','Premium / Jahr','0.01','€')}${n('vat','MwSt / IVA','1','%')}</div></div>
-    <div class="card"><h3>Day Ones</h3><div class="grid g2" style="gap:12px">${n('dayoneTotal','Anzahl Plätze (live)','1')}${n('dayoneFreeMonths','Gratis-Monate','1')}${n('dayonePremiumMonths','Premium-Monate gratis','1')}${n('maxPerCountry','Max. Member je Land','1')}</div></div>
+    <div class="card"><h3>Day Ones</h3><div class="grid g2" style="gap:12px">${n('dayoneTotal','Anzahl Plätze (live)','1')}${n('dayoneFreeMonths','Gratis-Monate','1')}${n('maxPerCountry','Max. Member je Land','1')}</div></div>
     <div class="card"><h3>Gebühren</h3><div class="grid g2" style="gap:12px">${n('unlock','Freischaltung Auftraggeber','0.01','€')}${n('hire','Einstellung (einmalig, 0 = kostenlos)','0.01','€')}${n('topJob','Top-Job','0.01','€')}${n('jobFee','Gebühr pro veröffentlichtem Job','0.01','€')}${n('perCategory','Angebote je Kategorie/Region','1')}</div></div>
     <div class="card"><h3>Verbindung</h3><div class="row" style="margin-bottom:8px"><span class="pill p-ok">Supabase verbunden</span></div><p class="muted" style="font-size:13px">Angemeldet als ${esc(SESSION&&SESSION.email)}</p><button class="btn" style="margin-top:12px" onclick="logout()">Abmelden</button></div>
   </div>
@@ -1358,7 +1363,7 @@ async function saveSettings(b){
   try{
     await Promise.all([
       setKey('preise',{plus:s.plus,plusY:s.plusY,premiumM:s.premiumM,premiumY:s.premiumY,unlock:s.unlock,hire:s.hire,marketFee:s.marketFee,topJob:s.topJob,jobFee:s.jobFee,vat:s.vat}),
-      setKey('dayone',{total:s.dayoneTotal,freeMonths:s.dayoneFreeMonths,premiumMonths:s.dayonePremiumMonths}),
+      setKey('dayone',{total:s.dayoneTotal,freeMonths:s.dayoneFreeMonths,premiumMonths:3}),
       setKey('limits',{maxPerCountry:s.maxPerCountry,perCategory:s.perCategory})
     ]);
     toast('Einstellungen gespeichert');
