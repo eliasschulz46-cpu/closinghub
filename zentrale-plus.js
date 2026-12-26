@@ -1226,8 +1226,8 @@
       if(m.preis_seit) return `${m.preis_plan==='premium'?'Premium':'Plus'} · ${eur(m.preis)} / ${m.zahlweise==='jaehrlich'?'Jahr':'Monat'}`;
       if(m.abo_test) return 'Premium-Test, gratis';
       if(m.abo_tag_bis&&Date.parse(m.abo_tag_bis)>jetzt) return '24 Stunden gewonnen, gratis';
-      if(m.abo==='dayone') return 'Day One gratis, danach 9,99 / 14,99 €';
-      if(m.abo==='basic') return m.day_one&&!m.preis_ende_at?'Basic, kostenlos (Day-One-Preis 9,99 / 14,99 €)':'Basic, kostenlos';
+      if(m.abo==='dayone') return 'Day One gratis, danach aktueller Preis';
+      if(m.abo==='basic') return 'Basic, kostenlos';
       return (m.abo==='premium'?'Premium':'Plus')+', kein Preis gespeichert'; };
     const _m61=PAGES.member;
     PAGES.member=function(){ let h=_m61.apply(this,arguments); if(!D.members) return h;
