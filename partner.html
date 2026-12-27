@@ -109,6 +109,13 @@ let VOR, VED=null, CAL;   // Runde 48: eigene Vorträge (VED: null = kein Formul
 // Einladungslink merken, bis das Konto angemeldet ist
 (function(){ const t=new URLSearchParams(location.search).get('einladung'); if(t&&/^[a-f0-9]{16,40}$/.test(t)){ store.set(TKEY,t); history.replaceState(null,'',location.pathname); } })();
 
+// Link aus der Mail „Passwort zurücksetzen“: erst nach dem neuen Passwort ist man angemeldet
+let RESET=null, RMAIL='';
+(function(){ const h=location.hash||''; if(!/type=recovery|error_code=|error=/.test(h)) return;
+  const q=new URLSearchParams(h.slice(1)), at=q.get('access_token'); history.replaceState(null,'',location.pathname+location.search);
+  if(at){ RESET={access_token:at,refresh_token:q.get('refresh_token'),expires_in:+q.get('expires_in')||3600}; authMode='neu'; }
+  else { authMode='vergessen'; MSG=['bad','Dieser Link ist abgelaufen oder wurde schon benutzt. Lass dir hier einen neuen schicken.']; } })();
+
 async function authCall(path, body){
   const r=await fetch(`${SB_URL}/auth/v1/${path}`,{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:JSON.stringify(body)});
   const j=await r.json().catch(()=>({}));
@@ -132,7 +139,7 @@ function logout(){ keep(null); ME=null; GUESTS=[]; render._loaded=false; render(
 /* ===== Anmelden und Passwort festlegen ===== */
 let INVITE=null;   // {name,email} wenn ein gültiger Einladungslink geöffnet wurde
 async function checkInvite(){
-  const t=store.get(TKEY); if(!t||SESSION) return;
+  const t=store.get(TKEY); if(!t||SESSION||RESET) return;
   try{ const r=await fetch(`${SB_URL}/rest/v1/rpc/partner_einladung`,{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:JSON.stringify({p_token:t})}); const j=r.ok?await r.json():null;
     if(j&&j.ok){ INVITE={name:j.name||'',email:String(j.email||'').toLowerCase()}; authMode='welcome'; }
     else if(j&&!j.ok){ store.set(TKEY,null); MSG=['wait','Dieser Einladungslink wurde schon eingelöst oder ist nicht mehr gültig. Wenn du bereits ein Passwort gewählt hast, melde dich einfach an.']; authMode='login'; }
@@ -149,15 +156,32 @@ function authView(){
       </form>
       ${MSG?`<div class="note ${MSG[0]}">${esc(MSG[1])}</div>`:''}
       <p class="muted" style="margin-top:12px">Später meldest du dich mit dieser E-Mail-Adresse und deinem Passwort an. <a href="#" onclick="authMode='login';MSG='';render();return false">Ich habe schon ein Passwort</a></p></div></div>`;
+  if(authMode==='neu'&&RESET) return `<div class="auth"><h1>Neues Passwort</h1>
+    <p class="sub">Wähle ein neues Passwort für dein Partnerportal.</p>
+    <div class="card"><form onsubmit="doNeu(event)">
+        <label class="f">Neues Passwort (mindestens 8 Zeichen)<input class="in" id="n-pw" type="password" required minlength="8" autocomplete="new-password"></label>
+        <label class="f" style="margin-top:10px">Passwort wiederholen<input class="in" id="n-pw2" type="password" required minlength="8" autocomplete="new-password"></label>
+        <button class="btn go" id="a-btn" style="width:100%;margin-top:14px">Passwort speichern</button>
+      </form>
+      ${MSG?`<div class="note ${MSG[0]}">${esc(MSG[1])}</div>`:''}</div></div>`;
+  if(authMode==='vergessen') return `<div class="auth"><h1>Passwort zurücksetzen</h1>
+    <p class="sub">Gib deine E-Mail-Adresse ein. Du bekommst einen Link, mit dem du ein neues Passwort wählst.</p>
+    <div class="card"><form onsubmit="doVergessen(event)">
+        <label class="f">E-Mail-Adresse<input class="in" id="r-mail" type="email" required autocomplete="username" value="${esc(RMAIL)}"></label>
+        <button class="btn go" id="a-btn" style="width:100%;margin-top:14px">Link schicken</button>
+      </form>
+      ${MSG?`<div class="note ${MSG[0]}">${esc(MSG[1])}</div>`:''}
+      <p class="muted" style="margin-top:12px"><a href="#" onclick="authMode='login';MSG='';render();return false">Zurück zur Anmeldung</a></p></div></div>`;
   return `<div class="auth"><h1>Partnerportal</h1>
     <p class="sub">Melde dich mit deiner E-Mail-Adresse und deinem Passwort an.</p>
     <div class="card"><form onsubmit="doLogin(event)">
-        <label class="f">E-Mail-Adresse<input class="in" id="a-mail" type="email" required autocomplete="username" value="${esc(INVITE?INVITE.email:'')}"></label>
+        <label class="f">E-Mail-Adresse<input class="in" id="a-mail" type="email" required autocomplete="username" value="${esc(RMAIL||(INVITE?INVITE.email:''))}"></label>
         <label class="f" style="margin-top:10px">Passwort<input class="in" id="a-pw" type="password" required autocomplete="current-password"></label>
         <button class="btn go" id="a-btn" style="width:100%;margin-top:14px">Anmelden</button>
       </form>
       ${MSG?`<div class="note ${MSG[0]}">${esc(MSG[1])}</div>`:''}
-      <p class="muted" style="margin-top:12px">Zugang gibt es nur über eine persönliche Einladung von Salesplace. Passwort vergessen? Schreib an <a href="mailto:support@salesplace.de">support@salesplace.de</a>.</p></div></div>`;
+      <p style="margin-top:12px"><a href="#" onclick="pwVergessen();return false">Passwort vergessen?</a></p>
+      <p class="muted" style="margin-top:8px">Zugang gibt es nur über eine persönliche Einladung von Salesplace. Fragen? Schreib an <a href="mailto:support@salesplace.de">support@salesplace.de</a>.</p></div></div>`;
 }
 function authFail(e){ const m=String(e.message||'');
   MSG=['bad',/invalid login/i.test(m)?'E-Mail oder Passwort falsch.':/not confirmed/i.test(m)?'Bitte bestätige zuerst den Link in der E-Mail, die wir dir geschickt haben.':m]; render(); }
@@ -178,6 +202,30 @@ async function doLogin(ev){
   ev.preventDefault(); const email=$('a-mail').value.trim().toLowerCase(), password=$('a-pw').value; $('a-btn').disabled=true;
   try{ takeSession(await authCall('token?grant_type=password',{email,password})); MSG=''; ME=null; render._loaded=false; await render(); }
   catch(e){ authFail(e); }
+}
+
+function pwVergessen(){ RMAIL=(($('a-mail')||{}).value||'').trim(); MSG=''; authMode='vergessen'; render(); }
+async function doVergessen(ev){
+  ev.preventDefault(); RMAIL=$('r-mail').value.trim().toLowerCase(); $('a-btn').disabled=true;
+  try{
+    const r=await fetch(`${SB_URL}/auth/v1/recover?redirect_to=${encodeURIComponent(location.origin+location.pathname)}`,{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:JSON.stringify({email:RMAIL})});
+    MSG=r.ok?['ok','Wenn es zu dieser Adresse ein Konto gibt, ist der Link unterwegs. Schau auch im Spam-Ordner nach.']
+      :r.status===429?['wait','Du hast gerade erst einen Link angefordert. Warte kurz und versuch es noch einmal.']
+      :['bad','Das hat nicht geklappt. Prüf die E-Mail-Adresse und versuch es noch einmal.'];
+  }catch(e){ MSG=['bad','Keine Verbindung. Versuch es noch einmal.']; }
+  render();
+}
+async function doNeu(ev){
+  ev.preventDefault(); const pw=$('n-pw').value; if(pw!==$('n-pw2').value){ MSG=['bad','Die beiden Passwörter stimmen nicht überein.']; return render(); }
+  $('a-btn').disabled=true; let r, j={};
+  try{ r=await fetch(`${SB_URL}/auth/v1/user`,{method:'PUT',headers:{apikey:SB_KEY,'Content-Type':'application/json',Authorization:'Bearer '+RESET.access_token},body:JSON.stringify({password:pw})}); j=await r.json().catch(()=>({})); }
+  catch(e){ MSG=['bad','Keine Verbindung. Versuch es noch einmal.']; return render(); }
+  if(!r.ok){
+    if(r.status===401||r.status===403){ RESET=null; authMode='vergessen'; MSG=['bad','Dieser Link ist abgelaufen oder wurde schon benutzt. Lass dir hier einen neuen schicken.']; }
+    else MSG=['bad',j.error_code==='same_password'?'Das ist dein bisheriges Passwort. Wähle ein anderes.':j.error_code==='weak_password'?'Dieses Passwort ist zu einfach. Nimm ein längeres.':'Das hat nicht geklappt. Versuch es noch einmal.'];
+    return render();
+  }
+  takeSession({...RESET,user:j}); RESET=null; authMode='login'; MSG=''; ME=null; render._loaded=false; await render(); toast('Dein neues Passwort ist gespeichert.');
 }
 
 /* ===== Daten ===== */
@@ -628,8 +676,8 @@ async function removeGuest(slot){
 }
 
 async function render(){
-  $('out').style.display=SESSION?'':'none';
-  if(!SESSION){ if(!render._inv){ render._inv=true; await checkInvite(); } $('main').innerHTML=authView(); return; }
+  $('out').style.display=SESSION&&!RESET?'':'none';
+  if(!SESSION||RESET){ if(!render._inv){ render._inv=true; await checkInvite(); } $('main').innerHTML=authView(); return; }
   if(ME===null && !render._loaded){ $('main').innerHTML='<p class="sub" style="margin-top:30px">Lade …</p>'; try{ await load(); render._loaded=true; }catch(e){ if(!SESSION) return render(); $('main').innerHTML=`<div class="note bad">Daten konnten nicht geladen werden: ${esc(e.message)}</div><p><button class="btn" onclick="location.reload()">Nochmal versuchen</button></p>`; return; } }
   if(ME&&ME._edit){ const keepP=ME._edit; delete ME._edit; const d=ME.draft; ME.draft=keepP; $('main').innerHTML=portal(); ME.draft=d; return; }
   $('main').innerHTML=portal();
