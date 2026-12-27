@@ -1638,7 +1638,7 @@
   const neu=()=>{ const e=document.getElementById('pc70'); if(route()==='partner'&&e) e.outerHTML=karte(); };
   function karte(){ const d=PC.d; if(!d||!d.partner.length) return '<div id="pc70"></div>';
     return `<div class="card" id="pc70"><h3 style="margin:0">Partner-Codes</h3><p class="muted" style="font-size:12.5px;margin:4px 0 10px">Wer einen Code eingibt, wird dem Partner sofort zugeordnet. Taucht ein Code öffentlich auf, erstell einen neuen. Der alte gilt dann nicht mehr.</p>
-      ${d.partner.map(p=>`<div class="row between" style="border-top:1px solid var(--line);padding:10px 0;gap:8px;flex-wrap:wrap"><div style="min-width:0"><b>${esc(p.name)}</b> <span style="font-weight:700;letter-spacing:.04em;margin-left:6px">${esc(p.code||'')}</span><div class="muted" style="font-size:12.5px;margin-top:2px">${+p.per_link} über den Link, ${+p.per_code} über den Code${+p.tag?`, davon ${+p.tag} in 24 Stunden`:''}</div>${+p.tag>=15?'<div style="font-size:12.5px;color:#8A5A00">Ungewöhnlich viele an einem Tag. Prüf, ob der Code öffentlich steht.</div>':''}</div>
+      ${d.partner.map(p=>`<div class="row between" style="border-top:1px solid var(--line);padding:10px 0;gap:8px;flex-wrap:wrap"><div style="min-width:0"><b>${esc(p.name)}</b> <span style="font-weight:700;letter-spacing:.04em;margin-left:6px">${esc(p.code||'')}</span><div class="muted" style="font-size:12.5px;margin-top:2px">${+p.per_link} über den Link oder von dir zugeordnet, ${+p.per_code} über den Code${+p.tag?`, davon ${+p.tag} in 24 Stunden`:''}</div>${+p.tag>=15?'<div style="font-size:12.5px;color:#8A5A00">Ungewöhnlich viele an einem Tag. Prüf, ob der Code öffentlich steht.</div>':''}</div>
         <div class="row" style="gap:8px"><button class="btn sm" data-c="${esc(p.code||'')}" onclick="PC70.copy(this)">Kopieren</button><button class="btn sm" onclick="PC70.neu(${+p.id},this)">Neuer Code</button></div></div>`).join('')}
       ${d.liste.length?`<button class="btn sm" style="margin-top:6px" onclick="PC70.mehr()">${PC.alle?'Liste ausblenden':'Wer hat einen Code benutzt? ('+d.liste.length+')'}</button>${PC.alle?d.liste.map(x=>`<div class="row between" style="border-top:1px solid var(--line);padding:8px 0;margin-top:8px;gap:8px;flex-wrap:wrap"><div style="min-width:0"><b>${esc(x.name)}</b> <span class="muted">${esc(x.email||'')}</span><div class="muted" style="font-size:12.5px">${esc(x.partner||'')}, ${ABO[x.abo]||''}, ${fmtAt(x.at)}</div></div>${x.provision?'<span class="pill p-ok">zahlt</span>':`<button class="btn sm red" onclick="PC70.weg(${+x.id},this)">Zuordnung entfernen</button>`}</div>`).join(''):''}`:''}</div>`; }
   const tun=async(b,f,body,ok)=>{ b.disabled=true; try{ const r=await RPC(f,body); if(!r||!r.ok) throw new Error(r&&r.grund==='provision'?'Es gibt schon Provision, das geht nicht mehr':'Das hat nicht geklappt'); toast(ok); await laden(); }catch(e){ b.disabled=false; toast(e.message||'Das hat nicht geklappt'); } };
@@ -1648,4 +1648,36 @@
   PC.weg=(id,b)=>{ const x=PC.d.liste.find(y=>y.id===id); if(confirm(`${x.name} nicht mehr ${x.partner} zuordnen? Rabatt und Abzeichen fallen weg, und das Mitglied kann keinen neuen Code eingeben.`)) tun(b,'partner_code_entfernen',{p_member:id},'Zuordnung entfernt'); };
   const alt=PAGES.partner; PAGES.partner=function(){ const h=alt.apply(this,arguments); if(Date.now()-PC.at>30000) setTimeout(laden,0); const m='<div class="card"><div class="row between"><div><h3>Partner ·', i=h.indexOf(m); return i<0?h:h.slice(0,i)+karte()+h.slice(i); };
   if(typeof LOADED!=='undefined'&&LOADED&&route()==='partner') render();
+})();
+
+/* ===== r76 · Mitglied oder Wartelisten-Eintrag von Hand einem Partner zuordnen ===== */
+(function(){
+  if(typeof PAGES!=='object'||typeof PAGES.member!=='function'||typeof PAGES.anfragen!=='function') return;
+  const GRUND={ provision:'Für das Mitglied gibt es schon Provision. Der Partner bleibt deshalb', eigen:'Das geht nicht: Das ist der Partner selbst oder sein Gast-Konto', mitglied:'Das Mitglied kam über die Einladung eines anderen Mitglieds, nicht über einen Partner',
+    affiliate:'Die Person kam über einen Einladungs- oder Affiliate-Link. Sonst würdest du doppelt zahlen', call:'Es ist gerade ein Geschenk-Call beim bisherigen Partner gebucht. Danach oder nach einer Absage kannst du wechseln', partner_weg:'Der Partner ist nicht mehr aktiv', konto:'Das Konto ist nicht aktiv', weg:'Den Eintrag gibt es nicht mehr', rechte:'Bitte melde dich neu an' };
+  const P=()=>(D.partners||[]).filter(p=>p.n), name=id=>{ const p=P().find(x=>+x.id===+id); return p?p.n:'Partner #'+id; };
+  const wahl=(art,id,akt)=>`<select class="in" aria-label="Partner" style="width:auto;max-width:210px;padding:6px 10px;font-size:13px" onchange="ZP.pz('${art}',${+id},this)"><option value="">Kein Partner</option>${P().filter(p=>p._st==='aktiv'||+p.id===+akt).map(p=>`<option value="${+p.id}" ${+p.id===+akt?'selected':''}>${esc(p.n)}${p._st==='aktiv'?'':' (nicht aktiv)'}</option>`).join('')}${akt&&!P().some(p=>+p.id===+akt)?`<option value="${+akt}" selected>Partner #${+akt}</option>`:''}</select>`;
+  const wPartner=w=>{ const m=/^partner:(\d+)$/.exec(w.quelle||''); return m?+m[1]:null; };
+  ZP.pz=async(art,id,el)=>{ const mit=art==='m', x=(mit?D.members:D.waitlist).find(y=>y.id===id); if(!x) return;
+    const alt=mit?x.geworben_partner||null:wPartner(x), neu=el.value?+el.value:null, zurueck=()=>{ el.value=alt||''; el.disabled=false; }; if(neu===alt) return;
+    const frage=neu?`${x.name} ${alt?'von '+name(alt)+' auf '+name(neu)+' umstellen':name(neu)+' zuordnen'}?\n\n${name(neu)} bekommt ab jetzt Provision, sobald das Mitglied bezahlt. Das Mitglied bekommt 10 % Rabatt im ersten Jahr (wenn es noch nichts gebucht hat), das Partner-Abzeichen und den Geschenk-Call.`
+      :`Zuordnung von ${x.name} zu ${name(alt)} entfernen?\n\nProvision, Rabatt, Abzeichen und ein noch offener Geschenk-Call fallen weg.`;
+    if(!confirm(frage)) return zurueck();
+    el.disabled=true;
+    try{ const r=await api('rpc/'+(mit?'partner_zuordnen_mitglied':'partner_zuordnen_warteliste'),{method:'POST',body:{[mit?'p_member':'p_id']:id,p_partner:neu}});
+      if(!r||!r.ok){ zurueck(); return toast((r&&GRUND[r.grund])||'Das hat nicht geklappt'); }
+      const mail=String(x.email||'').toLowerCase(), quelle=q=>neu?'partner:'+neu:/^partner:/.test(q||'')?'landingpage':q;
+      (D.members||[]).forEach(m=>{ if(mit?m.id===id:m.id===r.member) Object.assign(m,{geworben_partner:neu,geworben_at:neu?new Date().toISOString():null}); });
+      (D.waitlist||[]).forEach(w=>{ if(mit?(w.member===id||(mail&&String(w.email||'').toLowerCase()===mail))&&!/^einladung:/.test(w.quelle||''):w.id===id) w.quelle=quelle(w.quelle); });
+      if(window.PC70) PC70.at=0;
+      el.blur(); render(); toast(neu?`${x.name} gehört jetzt zu ${name(neu)}`:'Zuordnung entfernt');
+    }catch(e){ zurueck(); toast('Das hat nicht geklappt. Lade die Seite neu und versuch es nochmal'); } };
+  const _m=PAGES.member; PAGES.member=function(){ const h=_m.apply(this,arguments); if(!D.members) return h;
+    const m=D.members.find(x=>x.id===mbSel); if(!m||!('geworben_partner' in m)||m.partner_id) return h;
+    const k='<div class="row between" style="padding:8px 0;border-top:1px solid var(--line)"><span class="muted">Punkte diesen Monat</span>';
+    return h.replace(k,()=>`<div class="row between" style="padding:8px 0;border-top:1px solid var(--line)"><span class="muted">Geworben von Partner${m.geworben_partner&&m.geworben_at?`<br><span style="font-size:12px">seit ${new Date(m.geworben_at).toLocaleDateString('de-DE')}</span>`:''}</span><span style="text-align:right">${wahl('m',m.id,m.geworben_partner)}</span></div>`+k); };
+  const _a=PAGES.anfragen; PAGES.anfragen=function(){ const h=_a.apply(this,arguments); if(reqTab!=='warteliste') return h;
+    return h.replace(/<td class="muted">([^<]*)<\/td>(<td class="muted">[^<]*<\/td><td style="text-align:right"><button class="btn sm red" onclick="delWait\((\d+)\))/g,(x,q,rest,id)=>{ const w=D.waitlist.find(y=>y.id===+id);
+      if(!w||/^einladung:/.test(w.quelle||'')) return x; const p=wPartner(w); return `<td class="muted">${p?'':`<div style="font-size:12.5px;margin-bottom:4px">${q}</div>`}${wahl('w',w.id,p)}</td>${rest}`; }); };
+  if(typeof LOADED!=='undefined'&&LOADED&&(route()==='member'||route()==='anfragen')) render();
 })();
