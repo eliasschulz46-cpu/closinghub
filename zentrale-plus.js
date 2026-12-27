@@ -1637,7 +1637,7 @@
   async function laden(){ PC.at=Date.now(); try{ const r=await RPC('partner_codes_admin'); PC.d=r&&r.ok?r:null; }catch(e){ PC.d=null; } neu(); }
   const neu=()=>{ const e=document.getElementById('pc70'); if(route()==='partner'&&e) e.outerHTML=karte(); };
   function karte(){ const d=PC.d; if(!d||!d.partner.length) return '<div id="pc70"></div>';
-    return `<div class="card" id="pc70"><h3 style="margin:0">Partner-Codes</h3><p class="muted" style="font-size:12.5px;margin:4px 0 10px">Wer einen Code eingibt, wird dem Partner sofort zugeordnet. Taucht ein Code öffentlich auf, erstell einen neuen. Der alte gilt dann nicht mehr.</p>
+    return `<div class="card" id="pc70"><h3 style="margin:0">Partner-Codes</h3><p class="muted" style="font-size:12.5px;margin:4px 0 10px">Wer einen Code eingibt, wird dem Partner sofort zugeordnet und bekommt zusätzlich einen kostenlosen 10-Minuten-Call mit ihm. Taucht ein Code öffentlich auf, erstell einen neuen. Der alte gilt dann nicht mehr.</p>
       ${d.partner.map(p=>`<div class="row between" style="border-top:1px solid var(--line);padding:10px 0;gap:8px;flex-wrap:wrap"><div style="min-width:0"><b>${esc(p.name)}</b> <span style="font-weight:700;letter-spacing:.04em;margin-left:6px">${esc(p.code||'')}</span><div class="muted" style="font-size:12.5px;margin-top:2px">${+p.per_link} über den Link oder von dir zugeordnet, ${+p.per_code} über den Code${+p.tag?`, davon ${+p.tag} in 24 Stunden`:''}</div>${+p.tag>=15?'<div style="font-size:12.5px;color:#8A5A00">Ungewöhnlich viele an einem Tag. Prüf, ob der Code öffentlich steht.</div>':''}</div>
         <div class="row" style="gap:8px"><button class="btn sm" data-c="${esc(p.code||'')}" onclick="PC70.copy(this)">Kopieren</button><button class="btn sm" onclick="PC70.neu(${+p.id},this)">Neuer Code</button></div></div>`).join('')}
       ${d.liste.length?`<button class="btn sm" style="margin-top:6px" onclick="PC70.mehr()">${PC.alle?'Liste ausblenden':'Wer hat einen Code benutzt? ('+d.liste.length+')'}</button>${PC.alle?d.liste.map(x=>`<div class="row between" style="border-top:1px solid var(--line);padding:8px 0;margin-top:8px;gap:8px;flex-wrap:wrap"><div style="min-width:0"><b>${esc(x.name)}</b> <span class="muted">${esc(x.email||'')}</span><div class="muted" style="font-size:12.5px">${esc(x.partner||'')}, ${ABO[x.abo]||''}, ${fmtAt(x.at)}</div></div>${x.provision?'<span class="pill p-ok">zahlt</span>':`<button class="btn sm red" onclick="PC70.weg(${+x.id},this)">Zuordnung entfernen</button>`}</div>`).join(''):''}`:''}</div>`; }
@@ -1645,7 +1645,7 @@
   PC.copy=async b=>{ try{ await navigator.clipboard.writeText(b.dataset.c); toast('Kopiert'); }catch(e){ prompt('Zum Kopieren:',b.dataset.c); } };
   PC.mehr=()=>{ PC.alle=!PC.alle; neu(); };
   PC.neu=(id,b)=>{ const p=PC.d.partner.find(x=>x.id===id); if(confirm(`Neuen Code für ${p.name} erstellen? ${p.code} gilt dann sofort nicht mehr. Schon zugeordnete Mitglieder bleiben. Der Partner sieht den neuen Code im Partnerportal.`)) tun(b,'partner_code_neu',{p_partner:id},'Neuer Code erstellt'); };
-  PC.weg=(id,b)=>{ const x=PC.d.liste.find(y=>y.id===id); if(confirm(`${x.name} nicht mehr ${x.partner} zuordnen? Rabatt und Abzeichen fallen weg, und das Mitglied kann keinen neuen Code eingeben.`)) tun(b,'partner_code_entfernen',{p_member:id},'Zuordnung entfernt'); };
+  PC.weg=(id,b)=>{ const x=PC.d.liste.find(y=>y.id===id); if(confirm(`${x.name} nicht mehr ${x.partner} zuordnen? Rabatt, Abzeichen und ein noch offener Partner-Call fallen weg, und das Mitglied kann keinen neuen Code eingeben.`)) tun(b,'partner_code_entfernen',{p_member:id},'Zuordnung entfernt'); };
   const alt=PAGES.partner; PAGES.partner=function(){ const h=alt.apply(this,arguments); if(Date.now()-PC.at>30000) setTimeout(laden,0); const m='<div class="card"><div class="row between"><div><h3>Partner ·', i=h.indexOf(m); return i<0?h:h.slice(0,i)+karte()+h.slice(i); };
   if(typeof LOADED!=='undefined'&&LOADED&&route()==='partner') render();
 })();
@@ -1660,7 +1660,7 @@
   const wPartner=w=>{ const m=/^partner:(\d+)$/.exec(w.quelle||''); return m?+m[1]:null; };
   ZP.pz=async(art,id,el)=>{ const mit=art==='m', x=(mit?D.members:D.waitlist).find(y=>y.id===id); if(!x) return;
     const alt=mit?x.geworben_partner||null:wPartner(x), neu=el.value?+el.value:null, zurueck=()=>{ el.value=alt||''; el.disabled=false; }; if(neu===alt) return;
-    const frage=neu?`${x.name} ${alt?'von '+name(alt)+' auf '+name(neu)+' umstellen':name(neu)+' zuordnen'}?\n\n${name(neu)} bekommt ab jetzt Provision, sobald das Mitglied bezahlt. Das Mitglied bekommt 10 % Rabatt im ersten Jahr (wenn es noch nichts gebucht hat), das Partner-Abzeichen und den Geschenk-Call.`
+    const frage=neu?`${x.name} ${alt?'von '+name(alt)+' auf '+name(neu)+' umstellen':name(neu)+' zuordnen'}?\n\n${name(neu)} bekommt ab jetzt Provision, sobald das Mitglied bezahlt. Das zählt wie der Link des Partners: 10 % Rabatt im ersten Jahr (wenn noch nichts gebucht ist) und das Partner-Abzeichen. Einen Partner-Call gibt es nur mit dem Code des Partners.`
       :`Zuordnung von ${x.name} zu ${name(alt)} entfernen?\n\nProvision, Rabatt, Abzeichen und ein noch offener Geschenk-Call fallen weg.`;
     if(!confirm(frage)) return zurueck();
     el.disabled=true;
