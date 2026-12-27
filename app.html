@@ -1686,7 +1686,7 @@ setInterval(()=>{ if(route()==='feed'&&document.visibilityState==='visible'&&!S.
 /* Nachweise einreichen */
 let PROOF_ART={ausweis:'Ausweis (Identität)',abrechnung:'Provisionsabrechnung',high_ticket:'High-Ticket-Abschluss (ab 5.000 €)',ausbildung:'Ausbildungszertifikat',dauer:'Nachweis über Dauer im Vertrieb',sonstiges:'Sonstiges'};
 const PROOF_ST={offen:['In Prüfung','text-muted'],bestaetigt:['Bestätigt <svg class="ci"><use href="#i-erledigt"/></svg>','text-gold'],abgelehnt:['Abgelehnt','']};
-/* Runde 63: Ausweis. Alle Pakete. Nichts wird abgedeckt, das Team prüft die ganze Vorderseite. Der Kopie-Vermerk kommt schon auf dem Gerät aufs Bild. */
+/* Runde 63: Ausweis. Alle Pakete. Nummern, Unterschrift und Adresse soll das Mitglied abdecken (Bitte, keine Pflicht), alles andere prüft das Team. Abdecken und Kopie-Vermerk passieren auf dem Gerät. */
 const nwDarf=()=>!!S.member&&!isBasic()&&!S.member.abo_test&&!(S.member.abo_tag_bis&&(S.member.abo_tag_vorher||'basic')==='basic');
 const awProof=()=>{ const l=(S.proofs||[]).filter(p=>p.art==='ausweis'); return l.find(p=>p.status==='bestaetigt')||l.find(p=>p.status==='offen')||l[0]||null; };
 async function nwFileDel(url){ const p=String(url||''); if(!/^nachweise\//.test(p)) return; const t=await sesToken();
@@ -1698,27 +1698,33 @@ function ausweisCard(){ if(!S.member) return '';
     ${p&&p.status==='bestaetigt'?`<p class="text-sm"><span class="text-gold font-semibold"><svg class="ci"><use href="#i-erledigt"/></svg> Du bist verifiziert.</span> Bestätigt${p.geprueft_at?` am ${d(p.geprueft_at)}`:''}, das Bild ist gelöscht.</p><p class="text-xs text-muted">${isBasic()?'Auftraggeber sehen bei dir „Verifiziertes Mitglied“. Das Abzeichen in deinem Profil ist mit Basic eingefroren.':'Neben deinem Namen steht „Verified“, Auftraggeber sehen „Verifiziertes Mitglied“.'}</p>`
     :da?`<p class="text-sm">Dein Ausweis ist in Prüfung. Danach löschen wir das Bild.</p><button type="button" class="text-xs underline text-muted" onclick="nwDel(${p.id})">Zurückziehen</button>`
     :`${p?'<p class="text-sm" style="color:#C0392B">Dein letztes Bild konnten wir nicht bestätigen. Du kannst ein neues hochladen.</p>':''}<p class="text-sm">Zeig einmal deinen Ausweis und werde verifiziertes Mitglied. Auftraggeber sehen nur „Verifiziertes Mitglied“, nie den Ausweis.</p>
-      <p class="text-xs text-muted">Fotografier die ganze Vorderseite, gut lesbar und ohne etwas abzudecken. Das Bild sieht nur das Salesplace-Team, nach der Prüfung löschen wir es.</p>
+      <p class="text-xs text-muted">Das Hochladen ist freiwillig. Alle Ausweisnummern, Unterschrift und Adresse brauchen wir nicht. Deck sie bitte im nächsten Schritt ab. Das Bild sieht nur das Salesplace-Team, nach der Prüfung löschen wir es.</p>
       <label class="btn-gold w-full block text-center cursor-pointer">Ausweis auswählen<input type="file" accept="image/*" class="hidden" onchange="awOpen(this)"></label>`}</div>`; }
 let AWD=null;
 function awOpen(inp){ const f=inp.files&&inp.files[0]; if(!f) return; inp.value=''; const im=new Image(), u=URL.createObjectURL(f);
   im.onerror=()=>{ URL.revokeObjectURL(u); alert('Dieses Bild lässt sich nicht öffnen. Nimm bitte ein Foto als JPG oder PNG.'); };
   im.onload=()=>{ URL.revokeObjectURL(u); const k=Math.min(1,2000/Math.max(im.naturalWidth,im.naturalHeight)), c=document.createElement('canvas'); c.width=Math.round(im.naturalWidth*k); c.height=Math.round(im.naturalHeight*k); c.getContext('2d').drawImage(im,0,0,c.width,c.height);
-    AWD={src:c}; const old=document.getElementById('awOv'); if(old) old.remove();
+    AWD={src:c,r:[],cur:null}; const old=document.getElementById('awOv'); if(old) old.remove();
     const o=document.createElement('div'); o.id='awOv'; o.className='nw-ov'; o.style.zIndex=330; o.setAttribute('role','dialog'); o.setAttribute('aria-modal','true'); o.setAttribute('aria-labelledby','awT');
     o.innerHTML=`<div class="nw-box"><div class="flex items-start justify-between gap-3"><p class="font-serif text-xl leading-tight" id="awT">Ausweis senden</p><button type="button" class="text-muted text-xl leading-none" onclick="awZu()" aria-label="Schließen"><svg class="ci"><use href="#i-schliessen"/></svg></button></div>
-      <p class="text-sm mt-1 mb-3" style="line-height:1.5">Ist die ganze Vorderseite zu sehen und alles gut lesbar? Bitte nichts abdecken, sonst können wir dich nicht bestätigen.</p>
-      <canvas id="awC" role="img" aria-label="Vorschau deines Ausweises" style="display:block;margin:0 auto;max-width:100%;max-height:48vh;border-radius:8px"></canvas>
-      <label class="text-xs underline block text-center mt-2 cursor-pointer">Anderes Foto wählen<input type="file" accept="image/*" class="hidden" onchange="awOpen(this)"></label>
-      <label class="flex items-start gap-3 mt-4 text-sm" style="cursor:pointer;line-height:1.45"><input type="checkbox" id="awE" style="width:20px;height:20px;accent-color:#087A4B;flex:none;margin-top:1px" onchange="awStand()"><span>Ich willige ein, dass Salesplace diese vollständige Kopie verwendet, um Name, Foto, Alter und Gültigkeit zu prüfen, und sie danach löscht. Ich kann das bis zur Prüfung jederzeit widerrufen, indem ich sie zurückziehe. <button type="button" class="underline" onclick="legalOpen('datenschutz')">Datenschutz</button></span></label>
+      <p class="text-sm mt-1 mb-3" style="line-height:1.5"><b>Name, Foto, Geburtsdatum und Gültigkeit</b> müssen lesbar sein. Alle Ausweisnummern, Unterschrift und Adresse bitte nicht mitsenden: Zieh mit dem Finger oder der Maus darüber, um sie abzudecken.</p>
+      <canvas id="awC" role="img" aria-label="Vorschau deines Ausweises" style="display:block;margin:0 auto;max-width:100%;max-height:48vh;border-radius:8px;touch-action:none;cursor:crosshair"></canvas>
+      <p class="text-xs text-muted text-center mt-2" id="awN" role="status">Noch nichts abgedeckt</p>
+      <div class="flex justify-between items-center gap-3 mt-1"><label class="text-xs underline cursor-pointer" style="padding:8px 0">Anderes Foto wählen<input type="file" accept="image/*" class="hidden" onchange="awOpen(this)"></label><button type="button" class="text-xs underline" style="padding:8px 0;visibility:hidden" id="awU" onclick="awUndo()">Letzte Abdeckung entfernen</button></div>
+      <label class="flex items-start gap-3 mt-4 text-sm" style="cursor:pointer;line-height:1.45"><input type="checkbox" id="awE" style="width:20px;height:20px;accent-color:#087A4B;flex:none;margin-top:1px" onchange="awStand()"><span>Ich willige ein, dass Salesplace dieses Bild so, wie ich es hier sende, verwendet, um Name, Foto, Alter und Gültigkeit zu prüfen, und es danach löscht. Das ist freiwillig. Ich kann es bis zur Prüfung jederzeit widerrufen, indem ich das Bild zurückziehe. <button type="button" class="underline" onclick="legalOpen('datenschutz')">Datenschutz</button></span></label>
       <p id="awErr" class="text-sm mt-2" style="color:#C0392B;min-height:1.2em" role="alert"></p>
       <button type="button" class="btn-gold w-full" id="awGo" onclick="awSend()" disabled style="opacity:.5">Zur Prüfung senden</button></div>`;
-    document.body.appendChild(o); awDraw(); };
+    document.body.appendChild(o); awDraw(); const v=document.getElementById('awC'), W=c.width, H=c.height, pt=e=>{ const b=v.getBoundingClientRect(); return [Math.max(0,Math.min(W,(e.clientX-b.left)*v.width/b.width)),Math.max(0,Math.min(H,(e.clientY-b.top)*v.height/b.height))]; };
+    v.onpointerdown=e=>{ if(!AWD) return; e.preventDefault(); try{ v.setPointerCapture(e.pointerId); }catch(x){} const [x,y]=pt(e); AWD.cur=[x,y,x,y]; };
+    v.onpointermove=e=>{ if(!AWD||!AWD.cur) return; const [x,y]=pt(e); AWD.cur[2]=x; AWD.cur[3]=y; awDraw(); };
+    v.onpointerup=v.onpointercancel=()=>{ if(!AWD||!AWD.cur) return; const [a,b,x,y]=AWD.cur; AWD.cur=null; if(Math.abs(x-a)>W*.01&&Math.abs(y-b)>H*.01) AWD.r.push([a,b,x,y]); awDraw(); awStand(); }; };
   im.src=u; }
 function awDraw(){ const v=document.getElementById('awC'); if(!v||!AWD) return; const W=AWD.src.width, H=AWD.src.height, fs=Math.max(14,Math.round(Math.max(W,H)/32)), T='Kopie, nur für Salesplace';
-  v.width=W; v.height=H+Math.round(fs*2.2); const x=v.getContext('2d'); x.drawImage(AWD.src,0,0); x.fillStyle='#0E1A2B'; x.fillRect(0,H,W,v.height-H); x.textAlign='center'; x.fillStyle='#fff'; x.font=`700 ${fs}px Archivo,system-ui,sans-serif`; x.textBaseline='middle'; x.fillText(T,W/2,H+fs*1.1,W*.94);
+  v.width=W; v.height=H+Math.round(fs*2.2); const x=v.getContext('2d'); x.drawImage(AWD.src,0,0); x.fillStyle='#000'; [...AWD.r,...(AWD.cur?[AWD.cur]:[])].forEach(([a,b,c,d])=>x.fillRect(Math.min(a,c),Math.min(b,d),Math.abs(c-a),Math.abs(d-b))); x.fillStyle='#0E1A2B'; x.fillRect(0,H,W,v.height-H); x.textAlign='center'; x.fillStyle='#fff'; x.font=`700 ${fs}px Archivo,system-ui,sans-serif`; x.textBaseline='middle'; x.fillText(T,W/2,H+fs*1.1,W*.94);
   x.save(); x.beginPath(); x.rect(0,0,W,H); x.clip(); x.translate(W/2,H/2); x.rotate(-.38); x.fillStyle='rgba(192,30,30,.22)'; for(let i=-1;i<=1;i++) x.fillText(T,0,i*Math.min(W,H)*.42); x.restore(); }
-function awStand(){ const e=document.getElementById('awE'), g=document.getElementById('awGo'); if(!AWD||!e||!g) return; g.disabled=!e.checked; g.style.opacity=g.disabled?.5:1; }
+function awStand(){ const e=document.getElementById('awE'), g=document.getElementById('awGo'); if(!AWD||!e||!g) return; g.disabled=!e.checked; g.style.opacity=g.disabled?.5:1;
+  const n=AWD.r.length; document.getElementById('awN').textContent=n?`${n} ${n===1?'Stelle':'Stellen'} abgedeckt`:'Noch nichts abgedeckt'; document.getElementById('awU').style.visibility=n?'visible':'hidden'; }
+function awUndo(){ if(!AWD) return; AWD.r.pop(); awDraw(); awStand(); }
 function awZu(){ AWD=null; const o=document.getElementById('awOv'); if(o) o.remove(); }
 async function awSend(){ const v=document.getElementById('awC'), g=document.getElementById('awGo'), er=document.getElementById('awErr'); if(!AWD||!document.getElementById('awE').checked||g.dataset.busy) return;
   g.dataset.busy=1; g.disabled=true; g.textContent='Lädt hoch …'; er.textContent=''; let path=null;
