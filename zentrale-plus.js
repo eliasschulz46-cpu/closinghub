@@ -117,6 +117,7 @@
     ['meld', ()=>RPC('meldungen_liste'), r=>{ D.meld=r||[]; }],
     ['mx',   ()=>RPC('markt_antraege'), r=>{ D.mx=r||[]; }],
     ['pa',   ()=>RPC('partner_aufgaben_admin'), r=>{ D.pa=(r&&r.freigaben)?r:{off:1}; }],
+    ['pv',   ()=>RPC('partner_auszahlungen_admin'), r=>{ if(r&&r.ok){ PV.d=r; PV.err=0; } }],
     ['ptz',  ()=>RPC('punkte_admin'), r=>{ if(r&&r.regeln){ D.ptz=r; D.ptzErr=0; } }],
     ['mkz',  ()=>RPC('mitmach_admin_liste'), r=>{ D.mkz=r||[]; D.mkzErr=0; }],
     ['gwW',  ()=>RPC('gewinnspiel_gewinner_liste'), r=>{ D.gwW=r||[]; }],
@@ -163,7 +164,7 @@
       const list=SRC.filter(s=>!s[3]||s[3]());
       const res=await Promise.allSettled(list.map(s=>s[1]()));
       let changed=false, fails=0;
-      res.forEach((r,i)=>{ const s=list[i]; if(r.status!=='fulfilled'||r.value===undefined){ fails++; if(s[0]==='aff') AF.err=AF.err||1; return; }
+      res.forEach((r,i)=>{ const s=list[i]; if(r.status!=='fulfilled'||r.value===undefined){ fails++; if(s[0]==='aff') AF.err=AF.err||1; if(s[0]==='pv') PV.err=1; return; }
         const g=sig(r.value); if(ZP.prev[s[0]]===g) return; ZP.prev[s[0]]=g; try{ s[2](r.value); changed=true; }catch(e){} });
       ZP.err = fails>=list.length ? 1 : 0; ZP.last=Date.now();
       if(changed){ drawNav(); if(!ZP.first && canRedraw()) redraw(); }
@@ -241,7 +242,7 @@
   }
 
   /* ---------- KI-Mitteilungen ---------- */
-  const KI_ZIEL = { support_offen:'support', anfragen_neu:'anfragen', jobs_anfrage:'auftraggeber', nachweise_offen:'member', meldungen_offen:'moderation', forum_offen:'marktx', markt_antraege:'marktx', mitmach_leer:'mitmachx', warteliste_rueckgang:'anfragen', warteliste_schub:'anfragen', launch_vorbereitung:'gewinnspiel', gewinnspiel_fast:'gewinnspiel', rechnungen_alt:'rechnungen', basic_upgrade:'member', feed_still:'feedx', affiliate_still:'affiliate', partner_freigabe:'partner' };
+  const KI_ZIEL = { support_offen:'support', anfragen_neu:'anfragen', jobs_anfrage:'auftraggeber', nachweise_offen:'member', meldungen_offen:'moderation', forum_offen:'marktx', markt_antraege:'marktx', mitmach_leer:'mitmachx', warteliste_rueckgang:'anfragen', warteliste_schub:'anfragen', launch_vorbereitung:'gewinnspiel', gewinnspiel_fast:'gewinnspiel', rechnungen_alt:'rechnungen', basic_upgrade:'member', feed_still:'feedx', affiliate_still:'affiliate', partner_freigabe:'partner', partner_auszahlung:'partner' };
   ZP.kiJetzt = async b => { b.disabled=true; b.textContent='Analysiere …'; try{ const r=await RPC('ki_analyse'); ZP.kiErr=false; ZP.kiAt=Date.now(); await poll(true); render(); toast(r&&r.neu?r.neu+' neue Mitteilung'+(r.neu===1?'':'en'):'Analyse fertig – nichts Neues'); }catch(e){ ZP.kiErr=true; render(); toast('Analyse noch nicht eingerichtet: closinghub-zentrale-plus.sql ausführen'); } };
   PAGES.mitteilungen = function(){
     const F=['neu','später','übernommen','abgelehnt','erledigt','alle'];
@@ -252,11 +253,67 @@
       <button class="btn gold-b" onclick="ZP.kiJetzt(this)">${ic('spark',15)} Jetzt analysieren</button></div>
     <div class="tabs">${F.map(f=>`<button class="${aiFilter===f?'on':''}" onclick="aiFilter='${f}';render()">${lbl(f)} ${f!=='alle'?`<span class="muted">${(D.ai||[]).filter(a=>a.st===f).length}</span>`:''}</button>`).join('')}</div>
     <div class="grid">${list.length?list.map(a=>{ const ziel=KI_ZIEL[a.regel]; return `<div class="card"><div class="row between"><div class="row"><span class="pill p-gold">${esc(a.area)}</span><span class="muted" style="font-size:12px">${esc(a.t)}</span></div>${pill(a.st)}</div>
-      <h3 style="font-size:16px;margin:10px 0 4px">${esc(a.title)}</h3><p>${esc(a.text)}</p>
+      <h3 style="font-size:16px;margin:10px 0 4px">${esc(a.title)}</h3><p>${esc(a.text)}</p>${a.regel==='partner_auszahlung'&&['neu','später'].includes(a.st)?PV.liste():''}
       <div class="grid g2" style="margin-top:12px;gap:10px"><div style="background:var(--bg2);border-radius:10px;padding:10px 12px"><div class="muted" style="font-size:11px">WARUM</div>${esc(a.why)}</div><div style="background:var(--bg2);border-radius:10px;padding:10px 12px"><div class="muted" style="font-size:11px">ERWARTETE WIRKUNG</div><span class="up">${esc(a.impact)}</span></div></div>
       <div class="row" style="margin-top:14px;flex-wrap:wrap">${ziel?`<a class="btn sm" href="#${ziel}">Zum Bereich →</a>`:''}${a.st==='neu'||a.st==='später'?`<button class="btn gold-b sm" onclick="aiSet(${a.id},'übernommen')">${ic('check',14)} Erledigt</button><button class="btn sm" onclick="aiSet(${a.id},'später')">Später</button><button class="btn sm red" onclick="aiSet(${a.id},'abgelehnt')">${ic('x',14)} Ignorieren</button>`:`<button class="btn sm" onclick="aiSet(${a.id},'neu')">Zurück in „Neu“</button>`}</div>
     </div>`; }).join(''):`<div class="card empty">${ZP.kiErr&&!(D.ai||[]).length?'Die automatische Analyse ist noch nicht eingerichtet. Führe einmal <b>closinghub-zentrale-plus.sql</b> in Supabase aus.':aiFilter==='neu'?'Gerade gibt es nichts zu tun. 👌 Sobald etwas Wichtiges passiert, erscheint es hier.':'Keine Mitteilungen in diesem Bereich.'}</div>`}</div>`;
   };
+
+  /* ---------- Provision der Kooperationspartner (Runde 66) ---------- */
+  const PV = window.PV = { d:undefined, err:0 };
+  const pvMon = d => new Date(d+'T12:00:00').toLocaleDateString('de-DE',{month:'long',year:'numeric'});
+  const PV_FEHLT = { inhaber:'Kontoinhaber', iban:'IBAN', anschrift:'Anschrift', steuer:'Steuernummer', ust:'Angabe zur Umsatzsteuer', w8:'US-Formular W-8BEN' };
+  const PV_UST = { regel:'umsatzsteuerpflichtig', klein:'Kleinunternehmer', andere:'nicht in Deutschland steuerpflichtig' };
+  const ibanOk = v => { const s=String(v||'').replace(/\s/g,'').toUpperCase(); if(!/^[A-Z]{2}\d{2}[A-Z0-9]{11,30}$/.test(s)) return false; let r=0; for(const c of (s.slice(4)+s.slice(0,4)).replace(/[A-Z]/g,x=>x.charCodeAt(0)-55)) r=(r*10+ +c)%97; return r===1; };
+  const feld = (l,v) => `<div style="min-width:0"><div class="muted" style="font-size:11.5px">${l}</div><div class="row" style="gap:6px;flex-wrap:nowrap"><b style="font-size:13.5px;overflow-wrap:anywhere">${v?esc(v):'<span style="color:#B42318">fehlt</span>'}</b>${v?`<button class="btn sm" style="padding:2px 8px;font-size:11.5px" data-c="${esc(v)}" onclick="PV.copy(this)">Kopieren</button>`:''}</div></div>`;
+  PV.copy = async b => { try{ await navigator.clipboard.writeText(b.dataset.c); toast('Kopiert'); }catch(e){ prompt('Zum Kopieren:',b.dataset.c); } };
+  PV.liste = function(){
+    const o=(PV.d&&PV.d.offen)||[]; if(!o.length) return '';
+    return `<div style="margin-top:12px">${o.map(a=>{ const f=(a.fehlt||[]).map(k=>PV_FEHLT[k]||k), falsch=a.iban&&!ibanOk(a.iban);
+      return `<div style="border:1px solid var(--line);border-radius:12px;padding:14px;margin-top:10px"><div class="row between" style="flex-wrap:wrap;gap:8px"><div><b style="font-size:15px">${esc(a.name||'Partner')}</b><div class="muted" style="font-size:12.5px">Abrechnung ${pvMon(a.monat)}, überweisen bis ${deDate(a.frist)}</div></div><b style="font-size:21px">${eur(a.betrag)}</b></div>
+        <div class="grid g3" style="gap:12px;margin-top:12px">${feld('Kontoinhaber',a.inhaber||a.firma)}${feld('IBAN',a.iban)}${feld('Verwendungszweck','Gutschrift '+a.nr)}</div>
+        ${falsch?`<p style="font-size:12.5px;margin:10px 0 0;color:#B42318"><b>Die IBAN hat einen Tippfehler.</b> Lass sie vor der Überweisung im Partnerportal korrigieren.</p>`:''}
+        ${f.length?`<p style="font-size:12.5px;margin:10px 0 0;color:#8A5A00">Noch nicht vollständig: ${esc(f.join(', '))}. Bis die Angaben da sind, darfst du die Auszahlung zurückhalten (§ 5 Nr. 10).</p>`:''}
+        <div class="row" style="margin-top:12px;gap:8px;flex-wrap:wrap"><button class="btn sm gold-b" ${a.iban&&!falsch?'':'disabled style="opacity:.45;cursor:not-allowed" title="Erst mit gültiger IBAN möglich"'} onclick="PV.paid(${a.id},this)">${ic('check',14)} Überwiesen</button><button class="btn sm" onclick="PV.gut(${a.id})">Gutschrift ansehen</button></div></div>`; }).join('')}</div>`;
+  };
+  PV.karte = function(){
+    if(!PV.d) return PV.err?`<div class="card"><div class="demo">Die Provisionsabrechnung erscheint hier, sobald „salesplace-runde66-partner-provision.sql“ in Supabase ausgeführt ist.</div></div>`:'';
+    const o=PV.d.offen||[], P=Object.values(PV.d.partner||{}), n1=P.reduce((s,x)=>s+ +x.vorschau[0].sicher+ +x.vorschau[0].erwartet,0), mo=P[0]&&P[0].vorschau[0].monat;
+    return `<div class="card" ${o.length?'style="border-color:var(--gold)"':''}><div class="row between" style="flex-wrap:wrap;gap:8px"><h3 style="margin:0">Auszahlungen ${pvMon(PV.d.monat)}</h3>${o.length?`<span class="pill p-warn">${o.length} offen, zusammen ${eur(o.reduce((s,a)=>s+ +a.betrag,0))}</span>`:'<span class="pill p-ok">nichts offen</span>'}</div>
+      <p class="muted" style="font-size:12.5px;margin-top:4px">Am 1. jedes Monats steht hier, wer wie viel bekommt. Abgerechnet werden die Zahlungen vom 15. des vorletzten bis zum 14. des letzten Monats, damit die Widerrufsfrist vorbei ist. Überweise bis zum 10.${mo?` Zum 1. ${pvMon(mo)} kommen voraussichtlich ${eur(n1)} zusammen.`:''}</p>${PV.liste()}</div>`;
+  };
+  PV.partner = function(p){
+    const x=PV.d&&PV.d.partner&&PV.d.partner[p.id]; if(!x) return '';
+    const aus=x.abrechnungen.filter(a=>a.status==='ausgezahlt'), off=x.abrechnungen.filter(a=>a.status==='offen'), zeile='border-top:1px solid var(--line);padding:7px 0;font-size:13px;gap:8px;flex-wrap:wrap', minus=x.vorschau[0].sicher<0;
+    return `<div style="margin-top:14px;border-top:1px solid var(--line,#D5DAD3);padding-top:12px"><b>Provision</b>
+      <div class="grid g2" style="gap:16px;margin-top:6px"><div><div class="muted" style="font-size:12.5px;margin-bottom:4px">Voraussichtliche Auszahlung</div>
+        ${x.vorschau.map(v=>`<div class="row between" style="${zeile}"><span>${pvMon(v.monat)}</span><b>${eur(Math.max(0,+v.sicher+ +v.erwartet))}</b></div>`).join('')}
+        ${minus?`<p class="muted" style="font-size:12px;margin-top:4px">Durch Erstattungen ist das Konto im Minus. Der Betrag wird mit den nächsten Auszahlungen verrechnet.</p>`:''}</div>
+      <div><div class="muted" style="font-size:12.5px;margin-bottom:4px">Ausgezahlt, insgesamt ${eur(x.ausgezahlt)}</div>
+        ${off.map(a=>`<div class="row between" style="${zeile}"><span>${pvMon(a.monat)} <span class="pill p-warn">offen</span></span><b>${eur(a.betrag)}</b></div>`).join('')}
+        ${aus.map(a=>`<div class="row between" style="${zeile}"><span>${pvMon(a.monat)} <span class="muted">überwiesen am ${deDate(a.ausgezahlt_am)}</span></span><span class="row" style="gap:6px"><b>${eur(a.betrag)}</b><button class="btn sm" onclick="PV.gut(${a.id})">Gutschrift</button><button class="btn sm" onclick="PV.zurueck(${a.id},this)">Rückgängig</button></span></div>`).join('')||(off.length?'':'<p class="muted" style="font-size:13px;margin:6px 0 0">Noch keine Auszahlung.</p>')}</div></div>
+      <label class="muted" style="font-size:13px;display:block;margin-top:10px"><input type="checkbox" ${x.w8?'checked':''} onchange="PV.w8('${esc(p.id)}',this)"> US-Formular W-8BEN liegt mir vor</label>
+      ${p._st==='beendet'?`<label class="muted" style="font-size:13px;display:block;margin-top:6px"><input type="checkbox" ${x.nachlauf?'checked':''} onchange="PV.nachlauf('${esc(p.id)}',this)"> Provision läuft nach dem Vertragsende weiter (§ 10 Nr. 5). Nur ausschalten, wenn du aus wichtigem Grund fristlos gekündigt hast.</label>`:''}</div>`;
+  };
+  const pvNeu = async () => { const r=await RPC('partner_auszahlungen_admin'); if(r&&r.ok) PV.d=r; if(route()==='partner'&&typeof ptKeep==='function') ptKeep(); render(); };
+  const pvTun = async (el,fn,body,ok) => { el.disabled=true; try{ const r=await RPC(fn,body); if(!r||!r.ok) throw new Error(r&&r.grund==='iban'?'Es fehlt noch die IBAN':'Das hat nicht geklappt'); await pvNeu(); toast(ok); return true; }catch(e){ el.disabled=false; if(el.type==='checkbox') el.checked=!el.checked; toast(e.message||'Das hat nicht geklappt'); return false; } };
+  PV.paid = async (id,b) => { const a=((PV.d&&PV.d.offen)||[]).find(x=>x.id===id); if(!a||!confirm(`Hast du ${eur(a.betrag)} an ${a.name||'den Partner'} überwiesen? Der Partner sieht die Zahlung danach als ausgezahlt.`)) return;
+    if(await pvTun(b,'partner_ueberwiesen',{p_id:id},'Als überwiesen vermerkt')&&!((PV.d&&PV.d.offen)||[]).length) RPC('ki_analyse').then(()=>poll(true)).catch(()=>{}); };
+  PV.zurueck = (id,b) => { if(confirm('Diese Auszahlung wieder auf „offen“ setzen? Das ist nur für versehentliche Klicks gedacht.')) pvTun(b,'partner_ueberwiesen',{p_id:id,p_zurueck:true},'Wieder offen'); };
+  PV.w8 = (id,c) => pvTun(c,'partner_w8',{p_partner:+id,p_da:c.checked},'Gespeichert');
+  PV.nachlauf = (id,c) => pvTun(c,'partner_nachlauf',{p_partner:+id,p_an:c.checked},'Gespeichert');
+  PV.gut = async id => { const w=window.open('','_blank'); if(!w) return toast('Bitte Pop-ups für die Zentrale erlauben'); try{ const g=await RPC('partner_gutschrift',{p_id:id}); if(!g||!g.ok) throw 0; w.document.write(PV.gutHtml(g)); w.document.close(); }catch(e){ w.close(); toast('Die Gutschrift konnte nicht geladen werden'); } };
+  PV.gutHtml = g => { const E=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])), T=d=>d?String(d).slice(0,10).split('-').reverse().join('.'):'', M=n=>(+n).toLocaleString('de-DE',{style:'currency',currency:'EUR'}), e=g.empfaenger||{}, von=new Date(+String(g.monat).slice(0,4),+String(g.monat).slice(5,7)-3,15,12), bis=new Date(+String(g.monat).slice(0,4),+String(g.monat).slice(5,7)-2,14,12), D2=d=>[d.getDate(),d.getMonth()+1].map(x=>String(x).padStart(2,'0')).join('.')+'.'+d.getFullYear(), ab=[von.getFullYear(),String(von.getMonth()+1).padStart(2,'0'),'15'].join('-'), alt=(g.posten||[]).some(p=>p.tag<ab);
+    return `<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Gutschrift ${E(g.nr)}</title><style>body{font:14px/1.5 Archivo,system-ui,sans-serif;color:#0E1A2B;max-width:760px;margin:0 auto;padding:32px 20px}h1{font-size:26px;margin:34px 0 4px}.k{display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap}p{margin:0 0 10px}table{width:100%;border-collapse:collapse;margin:18px 0}th,td{text-align:left;padding:7px 6px;border-bottom:1px solid #D5DAD3;font-variant-numeric:tabular-nums}th{color:#6B7584;font-size:12px}.r{text-align:right}tfoot td{font-weight:700;font-size:16px;border-bottom:0}.m{color:#6B7584;font-size:12.5px}button{font:inherit;font-weight:700;padding:9px 16px;border:0;border-radius:8px;background:#087A4B;color:#fff;cursor:pointer}@media print{button{display:none}body{padding:0}}</style></head><body>
+<button onclick="print()">Als PDF sichern oder drucken</button>
+<div class="k" style="margin-top:28px"><div><b>${E(e.firma||e.inhaber||'')}</b>${e.firma&&e.inhaber?'<br>'+E(e.inhaber):''}<br>${E(e.strasse||'')}<br>${E([e.plz,e.ort].filter(Boolean).join(' '))}<br>${E(e.land||'')}${e.steuer?'<br><span class="m">Steuernummer / USt-IdNr.: '+E(e.steuer)+'</span>':''}</div>
+<div><b>New Wave Social LLC</b><br>handelnd unter „Salesplace“<br>30 N Gould St Ste N<br>Sheridan, WY 82801, USA<br>info@salesplace.de</div></div>
+<h1>Gutschrift</h1><p class="m">Nummer ${E(g.nr)}, ausgestellt am ${T(g.datum)}</p>
+<p><b>Abrechnungszeitraum: ${D2(von)} bis ${D2(bis)}</b></p><p>Provision nach § 5 des Kooperationsvertrags für alle Mitgliedsbeiträge aus diesem Zeitraum.${alt?' Enthalten sind auch Beträge oder Korrekturen aus früheren Zeiträumen.':''} Diese Gutschrift ersetzt eine Rechnung des Partners.</p>
+<table><thead><tr><th>Bezahlt am</th><th>Mitgliedschaft</th><th class="r">Netto</th><th class="r">Satz</th><th class="r">Provision</th></tr></thead><tbody>${(g.posten||[]).map(p=>`<tr><td>${T(p.tag)}</td><td>${p.plan==='premium'?'Premium':'Plus'} ${p.zahlweise==='jaehrlich'?'jährlich':'monatlich'}${p.korrektur?' (Korrektur nach Erstattung)':''}</td><td class="r">${M(p.netto)}</td><td class="r">${+p.satz} %</td><td class="r">${M(p.betrag)}</td></tr>`).join('')}</tbody><tfoot><tr><td colspan="4">Auszahlungsbetrag</td><td class="r">${M(g.betrag)}</td></tr></tfoot></table>
+<p>Es ist keine Umsatzsteuer ausgewiesen.${e.ust==='klein'?' Der Partner nutzt die Kleinunternehmerregelung.':''}</p>
+<p>${g.status==='ausgezahlt'?'Überwiesen am '+T(g.ausgezahlt_am):'Die Überweisung erfolgt bis zum 10.'+String(g.monat).slice(5,7)+'.'+String(g.monat).slice(0,4)}${e.iban?' auf das Konto '+E(e.iban):''}.</p>
+<p class="m">Einwände gegen diese Abrechnung sind innerhalb von 8 Wochen nach Zugang in Textform möglich.</p><\/body><\/html>`; };
 
   /* ---------- Affiliate-Programm ---------- */
   const AF = window.AF = { d:undefined, sel:null, edit:null, err:0, pre:null };

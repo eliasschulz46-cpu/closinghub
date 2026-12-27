@@ -78,6 +78,18 @@ textarea.in{resize:vertical}
 .slot{display:grid;grid-template-columns:1fr 120px 38px;gap:8px;align-items:end;margin-top:8px}
 .lst{border-top:1px solid var(--rule);padding:10px 0;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center;font-size:14px}
 .lst:first-child{border-top:0}
+.pv3{display:grid;grid-template-columns:1.35fr 1fr 1fr;gap:12px;margin-top:16px}
+.pv3>div{border:1px solid var(--rule);border-radius:12px;padding:14px 16px}
+.pv3>.haupt{background:var(--deal);border-color:var(--deal);color:#fff}
+.pv3 b{display:block;font-size:24px;line-height:1.2;margin:2px 0;font-variant-numeric:tabular-nums}
+.pv3 .haupt b{font-size:34px}
+.pv3 span{font-size:13px;color:var(--ink-2)}.pv3 .haupt span{color:#fff}
+@media(max-width:640px){.pv3{grid-template-columns:1fr 1fr}.pv3>.haupt{grid-column:1/-1}}
+.pvz{display:grid;grid-template-columns:118px 1fr 96px;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--rule);font-size:14.5px}
+.pvz b{text-align:right;font-variant-numeric:tabular-nums}
+.pvb{display:flex;height:14px;border-radius:4px;overflow:hidden;background:var(--tint)}
+.pvb i{background:var(--deal)}
+@media(max-width:480px){.pvz{grid-template-columns:88px 1fr 78px;gap:8px}}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .chip{font-size:12.5px;padding:3px 10px;border-radius:99px;background:var(--deal-soft);color:var(--deal-press);border:1px solid #B9DFCB}
 </style>
@@ -103,7 +115,7 @@ let SESSION=null; try{ SESSION=JSON.parse(store.get(SKEY)); }catch(e){}
 const keep=s=>{ SESSION=s; store.set(SKEY, s?JSON.stringify(s):null); };
 let ME=null, GUESTS=[], authMode='login', MSG='';
 let TAB='profil', KONTAKT, MSGS, THREAD=null;   // KONTAKT/MSGS bleiben undefined, solange die Datenbank dafür noch nicht eingerichtet ist
-let CALLS, FREI, MELD, STAT, LIVE, LVA={};
+let PROV, CALLS, FREI, MELD, STAT, LIVE, LVA={};
 let VOR, VED=null, CAL;   // Runde 48: eigene Vorträge (VED: null = kein Formular, 0 = neu, Zahl = bearbeiten), Buchungslink   // LIVE: eigene Live-Calls (Runde 45), LVA: Ausfalltage in Bearbeitung                     // Runde 17: undefined = Datenbank noch nicht eingerichtet
 
 // Einladungslink merken, bis das Konto angemeldet ist
@@ -243,7 +255,7 @@ async function load(){
   if(ME&&ME.status==='aktiv'){
     try{ const k=await api(`partners?select=kontakt&id=eq.${ME.id}`); KONTAKT=(k&&k[0]&&k[0].kontakt)||{}; }catch(e){}
     try{ MSGS=(await api('partner_messages?select=*&order=created_at.asc'))||[]; }catch(e){}
-    CALLS=undefined; FREI=undefined; MELD=undefined; STAT=undefined;
+    CALLS=undefined; FREI=undefined; MELD=undefined; STAT=undefined; PROV=undefined;
     try{ const c=await api('rpc/partner_calls',{method:'POST',body:{}}); if(c&&c.ok) CALLS=c; }catch(e){}
     LIVE=undefined; LVA={}; try{ const l=await api('rpc/partner_live_liste',{method:'POST',body:{}}); if(l&&l.ok) LIVE=l.events||[]; }catch(e){}
     VOR=undefined; VED=null; try{ const v=await api('rpc/partner_vortraege',{method:'POST',body:{}}); if(v&&v.ok) VOR=v.events||[]; }catch(e){}
@@ -251,6 +263,7 @@ async function load(){
     try{ FREI=(await api('rpc/partner_freigaben_liste',{method:'POST',body:{}}))||[]; }catch(e){}
     try{ MELD=(await api('partner_meldungen?select=*&order=id.desc'))||[]; }catch(e){}
     try{ STAT=await api('rpc/partner_statistik',{method:'POST',body:{}}); }catch(e){}
+    try{ const v=await api('rpc/partner_provision',{method:'POST',body:{}}); if(v&&v.ok) PROV=v; }catch(e){}
   }
 }
 
@@ -271,8 +284,9 @@ function portal(){
       <div class="note ok" style="margin:0"><b>25&nbsp;% Provision</b><br>auf die Zahlungen für die ersten 12 Monate einer Mitgliedschaft</div>
       <div class="note ok" style="margin:0"><b>10&nbsp;% Provision</b><br>auf alle weiteren Zahlungen, solange das Mitglied bleibt</div>
     </div>
-    ${STAT?`<div class="row" style="margin-top:12px;gap:8px"><span class="pill ok">${+STAT.geworben||0} geworbene Mitglieder</span>${+STAT.warteliste?`<span class="pill wait">${+STAT.warteliste} auf der Warteliste</span>`:''}<span class="muted">Aus Datenschutzgründen siehst du nur Anzahl und Beträge, keine Namen.</span></div>`:''}
-    <p class="muted" style="margin-top:8px;font-size:12px">Grundlage ist der gezahlte Nettobetrag ohne Umsatzsteuer, im ersten Jahr nach Abzug des Rabatts. Provision gibt es auf die Mitgliedsbeiträge für Plus und Premium, nicht auf andere Leistungen wie Kurse oder Events. Keine Provision gibt es für dein eigenes Konto, deine Gäste und die kostenlose Zeit von Day-One-Mitgliedern. Abgerechnet wird monatlich bis zum 10. für Zahlungen, die mindestens 30 Tage zurückliegen. Du bekommst dafür eine Gutschrift, die deine Rechnung ersetzt. Einwände gegen eine Abrechnung bitte innerhalb von 8 Wochen. Was nach einem Vertragsende gilt, regelt § 10 deines Kooperationsvertrags. Beträge und Gutschriften siehst du hier, sobald die ersten Mitgliedschaften bezahlt werden.</p></div>`)}
+    ${STAT?`<div class="row" style="margin-top:12px;gap:8px"><span class="pill ok">${+STAT.geworben||0} geworbene Mitglieder</span>${PROV?`<span class="pill ${+PROV.zahlend?'ok':''}">${+PROV.zahlend===1?'1 zahlendes Mitglied':(+PROV.zahlend||0)+' zahlende Mitglieder'}</span>`:''}${+STAT.warteliste?`<span class="pill wait">${+STAT.warteliste} auf der Warteliste</span>`:''}<span class="muted">Aus Datenschutzgründen siehst du nur Anzahl und Beträge, keine Namen.</span></div>`:''}
+    <p class="muted" style="margin-top:8px;font-size:12px">Grundlage ist der gezahlte Nettobetrag ohne Umsatzsteuer, im ersten Jahr nach Abzug des Rabatts. Provision gibt es auf die Mitgliedsbeiträge für Plus und Premium, nicht auf andere Leistungen wie Kurse oder Events. Keine Provision gibt es für dein eigenes Konto, deine Gäste und die kostenlose Zeit von Day-One-Mitgliedern. Zwischen dem 1. und 10. jedes Monats rechnen wir die Zahlungen ab, die vom 15. des vorletzten bis zum 14. des letzten Monats eingegangen sind. So ist die Widerrufsfrist der Mitglieder vorbei. Du bekommst dafür eine Gutschrift, die deine Rechnung ersetzt. Einwände gegen eine Abrechnung bitte innerhalb von 8 Wochen. Was nach einem Vertragsende gilt, regelt § 10 deines Kooperationsvertrags. Beträge und Gutschriften findest du unter „Provision“.</p></div>`)}
+  ${sec('provision',`<div class="card">${provHtml()}</div>`)}
   ${ME.themenbereich?`<div class="card" style="margin-top:10px"><b>Dein Hoheitsbereich: ${esc(ME.themenbereich)}</b><p class="muted" style="margin-top:2px">In diesem Bereich gibt es auf Salesplace keinen anderen Partner. Deine eigenen Angebote müssen in diesem Bereich liegen.</p>${(ME.leistungen||[]).length?`<div class="chips">${ME.leistungen.map(l=>`<span class="chip">${esc(l)}</span>`).join('')}</div>`:''}</div>`:''}
   ${sec('profil',`${calHtml()}${ME.draft?`<div class="note wait">Deine letzte Änderung wartet auf Freigabe. Du kannst sie hier weiter anpassen und erneut senden.</div>`:(ME.profile&&ME.profile.s?`<div class="note ok">Dein Profil ist live in der App.</div>`:`<div class="note wait">Dein Profil ist noch nicht ausgefüllt. Trag deine Angaben ein und sende sie zur Freigabe.</div>`)}
   <div class="card"><h2>Dein Profil</h2><p class="muted">Pflicht sind nur dein Name und wofür du Partner bist. Leere Felder erscheinen im Profil nicht. Änderungen prüft Salesplace kurz, danach sind sie in der App sichtbar.</p>
@@ -319,10 +333,46 @@ function navHtml(){
   const nc=CALLS?(CALLS.buchungen||[]).filter(b=>b.status==='gebucht'&&new Date(b.start)>new Date()).length:0;
   const nf=FREI?FREI.filter(x=>x.status==='aenderung').length:0;
   const callsFehlen=CALLS&&!(CALLS.slots||[]).length;
-  return [['profil','Profil'],['empfehlung','Empfehlungslink'],['angebote','Angebote'],['postfach','Postfach'+(n?` <span class="cnt">${n}</span>`:'')],['calls','Partner-Calls'+(callsFehlen?' <span class="cnt" style="background:var(--seal)">!</span>':nc?` <span class="cnt">${nc}</span>`:'')],['vortraege','Vorträge'],...(liveSerie().length?[['live','Live-Calls']]:[]),['freigaben','Freigaben'+(nf?` <span class="cnt" style="background:var(--seal)">${nf}</span>`:'')],['gaeste','Gäste'],['kontakt','Kontaktdaten'+(kontaktFehlt()?' <span class="cnt" style="background:var(--seal)">!</span>':'')]]
+  return [['profil','Profil'],['empfehlung','Empfehlungslink'],['provision','Provision'+(PROV&&pvMeins().length?' <span class="cnt" style="background:var(--seal)">!</span>':'')],['angebote','Angebote'],['postfach','Postfach'+(n?` <span class="cnt">${n}</span>`:'')],['calls','Partner-Calls'+(callsFehlen?' <span class="cnt" style="background:var(--seal)">!</span>':nc?` <span class="cnt">${nc}</span>`:'')],['vortraege','Vorträge'],...(liveSerie().length?[['live','Live-Calls']]:[]),['freigaben','Freigaben'+(nf?` <span class="cnt" style="background:var(--seal)">${nf}</span>`:'')],['gaeste','Gäste'],['kontakt','Kontaktdaten'+(kontaktFehlt()?' <span class="cnt" style="background:var(--seal)">!</span>':'')]]
     .map(([id,l])=>`<button type="button" class="${TAB===id?'on':''}" onclick="showTab('${id}')">${l}</button>`).join('');
 }
 function showTab(t){ TAB=t; document.querySelectorAll('.sec').forEach(x=>x.classList.toggle('on',x.dataset.sec===t)); $('nav').innerHTML=navHtml(); }
+
+/* ===== Provision (Runde 66) ===== */
+const eur=n=>(+n||0).toLocaleString('de-DE',{style:'currency',currency:'EUR'});
+const pvMon=d=>new Date(d+'T12:00:00').toLocaleDateString('de-DE',{month:'long',year:'numeric'});
+const ibanOk=v=>{ const s=String(v||'').replace(/\s/g,'').toUpperCase(); if(!/^[A-Z]{2}\d{2}[A-Z0-9]{11,30}$/.test(s)) return false; let r=0; for(const c of (s.slice(4)+s.slice(0,4)).replace(/[A-Z]/g,x=>x.charCodeAt(0)-55)) r=(r*10+ +c)%97; return r===1; };
+const pvMeins=()=>((PROV&&PROV.fehlt)||[]).filter(k=>k!=='w8');
+function provHtml(){
+  if(!PROV) return `<h2>Deine Provision</h2><div class="note wait">Dieser Bereich wird gerade eingerichtet und ist in Kürze verfügbar.</div>`;
+  const F={inhaber:'dein Name wie beim Bankkonto',iban:'deine IBAN',anschrift:'deine Anschrift',steuer:'deine Steuernummer',ust:'deine Angabe zur Umsatzsteuer'}, V=PROV.vorschau, wert=v=>Math.max(0,+v.sicher+ +v.erwartet), max=Math.max(...V.map(wert),.01);
+  const offen=PROV.abrechnungen.filter(a=>a.status==='offen'), frist=d=>'10.'+d.slice(5,7)+'.'+d.slice(0,4), zrM=(d,n)=>String(new Date(+d.slice(0,4),+d.slice(5,7)-n,1,12).getMonth()+1).padStart(2,'0'), zr=d=>`15.${zrM(d,3)}. bis 14.${zrM(d,2)}.`, Z=PROV.zahlungen, leer=!Z.length&&!V.some(wert), m=pvMeins(), w8=(PROV.fehlt||[]).includes('w8');
+  const jetzt=offen.length?[offen.reduce((s,a)=>s+ +a.betrag,0),'Kommt bis zum '+frist(offen[0].monat)]:[wert(V[0]),'Voraussichtlich bis zum '+frist(V[0].monat)];
+  const ST={offen:z=>'Auszahlung '+pvMon(z.auszahlung),abgerechnet:()=>'wird gerade ausgezahlt',ausgezahlt:()=>'ausgezahlt'};
+  return `<h2>Deine Provision</h2><p class="muted">25&nbsp;% auf die Zahlungen in den ersten 12 Monaten eines Mitglieds, danach 10&nbsp;%. Gerechnet wird ohne Umsatzsteuer.</p>
+    ${m.length?`<div class="note wait">Für deine Auszahlung fehlt noch: ${m.map(k=>F[k]).join(', ')}. <button class="btn sm" style="margin-left:6px" onclick="showTab('kontakt')">Jetzt eintragen</button></div>`:''}
+    ${w8?`<div class="note wait">Vor der ersten Auszahlung brauchen wir von dir das unterschriebene US-Formular W-8BEN. Schick es an <a href="mailto:info@salesplace.de">info@salesplace.de</a>.</div>`:''}
+    <div class="pv3"><div class="haupt"><span>Nächste Auszahlung</span><b>${eur(jetzt[0])}</b><span>${jetzt[1]}</span></div>
+      <div><span>Laufender Zeitraum</span><b>${eur(+PROV.monat.eingegangen+ +PROV.monat.erwartet)}</b><span>${zr(PROV.monat.monat)}, voraussichtlich. Kommt bis zum ${frist(PROV.monat.monat)}</span></div>
+      <div><span>Bisher ausgezahlt</span><b>${eur(PROV.ausgezahlt)}</b><span>${+PROV.zahlend===1?'1 zahlendes Mitglied':(+PROV.zahlend||0)+' zahlende Mitglieder'}</span></div></div>
+    <h2 style="margin-top:28px">Vorausrechnung</h2><p class="muted">So viel bekommst du voraussichtlich in den nächsten drei Monaten, wenn alle Mitglieder dabeibleiben. Darunter steht, aus welchem Zeitraum das Geld kommt.</p>
+    ${leer?`<div class="note ok">Sobald das erste Mitglied über deinen Link bezahlt, siehst du hier deine Beträge. <button class="btn sm" style="margin-left:6px" onclick="showTab('empfehlung')">Zum Empfehlungslink</button></div>`:`<div style="margin-top:10px">${V.map(v=>`<div class="pvz"><span>${pvMon(v.monat)}<br><span class="muted">${zr(v.monat)}</span></span><span class="pvb" aria-hidden="true"><i style="width:${wert(v)/max*100}%"></i></span><b>${eur(wert(v))}</b></div>`).join('')}</div>${+V[0].sicher<0?`<p class="muted" style="margin-top:8px">Nach Erstattungen werden ${eur(-V[0].sicher)} mit deinen nächsten Auszahlungen verrechnet.</p>`:''}`}
+    <h2 style="margin-top:28px">Auszahlungen</h2><p class="muted">Zwischen dem 1. und 10. jedes Monats erstellen wir deine Gutschrift und überweisen den Betrag. Sie enthält alle Zahlungen vom 15. des vorletzten bis zum 14. des letzten Monats, damit die Widerrufsfrist der Mitglieder vorbei ist. Du musst uns keine Rechnung schicken.</p>
+    ${PROV.abrechnungen.map(a=>`<div class="lst"><span><b>${pvMon(a.monat)}</b><br><span class="muted">${zr(a.monat)}, ${a.status==='ausgezahlt'?'überwiesen am '+deDate(a.ausgezahlt_am):'kommt bis zum '+frist(a.monat)}</span></span><span class="row"><span class="pill ${a.status==='ausgezahlt'?'ok':'wait'}">${a.status==='ausgezahlt'?'ausgezahlt':'in Arbeit'}</span><b>${eur(a.betrag)}</b><button class="btn sm" onclick="gutschrift(${+a.id})">Gutschrift</button></span></div>`).join('')||'<p class="muted" style="margin-top:8px">Noch keine Auszahlung.</p>'}
+    ${Z.length?`<details style="margin-top:22px"><summary style="cursor:pointer;font-weight:700">Alle Zahlungen deiner Mitglieder (${Z.length===100?'die letzten 100':Z.length})</summary><p class="muted" style="margin:6px 0 0">Aus Datenschutzgründen ohne Namen.</p>${Z.map(z=>`<div class="lst"><span>${deDate(z.tag)}, ${z.plan==='premium'?'Premium':'Plus'} ${z.zahlweise==='jaehrlich'?'jährlich':'monatlich'}<br><span class="muted">${eur(z.netto)} netto, ${+z.satz}&nbsp;%${z.erstattet?', teilweise oder ganz erstattet':''}</span></span><span class="row"><span class="muted">${ST[z.status](z)}</span><b>${eur(z.provision)}</b></span></div>`).join('')}</details>`:''}`;
+}
+async function gutschrift(id){ const w=window.open('','_blank'); if(!w) return toast('Bitte erlaube Pop-ups für diese Seite'); try{ const g=await api('rpc/partner_gutschrift',{method:'POST',body:{p_id:id}}); if(!g||!g.ok) throw 0; w.document.write(gutHtml(g)); w.document.close(); }catch(e){ w.close(); toast('Die Gutschrift konnte nicht geladen werden. Versuch es gleich nochmal.'); } }
+const gutHtml=g => { const E=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])), T=d=>d?String(d).slice(0,10).split('-').reverse().join('.'):'', M=n=>(+n).toLocaleString('de-DE',{style:'currency',currency:'EUR'}), e=g.empfaenger||{}, von=new Date(+String(g.monat).slice(0,4),+String(g.monat).slice(5,7)-3,15,12), bis=new Date(+String(g.monat).slice(0,4),+String(g.monat).slice(5,7)-2,14,12), D2=d=>[d.getDate(),d.getMonth()+1].map(x=>String(x).padStart(2,'0')).join('.')+'.'+d.getFullYear(), ab=[von.getFullYear(),String(von.getMonth()+1).padStart(2,'0'),'15'].join('-'), alt=(g.posten||[]).some(p=>p.tag<ab);
+    return `<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Gutschrift ${E(g.nr)}</title><style>body{font:14px/1.5 Archivo,system-ui,sans-serif;color:#0E1A2B;max-width:760px;margin:0 auto;padding:32px 20px}h1{font-size:26px;margin:34px 0 4px}.k{display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap}p{margin:0 0 10px}table{width:100%;border-collapse:collapse;margin:18px 0}th,td{text-align:left;padding:7px 6px;border-bottom:1px solid #D5DAD3;font-variant-numeric:tabular-nums}th{color:#6B7584;font-size:12px}.r{text-align:right}tfoot td{font-weight:700;font-size:16px;border-bottom:0}.m{color:#6B7584;font-size:12.5px}button{font:inherit;font-weight:700;padding:9px 16px;border:0;border-radius:8px;background:#087A4B;color:#fff;cursor:pointer}@media print{button{display:none}body{padding:0}}</style></head><body>
+<button onclick="print()">Als PDF sichern oder drucken</button>
+<div class="k" style="margin-top:28px"><div><b>${E(e.firma||e.inhaber||'')}</b>${e.firma&&e.inhaber?'<br>'+E(e.inhaber):''}<br>${E(e.strasse||'')}<br>${E([e.plz,e.ort].filter(Boolean).join(' '))}<br>${E(e.land||'')}${e.steuer?'<br><span class="m">Steuernummer / USt-IdNr.: '+E(e.steuer)+'</span>':''}</div>
+<div><b>New Wave Social LLC</b><br>handelnd unter „Salesplace“<br>30 N Gould St Ste N<br>Sheridan, WY 82801, USA<br>info@salesplace.de</div></div>
+<h1>Gutschrift</h1><p class="m">Nummer ${E(g.nr)}, ausgestellt am ${T(g.datum)}</p>
+<p><b>Abrechnungszeitraum: ${D2(von)} bis ${D2(bis)}</b></p><p>Provision nach § 5 des Kooperationsvertrags für alle Mitgliedsbeiträge aus diesem Zeitraum.${alt?' Enthalten sind auch Beträge oder Korrekturen aus früheren Zeiträumen.':''} Diese Gutschrift ersetzt eine Rechnung des Partners.</p>
+<table><thead><tr><th>Bezahlt am</th><th>Mitgliedschaft</th><th class="r">Netto</th><th class="r">Satz</th><th class="r">Provision</th></tr></thead><tbody>${(g.posten||[]).map(p=>`<tr><td>${T(p.tag)}</td><td>${p.plan==='premium'?'Premium':'Plus'} ${p.zahlweise==='jaehrlich'?'jährlich':'monatlich'}${p.korrektur?' (Korrektur nach Erstattung)':''}</td><td class="r">${M(p.netto)}</td><td class="r">${+p.satz} %</td><td class="r">${M(p.betrag)}</td></tr>`).join('')}</tbody><tfoot><tr><td colspan="4">Auszahlungsbetrag</td><td class="r">${M(g.betrag)}</td></tr></tfoot></table>
+<p>Es ist keine Umsatzsteuer ausgewiesen.${e.ust==='klein'?' Der Partner nutzt die Kleinunternehmerregelung.':''}</p>
+<p>${g.status==='ausgezahlt'?'Überwiesen am '+T(g.ausgezahlt_am):'Die Überweisung erfolgt bis zum 10.'+String(g.monat).slice(5,7)+'.'+String(g.monat).slice(0,4)}${e.iban?' auf das Konto '+E(e.iban):''}.</p>
+<p class="m">Einwände gegen diese Abrechnung sind innerhalb von 8 Wochen nach Zugang in Textform möglich.</p><\/body><\/html>`; };
 
 /* ===== Angebote ===== */
 const MAXO=20;
@@ -350,16 +400,18 @@ function kontaktHtml(){
       ${f('land','Land','Deutschland',c.land)}${f('tel','Telefonnummer','+49 170 1234567',c.tel,'tel')}
       ${f('mail','E-Mail-Adresse','name@beispiel.de',c.mail||(SESSION&&SESSION.email)||'','email')}
       ${f('steuer','Steuernummer oder USt-IdNr. (für die Gutschrift)','DE123456789',c.steuer)}${f('iban','IBAN (für die Auszahlung der Provision)','DE89 3704 0044 0532 0130 00',c.iban)}
+      ${f('inhaber','Vor- und Nachname, wie beim Bankkonto','Max Mustermann',c.inhaber)}<label class="f">Umsatzsteuer<select class="in" data-c="ust"><option value="">Bitte wählen</option>${[['klein','Kleinunternehmerregelung'],['regel','Ich bin umsatzsteuerpflichtig'],['andere','Ich bin nicht in Deutschland steuerpflichtig']].map(([k,l])=>`<option value="${k}" ${c.ust===k?'selected':''}>${l}</option>`).join('')}</select></label>
     </div>
     <div class="row" style="margin-top:16px"><button class="btn go" onclick="saveKontakt(this)">Kontaktdaten speichern</button></div>`;
 }
 async function saveKontakt(b){
-  const g=k=>clean((document.querySelector(`[data-c="${k}"]`)||{}).value), c={firma:g('firma').slice(0,120),strasse:g('strasse').slice(0,120),plz:g('plz').slice(0,12),ort:g('ort').slice(0,80),land:g('land').slice(0,60),tel:g('tel').slice(0,30),mail:g('mail').slice(0,120).toLowerCase(),steuer:g('steuer').slice(0,40),iban:g('iban').replace(/\s+/g,' ').toUpperCase().slice(0,42)};
+  const g=k=>clean((document.querySelector(`[data-c="${k}"]`)||{}).value), c={firma:g('firma').slice(0,120),strasse:g('strasse').slice(0,120),plz:g('plz').slice(0,12),ort:g('ort').slice(0,80),land:g('land').slice(0,60),tel:g('tel').slice(0,30),mail:g('mail').slice(0,120).toLowerCase(),steuer:g('steuer').slice(0,40),iban:g('iban').replace(/\s+/g,' ').toUpperCase().slice(0,42),inhaber:g('inhaber').slice(0,80),ust:g('ust')};
+  if(c.iban&&!ibanOk(c.iban)) return toast('Die IBAN stimmt nicht. Bitte prüf sie noch einmal');
   if(!c.strasse||!c.plz||!c.ort||!c.land) return toast('Bitte die vollständige Anschrift eintragen');
   if(c.tel.replace(/\D/g,'').length<6) return toast('Bitte eine gültige Telefonnummer eintragen');
   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c.mail)) return toast('Bitte eine gültige E-Mail-Adresse eintragen');
   b.disabled=true;
-  try{ const j=await api('rpc/partner_kontakt',{method:'POST',body:{p:c}}); if(!j||!j.ok) throw new Error('Speichern nicht möglich'); KONTAKT=c; $('nav').innerHTML=navHtml(); document.querySelector('[data-sec="kontakt"] .card').innerHTML=kontaktHtml(); toast('Kontaktdaten gespeichert'); }
+  try{ const j=await api('rpc/partner_kontakt',{method:'POST',body:{p:c}}); if(!j||!j.ok) throw new Error('Speichern nicht möglich'); KONTAKT=c; try{ const v=await api('rpc/partner_provision',{method:'POST',body:{}}); if(v&&v.ok){ PROV=v; document.querySelector('[data-sec="provision"] .card').innerHTML=provHtml(); } }catch(e){} $('nav').innerHTML=navHtml(); document.querySelector('[data-sec="kontakt"] .card').innerHTML=kontaktHtml(); toast('Kontaktdaten gespeichert'); }
   catch(e){ toast('Das hat nicht geklappt: '+e.message); b.disabled=false; }
 }
 
