@@ -1444,7 +1444,7 @@
       if(Date.now()-S.pk.at>60000) setTimeout(pkLoad,0);
       return `<div class="mt-8"><h2 class="font-serif text-2xl">Live-Calls</h2><p class="text-muted text-sm">15 Minuten vor Beginn erscheint oben in der App der Live-Hinweis – ein Tipp, und du bist dabei.</p></div>
         ${pkWeek(0)}${pkWeek(1)}
-        <div class="pk-legend"><span><i style="background:rgba(217,180,90,.55)"></i>Vortrag mit Partner · ab Premium</span><span><i style="background:rgba(8,122,75,.45)"></i>Motivations-Call · ab Plus</span><span><i style="background:rgba(64,98,168,.45)"></i>Gastbeitrag · ab Plus</span></div>
+        <div class="pk-legend"><span><i style="background:rgba(217,180,90,.55)"></i>Vortrag mit Partner · ab Plus, Fragen mit Premium</span><span><i style="background:rgba(8,122,75,.45)"></i>Motivations-Call · ab Plus</span><span><i style="background:rgba(64,98,168,.45)"></i>Gastbeitrag · ab Plus</span></div>
         ${pkGastCard()}`;
     }
     S.gast=S.gast||{m:undefined};
@@ -3434,5 +3434,28 @@ html,body{-webkit-tap-highlight-color:transparent}
   try{ const _vc=vidCard; vidCard=function(){ return _vc.apply(this,arguments).replace(/<iframe src="https:\/\/www\.youtube\.com\/embed\/([\w-]{11})[^>]*><\/iframe>/,(m,id)=>S.vidAn?`<iframe src="https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0&playsinline=1" title="Video von Elias" style="width:100%;aspect-ratio:9/16;max-height:72vh;border:0;display:block;background:#000" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>`
       :`<div style="position:relative;width:100%;aspect-ratio:9/16;max-height:72vh"><button type="button" class="yt-klick" onclick="S.vidAn=1;render()"><span class="yt-p" aria-hidden="true"></span><b>Video von Elias ansehen</b><span class="yt-h">Beim Start wird YouTube geladen, dabei gehen Daten an Google.</span></button></div>`); }; }catch(e){}
 
+  try{ render(); }catch(e){}
+})();
+
+/* ===== r68 · Fehler aus der Demo (27.12.2026): Bewertung im Job-Detail, „Elite+“, Vorträge ab Plus, Live-Kalender in der Demo, Beispiel-Beitrag ===== */
+(function(){
+  // 1) Job-Detail: Stern als Symbol statt als Code. Nur genau dieser feste Baustein wird umgewandelt, alles andere bleibt maskiert.
+  if(typeof jobDetail==='function'){ const _jd68=jobDetail;
+    const ROH=esc('<svg class="ci"><use href="#i-stern_voll"/></svg> ');
+    jobDetail=function(){ const h=_jd68.apply(this,arguments); return typeof h!=='string'?h:h.split(ROH).map((s,i)=>i?'<svg class="ci" aria-hidden="true"><use href="#i-stern_voll"/></svg> '+s.replace(/^(\d)\.(\d)/,'$1,$2'):s).join(''); }; }
+  // 2) Ein Paket „Elite+“ gibt es nicht (Basic, Plus, Premium)
+  try{ PERKS.forEach(x=>{ if(x[1]==='Exklusiv für Elite+') x[1]='Exklusiv für Premium'; }); }catch(e){}
+  // 3) Partner-Vorträge laufen ab Plus, Fragen an den Sprecher nur mit Premium
+  if(typeof partnerModal==='function'){ const _pm68=partnerModal; partnerModal=function(){ const r=_pm68.apply(this,arguments);
+    try{ document.querySelectorAll('#modal p').forEach(e=>{ if(e.textContent.trim()==='Nächster Live-Vortrag, für Premium-Member') e.textContent='Nächster Live-Vortrag, ab Plus'; }); }catch(e){} return r; }; }
+  // 4) Demo: der Live-Kalender ist öffentlich lesbar und wird auch in der Demo echt geladen (sonst nichts aus der Datenbank)
+  if(window.CH_DEMO&&typeof rpc==='function'){ const _rp68=rpc; rpc=function(fn,body){
+    if(fn!=='live_kalender') return _rp68.apply(this,arguments);
+    return new Promise((ok,no)=>{ const x=new XMLHttpRequest(); x.open('POST',SB_URL+'/rest/v1/rpc/live_kalender'); x.setRequestHeader('apikey',SB_KEY); x.setRequestHeader('Content-Type','application/json');
+      x.onload=()=>{ try{ x.status===200?ok(JSON.parse(x.responseText)):no(new Error('live_kalender '+x.status)); }catch(e){ no(e); } }; x.onerror=()=>no(new Error('live_kalender')); x.send(JSON.stringify(body||{})); }); }; }
+  // 6) Beispiel-Beitrag ohne Aussage zu Geld oder Besitz
+  try{ const p=POSTS.find(x=>x.id===201); if(p){ delete p.foto; delete p.img; p.tg=['Dranbleiben','Team'];
+    p.t='Vor zwei Jahren hatte ich vor jedem Call Herzklopfen. Heute habe ich zum ersten Mal einen neuen Kollegen eingearbeitet, und er hat seinen ersten Termin gesetzt. 🙌';
+    p.cm=[['Jonas','Performer','Stark! Womit habt ihr angefangen?'],['Lena','Dealmaker','Ich weiß noch, wie du angefangen hast 👏'],['Kevin','Rising','Das Herzklopfen kenne ich. Gut zu wissen, dass es besser wird.']]; } }catch(e){}
   try{ render(); }catch(e){}
 })();

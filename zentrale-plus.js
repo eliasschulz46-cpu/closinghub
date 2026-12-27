@@ -424,7 +424,7 @@
   };
 
   /* ---------- Live-Calls (Runde 22) ----------
-     Partner-Vorträge (nur Premium, mit Fragen) und Motivations-Call (ab Plus, ohne Chat).
+     Partner-Vorträge (ab Plus, Fragen nur Premium) und Motivations-Call (ab Plus, ohne Chat).
      In der App erscheint 15 Minuten vor Start ein fester Balken oben, bis der Call vorbei ist. */
   const LV = window.ZLV = { d:undefined, edit:null, err:0 };
   const lvT = x => new Date(x).getTime();
@@ -558,7 +558,7 @@
     return `<div class="card" oninput="ZP.lvUpd()" onchange="ZP.lvUpd()"><h3 style="margin:0 0 10px">${e?'Live-Termin bearbeiten':'Neuer Live-Termin'}</h3>
       <style>.lv-wt{min-width:42px;padding:8px 0;border-radius:10px;border:1px solid var(--line,#ddd);font-weight:600;font-size:13px;background:transparent}.lv-wt.on{background:#B8892E;border-color:#B8892E;color:#111}</style>
       <div class="grid" style="grid-template-columns:1fr 1fr;gap:10px">
-        <label class="f">Art<select class="in" id="lv-typ" onchange="ZP.lvTyp(this.value)">${opt('vortrag','Partner-Vortrag (nur Premium, mit Fragen)',e?e.typ:'vortrag')}${opt('motivation','Motivations-Call (ab Plus, ohne Chat)',e?e.typ:'')}${opt('gast','Gastbeitrag (ab Plus, mit Fragen)',e?e.typ:'')}</select></label>
+        <label class="f">Art<select class="in" id="lv-typ" onchange="ZP.lvTyp(this.value)">${opt('vortrag','Partner-Vortrag (ab Plus, Fragen nur Premium)',e?e.typ:'vortrag')}${opt('motivation','Motivations-Call (ab Plus, ohne Chat)',e?e.typ:'')}${opt('gast','Gastbeitrag (ab Plus, mit Fragen)',e?e.typ:'')}</select></label>
         <label class="f">Titel<input class="in" id="lv-titel" maxlength="120" value="${val(e&&e.titel)}" placeholder="z. B. Einwandbehandlung live"></label>
         <label class="f">Partner<select class="in" id="lv-pid" onchange="ZP.lvPartner(this)"><option value="">kein Partner (z. B. Motivations-Call)</option>${P.map(p=>`<option value="${p.id}" ${e&&+e.partner_id===+p.id?'selected':''}>${esc(p.n||('Partner '+p.id))}</option>`).join('')}</select></label>
         <label class="f">Sprecher (Name in der App)<input class="in" id="lv-spr" maxlength="60" value="${val(e&&e.sprecher)}" placeholder="z. B. Paul"></label>
@@ -582,7 +582,7 @@
   }
   PAGES.live = function(){
     if(LV.d===undefined){ LV.d=null; lvLoad(); }
-    const head=`<div class="row between" style="align-items:flex-start;gap:12px;flex-wrap:wrap"><div><h1 class="h1">Live-Calls</h1><p class="sub" style="max-width:760px">15 Minuten vor Start erscheint in der App oben ein fester Balken, bis der Call vorbei ist. <b>Partner-Vorträge</b> sehen nur Premium-Member (inkl. Day One in den Premium-Monaten), mit Fragen an den Sprecher. Den <b>Motivations-Call</b> sehen alle ab Plus, ohne Chat. <b>Gastbeiträge</b> von Membern sehen alle ab Plus, mit Fragen.</p></div>
+    const head=`<div class="row between" style="align-items:flex-start;gap:12px;flex-wrap:wrap"><div><h1 class="h1">Live-Calls</h1><p class="sub" style="max-width:760px">15 Minuten vor Start erscheint in der App oben ein fester Balken, bis der Call vorbei ist. <b>Partner-Vorträge</b> sehen alle ab Plus. Fragen an den Sprecher gibt es nur mit Premium (auch Day One in den Premium-Monaten). Den <b>Motivations-Call</b> sehen alle ab Plus, ohne Chat. <b>Gastbeiträge</b> von Membern sehen alle ab Plus, mit Fragen.</p></div>
       <button class="btn gold-b" onclick="ZP.lvEdit(0)">+ Live-Termin</button></div>`;
     if(LV.d===null) return head+'<p class="muted">Lade …</p>';
     if(LV.err && !LV.d.events) return head+'<div class="card empty">Fehlt noch: Führe einmal <b>closinghub-runde22-live-calls.sql</b> in Supabase aus.</div>';
