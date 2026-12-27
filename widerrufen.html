@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vertrag widerrufen · Salesplace</title>
+<meta name="description" content="Widerrufe deinen Salesplace-Plan in den ersten 14 Tagen ohne Anmeldung.">
+<link rel="icon" href="/icon-192.png"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="/assets/fonts/fonts.css">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--paper:#F2F4F1;--ink:#0E1A2B;--ink-2:#4A5568;--rule:#D5DAD3;--deal:#087A4B;--deal-press:#06603B;--pen:#1F3FBF;--err:#B42318}
+body{background:var(--paper);color:var(--ink);font-family:Archivo,system-ui,sans-serif;font-size:17px;line-height:1.55;-webkit-font-smoothing:antialiased;min-height:100vh;display:flex;flex-direction:column}
+a{color:inherit;text-underline-offset:3px}:focus-visible{outline:2px solid var(--pen);outline-offset:3px;border-radius:4px}
+header{padding:22px 20px}header a{text-decoration:none;font-size:24px;line-height:1}.l1{font-family:Parisienne,cursive}.l2{font-family:'Bebas Neue',Archivo,sans-serif;letter-spacing:.02em}
+main{flex:1;width:100%;max-width:600px;margin:0 auto;padding:12px 20px 56px}
+h1{font-size:clamp(28px,7vw,38px);line-height:1.1;font-weight:800;letter-spacing:-.02em;text-wrap:balance}
+.intro{margin-top:12px;color:var(--ink-2)}
+form,.fertig{background:#fff;border:1px solid var(--rule);border-radius:16px;padding:24px 22px;margin-top:24px}
+fieldset{border:0}legend,label.t{display:block;font-size:14.5px;font-weight:700;margin-bottom:6px}
+.fd{margin-bottom:18px}.h{display:block;font-size:13.5px;color:var(--ink-2);margin-top:5px;line-height:1.4}
+input[type=text],input[type=email],input[type=date],textarea{width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(--paper);border:1.5px solid var(--rule);border-radius:8px;padding:12px}
+input:focus,textarea:focus{border-color:var(--pen);background:#fff;outline:none}
+.op{display:flex;gap:10px;align-items:flex-start;padding:7px 0;font-size:16px;cursor:pointer}.op input{width:20px;height:20px;margin-top:3px;accent-color:var(--deal);flex:none}
+.unter{margin:4px 0 6px 30px}
+button.go{width:100%;font:inherit;font-weight:800;font-size:17px;border:0;border-radius:10px;padding:15px;background:var(--deal);color:#fff;cursor:pointer}button.go:hover{background:var(--deal-press)}button.go:disabled{opacity:.6;cursor:default}
+.err{color:var(--err);font-weight:600;font-size:14.5px;margin-bottom:12px}.err:empty{display:none}
+.fertig h2{font-size:22px;line-height:1.2;margin-bottom:8px}dl{margin:16px 0;border-top:1px solid var(--rule)}dl div{display:flex;gap:14px;padding:9px 0;border-bottom:1px solid var(--rule);font-size:15px}dt{flex:0 0 38%;color:var(--ink-2)}dd{font-weight:600;overflow-wrap:anywhere;min-width:0}
+.zwei{width:100%;font:inherit;font-weight:700;border:1.5px solid var(--rule);background:#fff;color:var(--ink);border-radius:10px;padding:13px;cursor:pointer}
+footer{padding:22px 20px 34px;text-align:center;font-size:14px;color:var(--ink-2);line-height:2.1}footer a{text-decoration:none}footer a:hover{text-decoration:underline}
+[hidden]{display:none!important}
+@media print{header,footer,.zwei,.intro,h1{display:none}.fertig{border:0;margin:0}}
+</style>
+</head>
+<body>
+<header><a href="/" aria-label="Salesplace, zur Startseite"><span class="l1">sales</span><span class="l2">PLACE</span></a></header>
+<main>
+  <div id="kopf"><h1>Vertrag widerrufen</h1><p class="intro">In den ersten 14 Tagen nach dem Abschluss kannst du deinen Vertrag ohne Angabe von Gründen widerrufen.</p></div>
+  <form id="f" novalidate>
+    <div class="fd"><label class="t" for="name">Dein Name</label><input id="name" type="text" autocomplete="name" maxlength="160" required></div>
+    <div class="fd"><label class="t" for="vertrag">Vertrag</label><input id="vertrag" type="text" autocomplete="off" maxlength="160" required aria-describedby="vertrag-h"><span class="h" id="vertrag-h">E-Mail deines Salesplace-Kontos oder deine Vertragsnummer</span></div>
+    <div class="fd"><label class="t" for="email">E-Mail für die Bestätigung</label><input id="email" type="email" autocomplete="email" maxlength="160" required></div>
+    <input id="website" type="text" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px">
+    <p class="err" id="err" role="alert"></p>
+    <button class="go" id="go" type="submit">Widerruf bestätigen</button>
+  </form>
+  <section class="fertig" id="fertig" tabindex="-1" hidden>
+    <h2>Dein Widerruf ist eingegangen</h2><p>Du bekommst gleich eine Bestätigung per E-Mail. Was dir zusteht, erstatten wir auf dein ursprüngliches Zahlungsmittel.</p>
+    <dl id="liste"></dl>
+    <button type="button" class="zwei" onclick="print()">Speichern oder drucken</button>
+  </section>
+</main>
+<footer><a href="/#impressum">Impressum</a> · <a href="/#datenschutz">Datenschutz</a> · <a href="/#agb">AGB</a> · <a href="/#widerruf">Widerruf</a><br><a href="/kuendigen">Verträge hier kündigen</a> · <a href="/widerrufen">Vertrag widerrufen</a></footer>
+<script>
+const SB_URL='https://bzcnqggwyfocpbkwqhsy.supabase.co',SB_KEY='sb_publishable_97FHvL7dI_g9ueRVwfhE6A_qv07CJ6D',ART='widerruf';
+const $=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+/* Angaben aus der App übernehmen (nur dieser Tab) */
+try{const v=JSON.parse(sessionStorage.getItem('sp_vertrag')||'null');sessionStorage.removeItem('sp_vertrag');if(v){$('name').value=v.name||'';$('vertrag').value=v.nr||v.email||'';$('email').value=v.email||''}}catch(e){}
+const wahl=n=>{const e=document.querySelector('input[name="'+n+'"]:checked');return e?e.value:''};
+
+$('f').addEventListener('submit',async ev=>{ev.preventDefault();const er=$('err'),b=$('go'),t=b.textContent;er.textContent='';
+  const fail=(m,id)=>{er.textContent=m;if(id)$(id).focus()};
+  const d={aktion:ART,name:$('name').value.trim(),vertrag:$('vertrag').value.trim(),email:$('email').value.trim(),website:$('website').value};
+  if(d.name.length<2)return fail('Bitte gib deinen Namen ein.','name');
+  if(d.vertrag.length<3)return fail('Bitte gib die E-Mail deines Kontos oder die Vertragsnummer ein.','vertrag');
+  if(!/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(d.email))return fail('Bitte gib eine gültige E-Mail für die Bestätigung ein.','email');
+  const zeilen=[['Name',d.name],['Vertrag',d.vertrag]];
+  
+  zeilen.push(['Bestätigung an',d.email]);
+  b.disabled=true;b.textContent='Wird gesendet …';
+  try{const r=await fetch(SB_URL+'/functions/v1/bezahlung',{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:JSON.stringify(d)}),j=await r.json();
+    if(!j.ok){b.disabled=false;b.textContent=t;return fail(j.grund==='eingabe'?'Bitte prüfe deine Angaben.':j.grund==='tempo'?'Zu dieser E-Mail liegen heute schon mehrere Erklärungen vor. Schreib uns bitte an support@salesplace.de.':'Das hat nicht geklappt. Versuch es bitte noch einmal oder schreib an support@salesplace.de.')}
+    zeilen.push(['Eingegangen am',new Date(j.at).toLocaleString('de-DE',{dateStyle:'long',timeStyle:'medium',timeZone:'Europe/Berlin'})+' Uhr']);
+    $('liste').innerHTML=zeilen.map(z=>'<div><dt>'+esc(z[0])+'</dt><dd>'+esc(z[1])+'</dd></div>').join('');$('f').hidden=true;$('kopf').hidden=true;$('fertig').hidden=false;$('fertig').focus();scrollTo(0,0);
+  }catch(e){b.disabled=false;b.textContent=t;fail('Das hat nicht geklappt. Prüfe deine Verbindung oder schreib an support@salesplace.de.')}
+});
+</script>
+</body>
+</html>

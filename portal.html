@@ -219,6 +219,9 @@
   <nav class="side" id="side"></nav>
   <main class="main" id="main"></main>
 </div>
+<footer class="muted" style="padding:18px 16px 28px;text-align:center;font-size:13px;line-height:2.1">
+  <a href="#" class="lglink" onclick="event.preventDefault();rechtOpen('impressum')">Impressum</a> · <a href="#" class="lglink" onclick="event.preventDefault();rechtOpen('datenschutz')">Datenschutz</a> · <a href="#" class="lglink" onclick="event.preventDefault();rechtOpen('agb')">AGB</a> · <a href="#" class="lglink" onclick="event.preventDefault();rechtOpen('widerruf')">Widerruf</a> · <a class="lglink" href="/kuendigen">Verträge hier kündigen</a> · <a class="lglink" href="/widerrufen">Vertrag widerrufen</a>
+</footer>
 <div class="modal" id="modal"><div class="card" id="mbox"></div></div>
 <div class="toast" id="toast"></div>
 
@@ -377,7 +380,7 @@ function dashboard(){
         <div style="text-align:right">${pill(...ST[j.status])}${j.status==='live'&&days(j)!==null?`<div class="muted" style="font-size:11px;margin-top:3px">noch ${days(j)} Tage</div>`:''}</div></div>`).join('')||`<p class="muted">Du hast noch kein Stellenangebot eingereicht. Leg direkt los – wir prüfen es und veröffentlichen es anonym für geprüfte Closer und Setter.</p>`}</div>
     <div class="card"><h3>Deine Konditionen</h3>
       ${[['Veröffentlichung pro Job',fee('fee_job')],['Aufpreis Top-Job (oben, gold markiert)',fee('fee_top')],['Freischaltung pro Kandidat',fee('fee_unlock')],...(+PRICES.hire>0?[['Einstellung eines Kandidaten (einmalig)',+PRICES.hire]]:[])].map(([l,v])=>`<div class="row between" style="padding:9px 0;border-top:1px solid var(--line)"><span>${l}</span><b class="gold">${v>0?eur(v):'kostenlos'}</b></div>`).join('')}
-      <p class="muted" style="font-size:12px;margin-top:10px">Alle Preise netto zzgl. ${PRICES.vat} % IVA. Kein Abo, keine Grundgebühr.</p>
+      <p class="muted" style="font-size:12px;margin-top:10px">Alle Preise netto zzgl. ${PRICES.vat} % IVA. Kein Plan nötig, keine Grundgebühr.</p>
       <div style="margin-top:12px;padding:10px 12px;border-radius:10px;background:rgba(8,122,75,.07);font-size:13px"><b>Antwort-Garantie:</b> Meldet sich ein freigeschalteter Kandidat 7 Tage nach deiner ersten Nachricht nicht, ist deine nächste Freischaltung gratis.${GH.guthaben>0?`<br><b class="gold">Du hast ${GH.guthaben} kostenlose Freischaltung${GH.guthaben>1?'en':''}.</b>`:''}</div>
       <h3 style="margin-top:18px">So läuft's ab</h3>
       ${['Du reichst dein Stellenangebot ein.','Wir prüfen es und bereiten es auf (meist innerhalb von 24 Stunden).','Dein Job geht anonym online, Bewerbungen kommen über Salesplace.','Du schaltest nur die Kandidaten frei, die dich überzeugen.'].map((t,i)=>`<div class="row" style="padding:5px 0;align-items:flex-start;flex-wrap:nowrap"><span class="pill p-gold">${i+1}</span><span style="font-size:13px">${t}</span></div>`).join('')}</div>
@@ -639,7 +642,7 @@ async function bEinstellen(id,jobId,btn){ const d=$('hs'+id).value; if(!d){ $('h
     try{ const j=await api('rpc/client_einstellung',{method:'POST',body:{p_id:id,p_start:d}}); if(!j||!j.ok) throw new Error('Melden nicht möglich'); zu(); toast('Glückwunsch zur Einstellung! 🎉'); openBewerbungen(jobId); }
     catch(e){ toast('⚠️ '+e.message); btn.disabled=false; y.disabled=false; } }; }
 /* Kandidaten-Profil: anonym bis zur Freischaltung */
-const P_ART={lebenslauf:'Lebenslauf (geschwärzt)',ausweis:'Ausweis (Identität)',abrechnung:'Provisionsabrechnung',high_ticket:'High-Ticket-Abschluss (ab 5.000 €)',ausbildung:'Ausbildungszertifikat',dauer:'Nachweis über Dauer im Vertrieb',sonstiges:'Sonstiges'};
+const P_ART={lebenslauf:'Lebenslauf (geschwärzt)',abrechnung:'Provisionsabrechnung',high_ticket:'High-Ticket-Abschluss (ab 5.000 €)',ausbildung:'Ausbildungszertifikat',dauer:'Nachweis über Dauer im Vertrieb',sonstiges:'Sonstiges'};
 const SILHOUETTE=`<svg viewBox="0 0 64 64" width="64" height="64" style="border-radius:50%;background:#E3E8EF"><circle cx="32" cy="25" r="11" fill="#B7C1CE"/><path d="M12 56c2-11 10-17 20-17s18 6 20 17" fill="#B7C1CE"/></svg>`;
 async function openKandidat(bid,jobId,nr){
   openModal('<p class="muted">Lade Profil …</p>');
@@ -648,12 +651,13 @@ async function openKandidat(bid,jobId,nr){
   const facts=[k.rolle, RANG[(k.rang||1)-1]+' (Rang '+(k.rang||1)+')', k.erfahrung?k.erfahrung+' Jahre Erfahrung':null, k.land, k.sprachen, k.einstellungen?k.einstellungen+'× über Salesplace eingestellt':null].filter(Boolean);
   /* Vor der Freischaltung: Ausbildungszertifikat, Lebenslauf, Abzeichen und Medaillen mit Anzahl – nichts, was auf die Person schließen lässt */
   const abzG=(k.abzeichen||[]).map(a=>String(a).replace('ClosingHub','Salesplace')).filter(a=>a!=='Partner');
+  const ver=!!k.verifiziert||abzG.includes('Verified'); if(ver&&abzG.includes('Verified')) abzG.splice(abzG.indexOf('Verified'),1);   // Auftraggeber sehen nur „Verifiziertes Mitglied“, nie den Ausweis
   const medG=(k.medaillen||[]).filter(m=>Array.isArray(m)&&m[0]&&+m[1]>0);
-  const NW_ORD={ausbildung:0,lebenslauf:1}; const nw=(k.nachweise||[]).slice().sort((a,b)=>(NW_ORD[a.art]??9)-(NW_ORD[b.art]??9)); window._docs=nw.filter(n=>n.vorschau_url).map(n=>({u:n.vorschau_url,t:(P_ART[n.art]||n.art)+(n.monate?' · '+n.monate+' Mon.':'')}));
+  const NW_ORD={ausbildung:0,lebenslauf:1}; const nw=(k.nachweise||[]).filter(n=>n.art!=='ausweis').sort((a,b)=>(NW_ORD[a.art]??9)-(NW_ORD[b.art]??9)); window._docs=nw.filter(n=>n.vorschau_url).map(n=>({u:n.vorschau_url,t:(P_ART[n.art]||n.art)+(n.monate?' · '+n.monate+' Mon.':'')}));
   openModal(`<div class="row between"><button class="btn sm" onclick="openBewerbungen(${jobId})">← Alle Bewerbungen</button>${pill(...(B_ST[k.status]||[k.status,'']))}</div>
     <div class="row" style="gap:14px;margin-top:14px;align-items:center">${k.frei&&k.avatar_url?`<img src="${esc(k.avatar_url)}" style="width:64px;height:64px;border-radius:50%;object-fit:cover">`:SILHOUETTE}
-      <div><h3 style="font-size:19px;margin:0;display:flex;align-items:center;gap:6px">${k.frei?esc(k.name):'Kandidat '+nr}${abzG.includes('Verified')?'<svg viewBox="0 0 20 20" width="17" height="17" role="img" aria-label="Verifiziert" style="flex:none"><title>Verifiziert: Ausweis von Salesplace geprüft</title><circle cx="10" cy="10" r="10" fill="#087A4B"/><path d="M5.6 10.3l2.9 2.9 5.9-6.1" fill="none" stroke="#fff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg>':''}</h3><div class="muted" style="font-size:12.5px">${k.frei?`<a class="gold" href="mailto:${esc(k.email)}">${esc(k.email)}</a>`:'Name, Bild, Beiträge und Kontakt werden nach der Freischaltung sichtbar.'}</div></div></div>
-    <div class="row" style="gap:6px;margin-top:12px;flex-wrap:wrap">${facts.map(f=>pill(f)).join('')}</div>
+      <div><h3 style="font-size:19px;margin:0;display:flex;align-items:center;gap:6px">${k.frei?esc(k.name):'Kandidat '+nr}${ver?'<svg viewBox="0 0 20 20" width="17" height="17" role="img" aria-label="Verifiziertes Mitglied" style="flex:none"><title>Verifiziertes Mitglied</title><circle cx="10" cy="10" r="10" fill="#087A4B"/><path d="M5.6 10.3l2.9 2.9 5.9-6.1" fill="none" stroke="#fff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg>':''}</h3><div class="muted" style="font-size:12.5px">${k.frei?`<a class="gold" href="mailto:${esc(k.email)}">${esc(k.email)}</a>`:'Name, Bild, Beiträge und Kontakt werden nach der Freischaltung sichtbar.'}</div></div></div>
+    <div class="row" style="gap:6px;margin-top:12px;flex-wrap:wrap">${ver?pill('Verifiziertes Mitglied','p-gold'):''}${facts.map(f=>pill(f)).join('')}</div>
     ${abzG.length?`<div style="margin-top:12px"><b style="font-size:13px">Abzeichen</b><div class="row" style="gap:6px;margin-top:6px;flex-wrap:wrap">${abzG.map(a=>`<span class="pill p-gold" title="${esc(ABZ_TXT[String(a).startsWith('Trained by')?'Trained by …':a]||'Abzeichen von Salesplace')}">${abzIc(a)}${esc(a)}</span>`).join('')}</div></div>`:''}
     ${medG.length?`<div style="margin-top:12px"><b style="font-size:13px">Medaillen</b> <span class="muted" style="font-size:12px">· für Aktivität in der Community</span><div class="row" style="gap:6px;margin-top:6px;flex-wrap:wrap">${medG.map(m=>`<span class="pill" title="${esc(m[0])}: ${+m[1]}× erhalten">${medIc(m[0])}${esc(m[0])} <b style="margin-left:4px">×${+m[1]}</b></span>`).join('')}</div></div>`:''}
     ${k.frei&&k.bio?`<p style="margin-top:12px;font-size:13.5px">${esc(k.bio)}</p>`:''}
@@ -674,7 +678,7 @@ const ABZ_P={b_found:'<path d="M3 21h18M4 10h16M12 3 4 7h16zM6 10v8M10 10v8M14 1
   sun:'<circle cx="12" cy="12" r="3.9"/><path d="M12 3.2v2M12 18.8v2M3.2 12h2M18.8 12h2M5.8 5.8l1.4 1.4M16.8 16.8l1.4 1.4M5.8 18.2l1.4-1.4M16.8 7.2l1.4-1.4"/>'};
 const ABZ_MAP={'Day One':'b_found','Liftoff':'b_found','Premium':'b_star','Inner Circle':'b_circle','Verified':'b_id','High-Ticket':'b_diamond','Trained by …':'b_cap',
   'Hired via Salesplace':'b_brief','Spotlight':'sun','Challenger':'b_star','Recruiter':'b_userplus','Helping Hand':'b_bulb'};
-const ABZ_TXT={'Day One':'Einer der ersten 250 Member','Liftoff':'Plus oder Premium in der ersten Woche nach dem Start','Premium':'Aktives Premium-Abo','Partner':'Kooperationspartner von Salesplace','Inner Circle':'Unterstützungsteam von Salesplace','Verified':'Ausweis von Salesplace geprüft','High-Ticket':'Nachgewiesener Abschluss ab 5.000 €','Trained by …':'Abschluss einer Vertriebsausbildung, Zertifikat geprüft',
+const ABZ_TXT={'Day One':'Einer der ersten 250 Member','Liftoff':'Plus oder Premium in der ersten Woche nach dem Start','Premium':'Aktives Premium','Partner':'Kooperationspartner von Salesplace','Inner Circle':'Unterstützungsteam von Salesplace','Verified':'Ausweis von Salesplace geprüft','High-Ticket':'Nachgewiesener Abschluss ab 5.000 €','Trained by …':'Abschluss einer Vertriebsausbildung, Zertifikat geprüft',
   'Hired via Salesplace':'Schon einmal über Salesplace eingestellt','Spotlight':'Top 3 nach Punkten in einem Monat','Challenger':'Start-Challenge erfolgreich absolviert','Recruiter':'Hat 3 Mitglieder für Salesplace geworben','Helping Hand':'Verbesserungsvorschlag angenommen'};
 const svgI=(p,c)=>`<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="${c||'currentColor'}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:5px">${p}</svg>`;
 const abzIc=a=>svgI(ABZ_P[ABZ_MAP[String(a).startsWith('Trained by')?'Trained by …':a]||'b_shield']);
@@ -689,7 +693,7 @@ const IC_MED='<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke
 /* Geschwärzte Nachweise groß ansehen – direkt im Portal */
 // AGB / Datenschutz lesen (Text aus der Zentrale, sonst Text der Startseite)
 async function rechtOpen(k){
-  const T={agb:'AGB',datenschutz:'Datenschutzerklärung'}, close=()=>{ const o=$('lgov'); if(o) o.remove(); };
+  const T={agb:'AGB',datenschutz:'Datenschutzerklärung',widerruf:'Widerrufsbelehrung',impressum:'Impressum'}, close=()=>{ const o=$('lgov'); if(o) o.remove(); };
   let o=$('lgov'); if(!o){ o=document.createElement('div'); o.id='lgov'; o.style.cssText='position:fixed;inset:0;z-index:320;background:rgba(14,26,43,.6);overflow:auto;padding:18px;display:flex;align-items:flex-start;justify-content:center'; o.onclick=e=>{ if(e.target===o) close(); }; document.body.appendChild(o); }
   const box=t=>`<div class="card" style="max-width:720px;width:100%;margin:4vh auto;position:relative;padding:0"><div class="row between" style="position:sticky;top:0;background:#fff;border-radius:16px 16px 0 0;padding:16px 20px;border-bottom:1px solid var(--line);z-index:1"><b style="font-size:18px">${T[k]}</b><button type="button" class="mclose" style="position:static;float:none;margin:0" onclick="document.getElementById('lgov').remove()" aria-label="Schließen">✕</button></div><div class="lgtxt" style="padding:18px 20px 22px;font-size:14px;line-height:1.6;overflow-wrap:anywhere">${t}</div></div>`;
   o.innerHTML=box('<span class="muted">Lädt …</span>');
@@ -697,7 +701,7 @@ async function rechtOpen(k){
     esc(t).replace(/\r/g,'').split('\n').forEach(l=>{ const x=l.trim(); if(!x) fl(); else if(x.startsWith('## ')){ fl(); out.push('<h4 style="margin:16px 0 6px">'+x.slice(3)+'</h4>'); } else buf.push(x); }); fl(); return out.join(''); };
   let html='';
   try{ const r=await fetch(`${SB_URL}/rest/v1/settings?select=value&key=eq.recht`,{headers:{apikey:SB_KEY}}); const j=r.ok?await r.json():[]; const t=((j[0]&&j[0].value&&j[0].value[k])||'').trim(); if(t) html=toHtml(t); }catch(e){}
-  if(!html){ try{ const d=new DOMParser().parseFromString(await (await fetch('/index.html')).text(),'text/html'); const b=d.querySelector('#m-'+(k==='agb'?'agb':'ds')+' .box'); if(b){ b.querySelectorAll('h3,.x,button,script').forEach(e=>e.remove()); if(b.textContent.trim()) html=b.innerHTML; } }catch(e){} }
+  if(!html){ try{ const d=new DOMParser().parseFromString(await (await fetch('/index.html')).text(),'text/html'); const b=d.querySelector('#m-'+({agb:'agb',widerruf:'wid',impressum:'imp'}[k]||'ds')+' .box'); if(b){ b.querySelectorAll('h3,.x,button,script').forEach(e=>e.remove()); if(b.textContent.trim()) html=b.innerHTML; } }catch(e){} }
   if($('lgov')) o.innerHTML=box(html||'<span class="muted">Dieser Text wird gerade vorbereitet. Bei Fragen: info@salesplace.de</span>');
 }
 document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&$('lgov')) $('lgov').remove(); });

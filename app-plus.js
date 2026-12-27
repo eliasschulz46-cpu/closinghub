@@ -435,15 +435,16 @@
 
   /* ---------- Einstellungen: Kacheln mit Unterseiten ---------- */
   const SET = [
+    ['mitgliedschaft','Mitgliedschaft','Dein Plan, Rechnungen und Kündigung','siegel',t=>/^Mitgliedschaft/.test(t)],
     ['profil','Profil bearbeiten','Bild, Angaben und Profiltext','profil',t=>/^(Profilbild|Über dich|Profiltext|Angaben)/.test(t)],
-    ['cv','Lebenslauf & Nachweise','Für Bewerbungen und deinen Rang','dokument',t=>/^(Lebenslauf|Nachweise)/.test(t)],
+    ['cv','Ausweis & Nachweise','Verifizierung, Lebenslauf und Zertifikate','dokument',t=>/^(Verifizierung|Lebenslauf|Nachweise)/.test(t)],
     ['feed','Feed','Themen, Atempause und Timer','feedeinstellungen',t=>/^Feed/.test(t)],
     ['abzeichen','Abzeichen','Was in deinem Profil zu sehen ist','medaille',t=>/^(Welche Abzeichen|Abzeichen mit Partner)/.test(t)],
     ['einladen','Freunde einladen','Dein persönlicher Einladungslink','handschlag',t=>/^Member einladen/.test(t)],
     ['benachrichtigungen','Benachrichtigungen','Was du mitbekommst','mitteilungen',t=>/^Benachrichtigung/.test(t)],
     ['blockiert','Blockiert','Mitglieder, die du blockiert hast','verboten',t=>/^Blockiert/.test(t)],
     ['support','Support','Fragen, Fehler und Ideen','hilfe',t=>/^Support/.test(t)],
-    ['konto','Konto','Abo, Abmelden und Rechtliches','einstellungen',t=>/^Konto/.test(t)]
+    ['konto','Konto','Abmelden und Rechtliches','einstellungen',t=>/^Konto/.test(t)]
   ];
   const _settings = PAGES.einstellungen;
   function setCards(){
@@ -455,18 +456,18 @@
   }
   PAGES.einstellungen = function(){
     const G=setCards(), sub=S.setSub, def=SET.find(s=>s[0]===sub);
-    if(sub && (G[sub]||sub==='konto'||sub==='support')){
+    if(sub && (G[sub]||sub==='konto'||sub==='support'||(sub==='mitgliedschaft'&&S.member))){
       const title=def?def[1]:'Weitere Einstellungen';
       let extra='';
-      if(sub==='konto'){ const abo=S.member&&S.member.abo; const L={basic:'Basic (kostenlos)',dayone:'Day One',plus:'Plus',premium:'Premium'};
-        extra=`${S.member?`<div class="card p-4 flex items-center justify-between gap-3"><div><p class="font-semibold">Dein Abo</p><p class="text-sm text-muted">${L[abo]||abo||'–'}${(()=>{ const x=S.member.preise&&S.member.preise.mein; return x&&!window.CH_NATIVE_IOS?` · ${(+x.preis).toLocaleString('de-DE',{minimumFractionDigits:2})} € im ${x.zahlweise==='jaehrlich'?'Jahr':'Monat'}, dein fester Preis`:''; })()}</p></div>${abo==='basic'&&typeof plusModal==='function'?`<button class="btn-gold text-sm" onclick="plusModal('alle Funktionen nutzen')">Abo wählen</button>`:(()=>{ const d=typeof APLUS_dayOne==='function'&&APLUS_dayOne(); return d&&!d.gratis&&!window.CH_NATIVE_IOS?'<button class="btn-gold text-sm" onclick="plusModal()">Premium wählen</button>':''; })()}</div>`:''}
-          <div class="card p-4 text-sm space-y-2"><p class="font-semibold">Rechtliches</p><p class="text-muted">${typeof LEGAL==='function'?LEGAL():''} · <button class="hover:underline" onclick="legalOpen('widerruf')">Widerruf</button></p></div>
+      if(sub==='mitgliedschaft') extra=typeof APLUS_mgCard==='function'?APLUS_mgCard():'';
+      if(sub==='konto'){
+        extra=`<div class="card p-4 text-sm space-y-2"><p class="font-semibold">Rechtliches</p><p class="text-muted">${typeof LEGAL==='function'?LEGAL():''} · <button class="hover:underline" onclick="legalOpen('widerruf')">Widerruf</button></p></div>
           ${S.user?`<button onclick="doLogout()" class="btn-ghost w-full">Abmelden</button>`:''}`; }
       if(sub==='support') extra=typeof APLUS_supCard==='function'?APLUS_supCard():'';
       return `<div class="ch-left sm px-4 py-6 space-y-4"><button class="set-back" onclick="S.setSub=null;render();scrollTo(0,0)">‹ Einstellungen</button>
         <h1 class="font-serif text-2xl" style="margin-top:0">${esc2(title)}</h1>${(G[sub]||[]).filter(h=>!(sub==='konto'&&/Sprache · Datenschutz/.test(h))).join('')}${extra}</div>`;
     }
-    const tiles=SET.filter(s=>G[s[0]]||s[0]==='konto'||(s[0]==='support'&&S.member));
+    const tiles=SET.filter(s=>G[s[0]]||s[0]==='konto'||((s[0]==='support'||s[0]==='mitgliedschaft')&&S.member));
     if(G.weitere) tiles.push(['weitere','Weitere','Alle übrigen Einstellungen','menue']);
     return `<div class="ch-left sm px-4 py-6">${window.innerWidth<768?'<a class="set-back" href="#profile">‹ Profil</a>':''}<h1 class="font-serif text-2xl mb-4">Einstellungen</h1>
       <div class="set-grid">${tiles.map(s=>`<button class="set-t" onclick="S.setSub='${s[0]}';render();scrollTo(0,0)"><span class="i"><svg class="ci" style="width:20px;height:20px"><use href="#i-${s[3]}"/></svg></span><span><b>${s[1]}</b><span class="s">${s[2]}</span></span></button>`).join('')}</div></div>`;
@@ -533,7 +534,7 @@
   }
   const injectGallery = (html, list) => { if(!list.length) return html; const i=html.indexOf('</p></div>'); return i>0 ? html.slice(0,i+10)+nwGallery(list)+html.slice(i+10) : html; };
   if(typeof cvCard==='function'){ const _cv=cvCard; cvCard=function(){ const h=_cv.apply(this,arguments); if(!h) return h; return injectGallery(h,(S.proofs||[]).filter(p=>p.art==='lebenslauf').slice(0,3)); }; }
-  if(typeof nachweiseCard==='function'){ const _nw=nachweiseCard; nachweiseCard=function(){ const h=_nw.apply(this,arguments); if(!h) return h; return injectGallery(h,(S.proofs||[]).filter(p=>p.art!=='lebenslauf')); }; }
+  if(typeof nachweiseCard==='function'){ const _nw=nachweiseCard; nachweiseCard=function(){ const h=_nw.apply(this,arguments); if(!h) return h; return injectGallery(h,(S.proofs||[]).filter(p=>p.art!=='lebenslauf'&&p.art!=='ausweis')); }; }
   function nwPreview(file, title, onOk){
     const url=URL.createObjectURL(file), pdf=file.type==='application/pdf'||/\.pdf$/i.test(file.name);
     const ov=document.createElement('div'); ov.className='nw-ov';
@@ -1002,7 +1003,7 @@
     const hm = x => new Date(x).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'});
     const cd = ms => { ms=Math.max(0,ms); const m=Math.floor(ms/60000), s=Math.floor(ms/1000)%60; return m+':'+String(s).padStart(2,'0'); };
     const ytId = u => { u=String(u||'').trim(); const m=u.match(/(?:youtu\.be\/|[?&]v=|\/live\/|\/embed\/|\/shorts\/|\/v\/)([A-Za-z0-9_-]{11})/)||u.match(/^([A-Za-z0-9_-]{11})$/); if(m) return m[1]; const c=u.match(/\/channel\/(UC[A-Za-z0-9_-]{22})/); return c?'ch:'+c[1]:null; };
-    const ytSrc = id => (String(id).startsWith('ch:') ? `https://www.youtube.com/embed/live_stream?channel=${id.slice(3)}&` : `https://www.youtube.com/embed/${id}?`) + `autoplay=1&playsinline=1&rel=0&modestbranding=1&origin=${encodeURIComponent(location.origin)}`;
+    const ytSrc = id => (String(id).startsWith('ch:') ? `https://www.youtube-nocookie.com/embed/live_stream?channel=${id.slice(3)}&` : `https://www.youtube-nocookie.com/embed/${id}?`) + `autoplay=1&playsinline=1&rel=0&modestbranding=1&origin=${encodeURIComponent(location.origin)}`;
     const ytOpen = (id,raw) => /^https?:\/\//.test(String(raw||'')) ? String(raw) : String(id).startsWith('ch:') ? `https://www.youtube.com/channel/${id.slice(3)}/live` : `https://www.youtube.com/watch?v=${id}`;
     const label = e => e.typ==='vortrag' ? ('Partner-Vortrag'+(e.sprecher?' · '+e.sprecher:'')) : e.typ==='gast' ? ('Gastbeitrag'+(e.sprecher?' · '+e.sprecher:'')) : ('Motivations-Call'+(e.sprecher?' mit '+e.sprecher:''));
     const lockTxt = e => 'Mit Plus live dabei';
@@ -1063,15 +1064,17 @@
       try{ if(S.player) S.player.paused=true; document.querySelectorAll('video').forEach(v=>{ if(!v.closest('#chlvo')) v.pause(); }); }catch(err){}
       drawVideo(true); if(e.fragen) loadQ();
     }
+    window.APLUS_lvYt=()=>{ const e=LV.open&&find(LV.open.id,LV.open.termin); if(e){ LV.ytOk=e.id; drawVideo(true); } };
     function drawVideo(force){
       const e=LV.open&&find(LV.open.id,LV.open.termin), box=$('lvo-v'); if(!e||!box) return;
       const t=now(), id=ytId(e.yt), started=T(e.s)<=t;
-      const want = id ? (started||T(e.s)-t<5*60000 ? 'yt' : 'wait') : 'nolink';
+      const want = id ? (started||T(e.s)-t<5*60000 ? (LV.ytOk===e.id ? 'yt' : 'klick') : 'wait') : 'nolink';   // Runde 64: YouTube erst nach dem Klick (§ 25 TDDDG)
       if(!force && box.dataset.m===want) return; box.dataset.m=want;
       if(want==='yt'){ box.innerHTML=`<iframe src="${ytSrc(id)}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" title="${esc2(e.titel)}"></iframe>`;
         let ob=document.getElementById('lvo-yt'); if(!ob){ box.insertAdjacentHTML('afterend',`<a id="lvo-yt" class="lvo-yt" target="_blank" rel="noopener">Stream startet nicht? In YouTube öffnen ↗</a>`); ob=document.getElementById('lvo-yt'); } ob.href=ytOpen(id,e.yt); }
       else { const ob=document.getElementById('lvo-yt'); if(ob) ob.remove(); }
       if(want==='yt'){}
+      else if(want==='klick') box.innerHTML=`<button type="button" class="yt-klick" onclick="APLUS_lvYt()"><span class="yt-p" aria-hidden="true"></span><b>${esc2(e.titel)}</b><span class="yt-h">Beim Start wird YouTube geladen, dabei gehen Daten an Google.</span></button>`;
       else if(want==='wait') box.innerHTML=`<div class="lvo-wait"><span style="opacity:.75;font-size:13px">Startet in</span><b data-lvo-cd>${cd(T(e.s)-t)}</b><span style="opacity:.6;font-size:12px">Lass das Fenster offen, der Stream startet hier.</span></div>`;
       else box.innerHTML=`<div class="lvo-wait"><span style="opacity:.75;font-size:13px">${started?'Gleich geht\'s los':'Startet in'}</span>${started?'':`<b data-lvo-cd>${cd(T(e.s)-t)}</b>`}<span style="opacity:.6;font-size:12px">Der Stream erscheint hier automatisch.</span></div>`;
     }
@@ -1081,7 +1084,8 @@
       const c=document.querySelector('[data-lvo-cd]'); if(c) c.textContent=cd(T(e.s)-now());
       drawVideo(false);
       /* r51: Lernstunde – der Server misst die Zeit (Morgen-Call ab 5 Min., Vortrag/Gastbeitrag ab 15 Min.) */
-      if(T(e.s)<=now() && Date.now()-(LV.hb||0)>60000){ LV.hb=Date.now(); if(!LV.t0) LV.t0=Date.now(); rpc('live_offen',{p_event:e.id}).catch(()=>{}); }
+      const an=!ytId(e.yt)||LV.ytOk===e.id;   // Zeit zählt erst, wenn der Stream gestartet ist
+      if(an && T(e.s)<=now() && Date.now()-(LV.hb||0)>60000){ LV.hb=Date.now(); if(!LV.t0) LV.t0=Date.now(); rpc('live_offen',{p_event:e.id}).catch(()=>{}); }
       { const need=(e.typ==='motivation'?5:15)*60000+20000;
         if(!LV.sent && LV.t0 && Date.now()-LV.t0>need){ LV.sent=1; rpc('live_dabei',{p_event:e.id}).then(j=>{ if(!j||!j.ok){ LV.sent=0; LV.t0=Date.now()-need+60000; } }).catch(()=>{ LV.sent=0; }); } }
       if(e.fragen && Date.now()-LV.qt>6000) loadQ();
@@ -1174,6 +1178,7 @@
     window.challengeReal = function(){
       const c=S.chs; if(!c || c.ziel==null) return _chReal();
       const T=chToday(); if(!T) return '<div id="chcard"></div>';
+      const bas=typeof isBasic==='function'&&isBasic(), bo=c.boost||{};
       const full=v=>v===3, cnt=c.geschafft||0, d=T.d, tp=+c.tag_punkte||0, ms=c.ms||{}, er=c.erreicht||[];
       const dot=i=>{ const v=c.tage[i]||0; const s=full(v)?'background:#087A4B;border-color:#087A4B;color:#fff':(i===d-1?'border-color:#087A4B;color:#087A4B':(i<d-1?'color:rgb(var(--muted));opacity:.5':'color:rgb(var(--muted))')); return `<span class="aspect-square rounded-full border border-line flex items-center justify-center text-[9px] font-semibold" style="${s}">${full(v)?ic('erledigt'):i+1}</span>`; };
       const row=(a,i)=>{ const done=!!(T.bits&(1<<i)); return `<div class="flex items-center justify-between gap-3 py-2.5 border-t border-line"><span class="text-sm ${done?'text-muted line-through':''}" style="line-height:1.4">${done?ic('erledigt')+' ':''}${esc(a.t)}</span>${done?'<span class="text-xs text-gold font-semibold whitespace-nowrap">Erledigt</span>':`<button onclick="chGo(${i})" class="btn-gold text-xs whitespace-nowrap" style="padding:.35rem .8rem">${a.typ==='selbst'?'Abhaken':'Los'}</button>`}</div>`; };
@@ -1186,17 +1191,18 @@
         <div class="chp"><div class="chp-top"><span><b>${de(p)}</b> von ${de(ziel)} Punkten</span><span class="text-muted">${p>=ziel?'Ziel geknackt! '+ic('feier'):'in deinen ersten 14 Tagen'}</span></div><div class="chp-bar"><i style="width:${pct}%"></i></div></div>
         <div class="mt-3" style="display:grid;grid-template-columns:repeat(14,minmax(0,1fr));gap:3px">${Array.from({length:14},(_,i)=>dot(i)).join('')}</div>
         <div class="mt-3">${T.t.map(row).join('')}</div>
-        <p class="text-xs mt-2 ${full(T.bits)?'text-gold font-semibold':'text-muted'}">${full(T.bits)?ic('feier')+` Tag geschafft! +${tp} Punkte`:`Belohnung heute: +${tp} Punkte, wenn du beide Aufgaben schaffst`}</p>
+        <p class="text-xs mt-2 ${full(T.bits)?'text-gold font-semibold':'text-muted'}">${full(T.bits)?ic('feier')+(bas?` Tag geschafft! +${tp} Punkte für deinen Punkte-Boost`:` Tag geschafft! +${tp} Punkte`):bas?`Belohnung heute: +${tp} Punkte für deinen Punkte-Boost, wenn du beide Aufgaben schaffst`:`Belohnung heute: +${tp} Punkte, wenn du beide Aufgaben schaffst`}</p>
         <div class="chm">${stufen.map(s=>`<div class="${er.includes(s[0])?'on':(nx&&nx[0]===s[0]?'nx':'')}"><b>${er.includes(s[0])?ic('erledigt'):s[0]+' Tage'}</b>${s[1]}</div>`).join('')}</div>
-        <p class="text-xs text-muted mt-2 border-t border-line pt-2">${cnt} von 14 Tagen geschafft.${cnt<10?' Schaffe 10 der 14 Tage und sichere dir das Abzeichen „Challenger“.':''}</p></div>`;
+        <p class="text-xs text-muted mt-2 border-t border-line pt-2">${cnt} von 14 Tagen geschafft.${cnt<10?' Schaffe 10 der 14 Tage und sichere dir das Abzeichen „Challenger“.':''}</p>${bas?`<p class="text-xs mt-2 border-t border-line pt-2" style="line-height:1.5"><b>Dein Punkte-Boost: ${de(+bo.offen||0)} Punkte.</b> <span class="text-muted">Mit Basic ist er eingefroren. Gutgeschrieben wird er mit Plus oder Premium${bo.bis?`, wenn du bis ${new Date(bo.bis).toLocaleDateString('de-DE',{day:'numeric',month:'long',timeZone:'Europe/Berlin'})} wechselst`:''}. Abzeichen und Medaillen werden dann auch in deinem Profil angezeigt.</span>${window.CH_NATIVE_IOS?'':' <button type="button" class="text-gold font-semibold" onclick="APLUS_abOffer()">Pläne ansehen</button>'}</p>`:''}${typeof gwChHint==='function'?gwChHint():''}</div>`;
     };
 
     /* Erfolgsmoment bei Meilensteinen */
+    const gut=p=>p?(isBasic()?` +${p} Punkte liegen in deinem Punkte-Boost.`:` +${p} Punkte sind gutgeschrieben.`):'';
     const FEIER={
-      3:['flamme','Du bist drin!',p=>`3 Challenge-Tage geschafft.${p?` +${p} Punkte sind gutgeschrieben.`:''} Bleib dran!`],
-      7:['staerke','Eine Woche durchgezogen!',p=>`7 Challenge-Tage geschafft.${p?` +${p} Punkte sind gutgeschrieben.`:''}`],
-      10:['medaille','Abzeichen „Challenger“!',()=>'10 von 14 Tagen. Das Abzeichen steht jetzt in deinem Profil.'],
-      14:['pokal','Alle 14 Tage geschafft!',p=>`Du hast die Start-Challenge komplett durchgezogen.${p?` +${p} Punkte sind gutgeschrieben.`:''}`]};
+      3:['flamme','Du bist drin!',p=>`3 Challenge-Tage geschafft.${gut(p)} Bleib dran!`],
+      7:['staerke','Eine Woche durchgezogen!',p=>`7 Challenge-Tage geschafft.${gut(p)}`],
+      10:['medaille','Abzeichen „Challenger“!',()=>isBasic()?'10 von 14 Tagen. Das Abzeichen gehört dir. Es erscheint in deinem Profil, sobald Plus oder Premium aktiv ist.':'10 von 14 Tagen. Das Abzeichen steht jetzt in deinem Profil.'],
+      14:['pokal','Alle 14 Tage geschafft!',p=>`Du hast die Start-Challenge komplett durchgezogen.${gut(p)}`]};
     let feierAn=false;
     function feiern(){
       const l=(S.chs&&S.chs.feiern)||[]; if(!l.length || feierAn) return;
@@ -1594,7 +1600,7 @@
   /* ---------- r26: Fremde Profile ohne Punkte- und Streak-Karte (Streak steht schon am Profilbild) ---------- */
   try{ if(typeof mpStats==='function') mpStats=function(){ return ''; }; }catch(e){}
 
-  /* ---------- r27/r36: Premium-Test (7 Tage), ab Tag 8 Basic, Angebot 3 Tage nach Testende (24 h, Runde 61), eingefrorene Punkte bei Basic ---------- */
+  /* ---------- r27/r36: Premium-Test (7 Tage), ab Tag 8 Basic, Angebot 3 Tage nach Testende (24 h, Runde 61), angesparte Punkte bei Basic (Runde 63) ---------- */
   (function(){
     const eur=v=>(+v).toLocaleString('de-DE',{minimumFractionDigits:2,maximumFractionDigits:2})+' €';
     /* Runde 61: Preise kommen vom Server (Stufe nach aktiven Nutzern, eigener garantierter Preis). Ohne Verbindung: Stufe 1 */
@@ -1631,7 +1637,7 @@
       .ab-frz{background:rgb(var(--panel))} .ab-frz .ab-g{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px;filter:grayscale(1);opacity:.55}
       .ab-frz .ab-g b{display:block;font-size:18px;line-height:1.2} .ab-frz .ab-g span{font-size:11px;color:rgb(var(--muted))}
       .ab-pill{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:rgb(var(--muted))}
-      body.ab-basic .bm-row{filter:grayscale(1);opacity:.45}`;
+      body.ab-basic .bm-row{filter:grayscale(1);opacity:.45} body.ab-basic .bm-own{filter:grayscale(1)}`;
     document.head.appendChild(st);
     function bar(){
       const a=AB();
@@ -1645,18 +1651,20 @@
     if(typeof shell==='function'){ const _sh=shell; shell=function(c){ if(S.member&&!S.abAt) setTimeout(()=>window.APLUS_abLoad&&APLUS_abLoad(false),0); const h=_sh.apply(this,arguments); try{ document.body.classList.toggle('ab-basic',['basic','angebot'].includes(AB().phase)); }catch(e){} const b=bar(); try{ document.body.classList.toggle('ab-24',b.includes('ab-off')); }catch(e){} if(b.includes('ab-off')) return h.replace(/<span class="[^"]*perk-label"/,m=>b+m); return b?h.replace('<main>',b+'<main>'):h; }; }
     /* Runde 62: Das Laufband wird 24 Stunden lang rot und zeigt nur den Hinweis (gleiche Höhe). Danach ist es sofort wieder normal */
     setInterval(()=>{ if(!document.body.classList.contains('ab-24')||bar().includes('ab-off')) return; document.body.classList.remove('ab-24'); document.querySelectorAll('.ab-off').forEach(e=>e.remove()); if(document.getElementById('abMd')) APLUS_abOffer(S.abWas); },1000);
-    const planCard=(k,top,a)=>{ const p=PR(), j=!!S.abJahr, f=j?k+'_jahr':k, n=p[f], nx=p.naechste, nat=NATIVE_IOS();
+    const planCard=(k,top,a)=>{ const p=PR(), j=!!S.abJahr, vt=S.member&&S.member.vertrag, f=j?k+'_jahr':k, n=p[f], nx=p.naechste, nat=NATIVE_IOS();
       const extra=nat?'':a.phase==='angebot'?(k==='plus'?'1 Monat Premium gratis dazu':'Der erste Monat ist gratis'):(a.phase==='test'&&k==='plus'?'1 Monat Premium inklusive':'');
       const rest=!nat&&(p.zaehler||a.hinweis)&&p.plaetze&&nx?`Noch ${platz(p.plaetze)} zu ${eur(n)} – danach kostet ${NAME[k]} ${eur(nx[f])}`:'';
       return `<div class="ab-plan ${top?'top':''}">${top?'<span class="ab-tag">Beliebt</span>':''}
       <p class="font-semibold">${NAME[k]}</p>
-      ${nat?'':`<p class="mt-1"><span class="font-serif" style="font-size:26px">${eur(n)}</span><span class="text-sm text-muted"> / ${j?'Jahr':'Monat'}</span></p>`}
+      ${nat?'':`<p class="mt-1"><span class="font-serif" style="font-size:26px">${eur(n)}</span><span class="text-sm text-muted"> / ${j?'Jahr':'Monat'}, inkl. USt.</span></p>`}
       ${extra?`<p class="ab-plus1">${extra}</p>`:''}
-      <p class="text-xs text-muted mt-1">${k==='plus'?'5 Bewerbungen pro Monat, Partner-Vorträge, Motivations-Calls, Punkte, Medaillen, Gewinnspiele':'10 Bewerbungen pro Monat, alles aus Plus + Fragen an die Sprecher und Offline-Event'}</p>
+      <p class="text-xs text-muted mt-1">${k==='plus'?'5 Bewerbungen pro Monat, Partner-Vorträge, Motivations-Calls, Punkte, Medaillen und Abzeichen im Profil':'10 Bewerbungen pro Monat, alles aus Plus + Fragen an die Sprecher und Offline-Event'}</p>
       ${rest?`<p class="ab-rest">${rest}</p>`:''}
-      ${nat?'':`<button class="${top?'btn-gold':'btn-ghost'} w-full mt-3" style="padding:10px" onclick="APLUS_abKauf('${k}','${j?'jaehrlich':'monatlich'}')">${NAME[k]} wählen</button>`}</div>`; };
+      ${nat?'':vt&&vt.plan===k&&(vt.zahlweise==='jaehrlich')===j?'<p class="text-sm font-semibold mt-3" style="color:#087A4B">Dein aktueller Plan</p>'
+        :`<button class="${top?'btn-gold':'btn-ghost'} w-full mt-3" style="padding:10px" onclick="APLUS_abKauf('${k}','${j?'jaehrlich':'monatlich'}')">${vt&&vt.plan===k?(j?'Auf jährlich umstellen':'Auf monatlich umstellen'):vt?`Zu ${NAME[k]} wechseln`:`${NAME[k]} wählen`}</button>`}</div>`; };
+    const boostOffen=()=>{ const b=S.member&&S.member.ab_boost; return b&&Date.parse(b.bis)>Date.now()?+b.offen||0:0; };
     window.APLUS_abZahl=j=>{ S.abJahr=!!j; APLUS_abOffer(S.abWas); };
-    window.APLUS_abOffer=(was)=>{ S.abWas=was; prLoad();
+    window.APLUS_abOffer=(was)=>{ S.abWas=was; prLoad(); if(S.abJahr===undefined&&S.member&&S.member.vertrag) S.abJahr=S.member.vertrag.zahlweise==='jaehrlich';
       const a=AB(), nat=NATIVE_IOS(), off=a.phase==='angebot'&&!nat, hin=!!a.hinweis&&!nat, bis=a.bis, fest=PR().fest, dO=dayOne(), p={punkte:(S.pt&&+S.pt.punkte)||(S.member&&S.member.ab_punkte)||0}, med=(ME.medals||[]).reduce((x,m)=>x+(+m[1]||0),0)||(S.member&&S.member.ab_med)||0, abz=(ME.badges||[]).filter(b=>b!=='Day One'&&b!=='Partner').length;
       const loss=[(+p.punkte||0)?`<b>${(+p.punkte).toLocaleString('de-DE')} Punkte</b>`:'',med?`<b>${med} ${med===1?'Medaille':'Medaillen'}</b>`:'',abz?`<b>${abz} ${abz===1?'Abzeichen':'Abzeichen'}</b>`:''].filter(Boolean);
       const old=document.getElementById('abMd'), sc=old&&old.firstElementChild?old.firstElementChild.scrollTop:0; if(old) old.remove();
@@ -1665,40 +1673,40 @@
       d.innerHTML=`<div class="bg-panel ks-sheet ab-sheet"${old?' style="animation:none"':''}><div class="flex justify-end -mb-2"><button class="text-muted text-xl" onclick="document.getElementById('abMd').remove()" aria-label="Schließen"><svg class="ci"><use href="#i-schliessen"/></svg></button></div>
         ${off?`<div class="text-center space-y-2"><p class="text-xs uppercase tracking-wider text-gold font-semibold">Nur heute · einmalig</p>
           <p class="font-serif text-2xl leading-tight">1 Monat Premium gratis</p>
-          <p class="text-sm text-muted">Bei Plus und Premium, egal ob Monats- oder Jahresabo. Das Angebot endet in <span class="ab-cd" style="color:#C0392B" data-abcd="${bis}">${cd(bis)}</span></p></div>`
+          <p class="text-sm text-muted">Bei Plus und Premium, egal ob monatlich oder jährlich. Das Angebot endet in <span class="ab-cd" style="color:#C0392B" data-abcd="${bis}">${cd(bis)}</span></p></div>`
           :hin?`<div class="text-center space-y-2"><p class="text-xs uppercase tracking-wider text-gold font-semibold">Der Preis steigt bald</p>
           <p class="font-serif text-2xl leading-tight">Nur noch ${platz(PR().plaetze||1)} zum aktuellen Preis</p>
           <p class="text-sm text-muted">Danach gilt der nächste Preis. Wer jetzt abschließt, behält seinen.</p></div>`
           :dO?`<div class="text-center space-y-2"><p class="text-xs uppercase tracking-wider text-gold font-semibold">Day One</p>
           <p class="font-serif text-2xl leading-tight">${dO.gratis?'Du hast Premium gratis':dO.ende?'Dein Day-One-Jahr endet bald':'Hol dir Premium zurück'}</p>
-          <p class="text-sm text-muted">${dO.gratis?`Premium läuft bis ${dO.pBis}. Danach hast du Plus, weiter gratis bis ${dO.bis}.`:dO.ende?`Plus ist noch bis ${dO.bis} gratis. Danach bist du bei Basic, wenn du kein Abo wählst.`:`Deine gratis Premium-Monate sind vorbei. Plus bleibt gratis bis ${dO.bis}.`}</p></div>`
-          :`<div class="text-center space-y-2"><p class="text-xs uppercase tracking-wider text-gold font-semibold">Upgrade</p>
-          <p class="font-serif text-2xl leading-tight">Wähle dein Abo</p>
-          <p class="text-sm text-muted">Mit Plus oder Premium kannst du ${esc(typeof was==='string'&&was?was:'alle Funktionen nutzen')}.</p></div>`}
-        ${loss.length&&['basic','angebot'].includes(a.phase)?`<div class="ab-loss mt-4"><span style="font-size:20px;color:#C0392B"><svg class="ci"><use href="#i-sanduhr"/></svg></span><span>Deine ${loss.join(', ').replace(/, ([^,]*)$/,' und $1')} bleiben eingefroren, wenn du nicht wechselst.</span></div>`:''}
+          <p class="text-sm text-muted">${dO.gratis?`Premium läuft bis ${dO.pBis}. Danach hast du Plus, weiter gratis bis ${dO.bis}.`:dO.ende?`Plus ist noch bis ${dO.bis} gratis. Danach bist du bei Basic, wenn du keinen Plan wählst.`:`Deine gratis Premium-Monate sind vorbei. Plus bleibt gratis bis ${dO.bis}.`}</p></div>`
+          :`<div class="text-center space-y-2"><p class="text-xs uppercase tracking-wider text-gold font-semibold">${S.member&&S.member.vertrag?'Mitgliedschaft':'Upgrade'}</p>
+          <p class="font-serif text-2xl leading-tight">${S.member&&S.member.vertrag?'Plan wechseln':'Wähle deinen Plan'}</p>
+          <p class="text-sm text-muted"${S.member&&S.member.vertrag?' hidden':''}>Mit Plus oder Premium kannst du ${esc(typeof was==='string'&&was?was:'alle Funktionen nutzen')}.</p></div>`}
+        ${loss.length&&['basic','angebot'].includes(a.phase)?`<div class="ab-loss mt-4"><span style="font-size:20px;color:#C0392B"><svg class="ci"><use href="#i-sanduhr"/></svg></span><span>Deine ${loss.join(', ').replace(/, ([^,]*)$/,' und $1')} ${loss.length===1&&(+p.punkte||0)===0&&med+abz===1?'ist':'sind'} eingefroren. Angezeigt werden sie, sobald Plus oder Premium aktiv ist.${boostOffen()?` Dazu kommen <b>${boostOffen().toLocaleString('de-DE')} Punkte</b> aus deinem Punkte-Boost.`:''}</span></div>`:''}
         ${nat||(dO&&dO.gratis)?'':`<div class="ab-zahl"><button class="${S.abJahr?'':'on'}" onclick="APLUS_abZahl(0)">Monatlich</button><button class="${S.abJahr?'on':''}" onclick="APLUS_abZahl(1)">Jährlich, 10 % günstiger</button></div>`}
         <div class="grid gap-3 mt-4">${dO&&dO.gratis?'':planCard('premium',true,a)}${dO&&!dO.ende?'':planCard('plus',false,a)}</div>
-        <p class="text-[11px] text-muted mt-3 text-center">${dO&&dO.gratis?'Du musst nichts tun. Es wird nichts abgebucht.':nat?'In der App lässt sich kein Abo abschließen.':`${fest?'Das ist dein fester Preis. Er':'Dein Preis'} bleibt, solange du nicht kündigst. ${S.abJahr?'Zahlung einmal im Jahr.':'Monatlich kündbar.'} Sichere Bezahlung über einen geprüften Zahlungsanbieter.`}</p>
+        <p class="text-[11px] text-muted mt-3 text-center">${dO&&dO.gratis?'Du musst nichts tun. Es wird nichts abgebucht.':nat?'In der App lässt sich kein Plan abschließen.':`${fest?'Das ist dein fester Preis. Er':'Dein Preis'} bleibt, solange du nicht kündigst. ${S.abJahr?'Zahlung einmal im Jahr, danach monatlich kündbar.':'Monatlich kündbar.'} Alle Preise inkl. USt. Bezahlt wird über Polar.`}</p>
         <button class="text-sm text-muted w-full mt-2" onclick="document.getElementById('abMd').remove()">${off||hin?'Nein danke, ich bleibe bei Basic':dO&&dO.gratis?'Schließen':'Später'}</button></div>`;
       document.body.appendChild(d); if(sc&&d.firstElementChild) d.firstElementChild.scrollTop=sc; };
     if(typeof basicBanner==='function'){ basicBanner=function(){ if(!isBasic()||S.bbOff||AB().phase==='angebot'||AB().hinweis) return '';
       return `<div class="card p-3 flex items-center gap-3" style="border-color:rgba(8,122,75,.45);background:rgba(8,122,75,.06)"><span style="font-size:20px"><svg class="ci"><use href="#i-entsperrt"/></svg></span><p class="text-sm flex-1">Du nutzt <b>Basic</b>. Mit Premium genießt du Motivations-Calls, Partner-Vorträge, Offline-Event, Bewerbungen uvm.</p><button class="btn-gold text-xs whitespace-nowrap" style="padding:6px 12px" onclick="APLUS_abOffer()">Ansehen</button><button class="text-muted" onclick="S.bbOff=1;render()" aria-label="Ausblenden"><svg class="ci"><use href="#i-schliessen"/></svg></button></div>`; }; }
-    try{ if(Array.isArray(PLUS_LIST)) PLUS_LIST.splice(0,PLUS_LIST.length,'5 statt 1 Bewerbung pro Monat und Nachweise hochladen','Punkte, Medaillen und Abzeichen sammeln','Partner-Vorträge, Motivations-Calls und Gastbeiträge live','Gewinnspiele und Glücksrad-Gewinne','Member-Rabatte unserer Partner'); }catch(e){}
+    try{ if(Array.isArray(PLUS_LIST)) PLUS_LIST.splice(0,PLUS_LIST.length,'5 statt 1 Bewerbung pro Monat und Nachweise hochladen','Punkte, Medaillen und Abzeichen im Profil zeigen','Partner-Vorträge, Motivations-Calls und Gastbeiträge live','Punkte-Boost aus der Start-Challenge','Member-Rabatte unserer Partner'); }catch(e){}
 
     /* Abo-Stand vom Server (Test, Angebot, eingefroren, Glücksrad-Tag) */
     window.APLUS_abLoad=async force=>{ if(!S.member||S.abBusy) return; if(!force&&S.abAt&&Date.now()-S.abAt<300000) return; S.abBusy=1;
       let r=null; try{ r=await rpc('abo_status',{}); }catch(e){} S.abBusy=0; S.abAt=Date.now(); if(!r||!r.ok||!S.member) return;
-      const vor=JSON.stringify([S.member.abo,S.member.test_bis,S.member.angebot_bis,S.member.angebot_ab,S.member.eingefroren,S.member.abo_tag_bis,S.member.angebot_art,S.member.preise&&[S.member.preise.stufe,S.member.preise.plaetze,S.member.preise.mein]]);
-      Object.assign(S.member,{ab_punkte:+r.punkte||0,ab_med:+r.medaillen||0,abo:r.abo,abo_test:!!r.abo_test,test_bis:r.test_bis,angebot_bis:r.angebot_bis,angebot_ab:r.angebot_ab||null,angebot_art:r.angebot_art||null,preise:r.preise||null,eingefroren:!!r.eingefroren,abo_tag_bis:r.abo_tag_bis,test_bewerbung:!!r.test_bewerbung});
-      if(JSON.stringify([S.member.abo,S.member.test_bis,S.member.angebot_bis,S.member.angebot_ab,S.member.eingefroren,S.member.abo_tag_bis,S.member.angebot_art,S.member.preise&&[S.member.preise.stufe,S.member.preise.plaetze,S.member.preise.mein]])!==vor){ S.pt=null; try{ render(); }catch(e){} if(document.getElementById('abMd')) APLUS_abOffer(S.abWas); } };
+      const vor=JSON.stringify([S.member.abo,S.member.test_bis,S.member.angebot_bis,S.member.angebot_ab,S.member.eingefroren,S.member.abo_tag_bis,S.member.angebot_art,S.member.preise&&[S.member.preise.stufe,S.member.preise.plaetze,S.member.preise.mein],S.member.vertrag||null]);
+      Object.assign(S.member,{ab_boost:r.boost||null,ab_punkte:+r.punkte||0,ab_med:+r.medaillen||0,abo:r.abo,abo_test:!!r.abo_test,test_bis:r.test_bis,angebot_bis:r.angebot_bis,angebot_ab:r.angebot_ab||null,angebot_art:r.angebot_art||null,preise:r.preise||null,eingefroren:!!r.eingefroren,abo_tag_bis:r.abo_tag_bis,test_bewerbung:!!r.test_bewerbung,vertrag:r.vertrag||null,kauf:!!r.kauf});
+      if(JSON.stringify([S.member.abo,S.member.test_bis,S.member.angebot_bis,S.member.angebot_ab,S.member.eingefroren,S.member.abo_tag_bis,S.member.angebot_art,S.member.preise&&[S.member.preise.stufe,S.member.preise.plaetze,S.member.preise.mein],S.member.vertrag||null])!==vor){ S.pt=null; try{ render(); }catch(e){} if(document.getElementById('abMd')) APLUS_abOffer(S.abWas); } };
     setInterval(()=>{ if(S.member&&!document.hidden){ const a=AB(); if((a.bis&&a.bis<Date.now())||(S.member.test_bis&&Date.parse(S.member.test_bis)<Date.now()&&S.member.abo_test)) APLUS_abLoad(true); else APLUS_abLoad(false); } },20000);
     document.addEventListener('visibilitychange',()=>{ if(!document.hidden) APLUS_abLoad(false); });
 
     /* Basic darf jetzt: posten, Status, Chats starten/antworten, Bio */
-    try{ ['post_neu','story_neu','story_medaille','nachricht_senden','chat_starten','partner_nachricht'].forEach(k=>{ delete BASIC_BLOCK[k]; }); }catch(e){}
+    try{ ['post_neu','story_neu','nachricht_senden','chat_starten','partner_nachricht'].forEach(k=>{ delete BASIC_BLOCK[k]; }); BASIC_BLOCK.story_medaille='deine Medaillen und Abzeichen zeigen'; }catch(e){}
     try{ if(typeof _create14==='function'){ create=_create14; if(PAGES.create&&PAGES.create!==_create14) PAGES.create=_create14; } }catch(e){}
     try{ if(typeof _messages14==='function'){ messages=_messages14; if(PAGES.messages&&PAGES.messages!==_messages14) PAGES.messages=_messages14; } }catch(e){}
-    try{ if(typeof _pf14==='function') profilFelderCard=function(){ const h=_pf14(); return isBasic()?h+`<p class="text-xs text-muted mt-2">Erfahrung, Land und Sprachen sowie Lebenslauf und Nachweise gibt es ab Plus.</p>`:h; }; }catch(e){}
+    try{ if(typeof _pf14==='function') profilFelderCard=function(){ const h=_pf14(); return isBasic()?h+`<p class="text-xs text-muted mt-2">Erfahrung, Land und Sprachen sowie Lebenslauf und weitere Nachweise gibt es ab Plus.</p>`:h; }; }catch(e){}
     { const _rpcAB=rpc; rpc=async function(fn,body){
         if(fn==='bewerbung_neu'&&AB().phase==='test'&&S.member&&S.member.test_bewerbung){ APLUS_abTestLimit(); return {ok:false,grund:'test_limit'}; }
         let r; try{ r=await _rpcAB.apply(this,arguments); }
@@ -1722,7 +1730,7 @@
       return h; }; }
 
     /* Streak-Karte: Medaillen-Hinweis für Basic */
-    if(typeof streakCard==='function'){ const _sc=streakCard; streakCard=function(){ const h=_sc.apply(this,arguments); return ['basic','angebot'].includes(AB().phase)?h.replace(/Noch \d+ Tage? bis zur Medaille[^.]*\./,'Medaillen sammelst du mit Plus oder Premium.'):h; }; }
+    if(typeof streakCard==='function'){ const _sc=streakCard; streakCard=function(){ const h=_sc.apply(this,arguments); return ['basic','angebot'].includes(AB().phase)?h.replace(/Noch \d+ Tage? bis zur Medaille[^.]*\./,'Deine Medaillen sind mit Basic eingefroren. Angezeigt werden sie mit Plus oder Premium.'):h; }; }
 
     /* Rang: ausgeblendet (vom Server als 6 geliefert) -> nur Name zeigen */
     if(typeof nameRank==='function'){ const _nr=nameRank; nameRank=function(n,r,medals){ if((r===undefined||r===null)&&n!=='Salesplace'&&!(typeof isPartnerName==='function'&&isPartnerName(n))) return `<span class="inline-flex items-center gap-[.4em]"><span class="font-semibold">${n}</span></span>`; return _nr.apply(this,arguments); }; }
@@ -1731,7 +1739,7 @@
     /* Glücksrad: Ergebnis für Basic und Gewinn-Tag */
     window.APLUS_blNach=(j,p)=>{ if(!j) return;
       if(j.abo_tag){ APLUS_abLoad(true); toastMsg&&toastMsg('🎉 '+(j.abo_tag==='premium'?'1 Tag Premium':'1 Tag Plus')+' ist aktiv – 24 Stunden alles freigeschaltet!'); }
-      else if(j.basic&&p>0) setTimeout(()=>sheet(`<p class="font-serif text-2xl text-center">+${p} Punkte gezogen</p><div class="mt-3">${APLUS_abHinweis()}</div>`),1200); };
+      else if(j.basic&&p>0) setTimeout(()=>sheet(`<p class="font-serif text-2xl text-center">+${p} Punkte, eingefroren</p><div class="mt-3">${APLUS_abHinweis()}</div>`),1200); };
 
     /* Partner-Leistungen buchen (auch Basic); freie Nachricht an Partner nur ab Plus */
     window.APLUS_bk={};
@@ -1759,15 +1767,14 @@
           document.querySelectorAll('#modal button[onclick*="clipboard"]').forEach(b=>{ b.outerHTML=`<div class="w-full mt-3 rounded-lg px-3 py-2 text-xs text-muted" style="border:1px dashed rgb(var(--line))"><svg class="ci"><use href="#i-sperren"/></svg> Member-Rabatt mit Plus oder Premium</div>`; }); }
       }catch(e){} return res; }; }
     try{ window.plusModal=plusModal=function(was){ const o=document.getElementById('plusMd'); if(o) o.remove(); return APLUS_abOffer(was); }; }catch(e){}
-    window.APLUS_abKauf=k=>{ toastMsg&&toastMsg('Die Bezahlung wird freigeschaltet, sobald der Zahlungsanbieter verbunden ist.'); };
-    window.APLUS_abHinweis=()=>`<div class="rounded-xl p-3 text-sm" style="background:rgba(217,180,90,.12);border:1px solid rgba(217,180,90,.4)"><svg class="ci"><use href="#i-entsperrt"/></svg> Wechsel zu Plus oder Premium, um Punkte, Medaillen und Abzeichen zu sammeln.${NATIVE_IOS()?'':` <button class="text-gold font-semibold" onclick="APLUS_abOffer()">Jetzt wechseln</button>`}</div>`;
+    /* Bestellen: Block r64 am Ende dieser Datei */
+    window.APLUS_abHinweis=()=>`<div class="rounded-xl p-3 text-sm" style="background:rgba(217,180,90,.12);border:1px solid rgba(217,180,90,.4)"><svg class="ci"><use href="#i-entsperrt"/></svg> Punkte, Medaillen und Abzeichen sind mit Basic eingefroren. Angezeigt werden sie, sobald Plus oder Premium aktiv ist.${NATIVE_IOS()?'':` <button class="text-gold font-semibold" onclick="APLUS_abOffer()">Jetzt wechseln</button>`}</div>`;
     if(typeof ptCard==='function'){ const _pc=ptCard; ptCard=function(){ const a=AB(); if(!(a.phase==='basic'||a.phase==='angebot')||!S.pt) return _pc.apply(this,arguments);
-      if(!S.member.eingefroren) return `<div class="card p-4 mt-5">${APLUS_abHinweis()}</div>`;
       const p=S.pt, med=(ME.medals||[]).reduce((x,m)=>x+(+m[1]||0),0), abz=(ME.badges||[]).length;
-      return `<div class="card p-4 mt-5 ab-frz"><span class="ab-pill"><svg class="ci"><use href="#i-sperren"/></svg> Eingefroren · nur für dich sichtbar</span>
+      return `<div class="card p-4 mt-5 ab-frz"><span class="ab-pill"><svg class="ci"><use href="#i-sperren"/></svg> Eingefroren, nur für dich sichtbar</span>
         <div class="ab-g"><div><b>${(+p.punkte||0).toLocaleString('de-DE')}</b><span>Punkte</span></div><div><b>${esc(ME.rank||'Starter')}</b><span>Rang</span></div><div><b>${med}</b><span>Medaillen</span></div><div><b>${abz}</b><span>Abzeichen</span></div></div>
-        <p class="text-sm mt-3">Wechsel zu Plus oder Premium, um Punkte, Medaillen und Abzeichen zu sammeln.</p>
-        ${NATIVE_IOS()?'':`<button class="btn-gold text-sm mt-3" style="padding:8px 16px" onclick="APLUS_abOffer()">Wieder aktivieren</button>`}</div>`; }; }
+        <p class="text-sm mt-3">Du sammelst mit Basic weiter. In deinem Profil erscheint alles, sobald Plus oder Premium aktiv ist.${boostOffen()?` In deinem Punkte-Boost aus der Start-Challenge liegen <b>${boostOffen().toLocaleString('de-DE')} Punkte</b>. Sie werden gutgeschrieben, wenn du bis ${new Date(S.member.ab_boost.bis).toLocaleDateString('de-DE',{day:'numeric',month:'long',timeZone:'Europe/Berlin'})} wechselst.`:''}</p>
+        ${NATIVE_IOS()?'':`<button class="btn-gold text-sm mt-3" style="padding:8px 16px" onclick="APLUS_abOffer()">Pläne ansehen</button>`}</div>`; }; }
   })();
 
   /* ---------- Start ---------- */
@@ -2004,6 +2011,8 @@ try{ if(typeof MB_ST!=='undefined' && !MB_ST.vergeben) MB_ST.vergeben=['Geschlos
       if(da) return openLink('j',id);
       S.jopen=0; go('jobs'); })(); }
   window.APLUS_noteOpen=function(l,typ){ l=strip(l); let m;
+    if(l==='gewinnspiel'&&typeof gwGo==='function') return gwGo();
+    if(l==='ausweis'){ S.setSub='cv'; return go('einstellungen'); }
     if((m=/^post:(\d+)(:k)?$/.exec(l))) return openPost(+m[1],!!m[2]);
     if((m=/^mitglied:(\d+)$/.exec(l))) return openProfile(+m[1]);
     if((m=/^forum:(\d+)$/.exec(l))) return openLink('f',+m[1]);
@@ -2112,30 +2121,8 @@ try{ if(typeof MB_ST!=='undefined' && !MB_ST.vergeben) MB_ST.vergeben=['Geschlos
   try{ render(); }catch(e){}
 })();
 
-/* ===== r49 · Block B: Gewinnspiel auch für Basic und Gratis-Tester, nur volle Lose im Lostopf ===== */
+/* ===== r49 · Block B: Challenge-Wege (das Gewinnspiel steht seit Runde 63 komplett in app.html) ===== */
 (function(){
-  if(typeof gwCard!=='function') return;
-  const _gw=gwCard;
-  gwCard=function(){
-    const g=S.gw; if(!g) return _gw.apply(this,arguments);
-    const b=g.basic; g.basic=false; let h; try{ h=_gw.apply(this,arguments); } finally{ g.basic=b; }
-    const max=+g.max_lose||13, lose=+g.lose||0, fehlt=Math.max(0,max-lose);
-    if(g.beitrag&&!g.im_lostopf){
-      h=h.replace('Du bist im Lostopf!',`Noch ${fehlt} ${fehlt===1?'Los':'Lose'} bis zum Lostopf`)
-         .replace(/Deine Lose: (\d+) von max\. \d+/,`Deine Lose: $1 von ${max}. In den Lostopf kommst du mit allen ${max} Losen`);
-    }
-    if(g.echt_basic){
-      h=h.replace(/ \(\d+ aus den Gewinnspiel-Punkten \+ \d+ aus der Challenge\)\. Jeder weitere Punkt und jeder geschaffte Challenge-Tag bringt dir ein Los mehr\./,'. Jeder Punkt bringt dir ein Los. Mit Plus oder Premium zählt auch die Start-Challenge.')
-         .replace(/Deine Lose: (\d+) von max\. 6/,'Deine Lose: $1 von 6')
-         .replace(/Jeder Punkt bringt dir 1 Los, jeder geschaffte Challenge-Tag 1 Extra-Los \(max\. \d+ Lose\)\./,'Jeder Punkt bringt dir 1 Los. Mit allen 6 Losen kommst du in den Lostopf.')
-         .replace('zählt auch für Challenge-Tag 1','dein Ticket für den Lostopf');
-    } else {
-      h=h.replace(/Jeder Punkt bringt dir 1 Los, jeder geschaffte Challenge-Tag 1 Extra-Los \(max\. (\d+) Lose\)\./,'Jeder Punkt bringt dir 1 Los, jeder geschaffte Challenge-Tag bis zum Gewinnspiel-Ende 1 Extra-Los. Mit allen $1 Losen kommst du in den Lostopf.');
-    }
-    return h;
-  };
-  try{ if(typeof gwDraw==='function') gwDraw(); }catch(e){}
-
   /* Challenge: Status-Aufgabe öffnet direkt den Status */
   if(typeof chGo==='function'){ const _go=chGo;
     chGo=function(i){ const t=typeof chToday==='function'&&chToday(); const a=t&&t.t&&t.t[i];
@@ -2562,9 +2549,9 @@ try{ if(typeof MB_ST!=='undefined' && !MB_ST.vergeben) MB_ST.vergeben=['Geschlos
 
 /* ===== r51c · Helping Hand: neuer Text auch in der Abzeichen-Galerie ===== */
 (function(){
-  const ALT='3 Verbesserungsvorschläge für Salesplace gegeben', NEU='Ein Verbesserungsvorschlag, den Salesplace umsetzt';
-  function fix(){ const r=document.getElementById('app')||document.body; if(!r||!(r.textContent||'').includes(ALT)) return;
-    const w=document.createTreeWalker(r,NodeFilter.SHOW_TEXT); let n; while((n=w.nextNode())) if(n.nodeValue.includes(ALT)) n.nodeValue=n.nodeValue.split(ALT).join(NEU); }
+  const P=[['3 Verbesserungsvorschläge für Salesplace gegeben','Ein Verbesserungsvorschlag, den Salesplace umsetzt'],['Aktives Premium-Abo','Aktives Premium']];
+  function fix(){ const r=document.body, t=r&&r.textContent||''; const X=P.filter(p=>t.includes(p[0])); if(!X.length) return;
+    const w=document.createTreeWalker(r,NodeFilter.SHOW_TEXT,{acceptNode:n=>n.parentNode&&/^(SCRIPT|STYLE)$/.test(n.parentNode.tagName)?2:1}); let n; while((n=w.nextNode())) for(const [a,b] of X) if(n.nodeValue.includes(a)) n.nodeValue=n.nodeValue.split(a).join(b); }
   const _rd=render; render=function(){ const x=_rd.apply(this,arguments); try{ fix(); }catch(e){} return x; };
   setInterval(()=>{ try{ fix(); }catch(e){} },1500);
 })();
@@ -2579,9 +2566,9 @@ try{ if(typeof MB_ST!=='undefined' && !MB_ST.vergeben) MB_ST.vergeben=['Geschlos
 
   /* ---------- 1) Abzeichen- und Medaillen-Texte ---------- */
   try{ BADGES.forEach(g=>g[1].forEach(b=>{ if(b[0]==='Recruiter') b[1]='3 Mitglieder geworben und die erste Prämie eingefordert'; }));
-    const m=MEDALS.find(x=>x[0]==='Werber'); if(m) m[1]='Das erste Mitglied über den eigenen Einladungslink geworben'; }catch(e){}
+    const m=MEDALS.find(x=>x[0]==='Werber'); if(m) m[1]='Das erste zahlende Mitglied über den eigenen Einladungslink geworben'; }catch(e){}
   const TX=[['3 Member über deinen Einladungslink geworben','3 Mitglieder geworben und die erste Prämie eingefordert'],['3 Member geworben','Erste Werbeprämie eingefordert'],
-    ['Je 3 geworbene Mitglieder','Das erste Mitglied über den eigenen Einladungslink geworben'],['Jede weitere eingeforderte Werbeprämie (3 geworbene Mitglieder)','Das erste Mitglied über den eigenen Einladungslink geworben']];
+    ['Je 3 geworbene Mitglieder','Das erste zahlende Mitglied über den eigenen Einladungslink geworben'],['Jede weitere eingeforderte Werbeprämie (3 geworbene Mitglieder)','Das erste zahlende Mitglied über den eigenen Einladungslink geworben']];
   function fixTx(){ [$('app')||document.body,$('modal')].forEach(r=>{ if(!r) return; const all=r.textContent||''; if(!TX.some(([a])=>all.includes(a))) return;
     const w=document.createTreeWalker(r,NodeFilter.SHOW_TEXT); let n; while((n=w.nextNode())){ let v=n.nodeValue; TX.forEach(([a,b])=>{ if(v.includes(a)) v=v.split(a).join(b); }); if(v!==n.nodeValue) n.nodeValue=v; } }); }
 
@@ -2605,7 +2592,7 @@ try{ if(typeof MB_ST!=='undefined' && !MB_ST.vergeben) MB_ST.vergeben=['Geschlos
   function wbCard(){
     const w=WB||{}, link=inviteLink(), g=+w.geworben||0, r=+w.reif||0, o=+w.offen||0, A=w.anforderungen||[];
     const ST={neu:'wird bearbeitet',erledigt:'erledigt'};
-    return `<div class="card p-4"><p class="font-semibold mb-1">Member einladen</p><p class="text-xs text-muted mb-3">Für jedes Mitglied, das über deinen Link zu Salesplace kommt, bekommst du <b>30&nbsp;€</b>. Sobald 3 geworbene Mitglieder ein bezahltes Abo haben und mindestens 6 Monate dabei sind (bei Jahreszahlung: ab dem 15. Tag), kannst du hier deine Prämie einfordern: <b>90&nbsp;€ Auszahlung</b> oder <b>6 Monate Premium</b>. Für dein erstes geworbenes Mitglied bekommst du die Medaille „Werber“, mit der ersten Prämie das Abzeichen „Recruiter“.</p>
+    return `<div class="card p-4"><p class="font-semibold mb-1">Member einladen</p><p class="text-xs text-muted mb-3">Für jedes Mitglied, das über deinen Link kommt und mindestens 6 Monate Plus oder Premium bezahlt, bekommst du <b>30&nbsp;€</b>. Sobald 3 geworbene Mitglieder je mindestens 6 Monate Plus oder Premium bezahlt haben, kannst du hier deine Prämie einfordern: <b>90&nbsp;€ Auszahlung</b> oder <b>6 Monate Premium</b>. Für dein erstes zahlendes Mitglied bekommst du die Medaille „Werber“, mit der ersten Prämie das Abzeichen „Recruiter“.</p>
       <div class="flex gap-2"><input id="invLink" readonly value="${E(link)}" onclick="this.select()" class="flex-1 min-w-0 rounded-lg border border-line bg-panel px-3 py-2 text-sm"><button onclick="copyInvite(this)" class="btn-gold text-sm whitespace-nowrap">Kopieren</button></div>
       <div class="flex items-center justify-between gap-3 mt-3 flex-wrap"><a class="btn-ghost text-sm" onclick="try{chEv('einladen')}catch(e){}" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent('Schau dir Salesplace an, die Plattform für Closer, Setter und Vertriebler. Hier ist mein Einladungslink: '+link)}">Per WhatsApp teilen</a>
         <span class="text-xs text-muted">${w.lade?'Lädt …':`Bisher geworben: <b>${g}</b>${o?` · für die nächste Prämie: <b>${Math.min(r,3)} von 3</b> bereit`:''}`}</span></div>
@@ -2613,7 +2600,7 @@ try{ if(typeof MB_ST!=='undefined' && !MB_ST.vergeben) MB_ST.vergeben=['Geschlos
       ${w.premium_bis?`<p class="text-xs mt-3" style="color:#087A4B">Premium aus deiner Prämie bis ${dt(w.premium_bis)}</p>`:''}
       ${A.length?`<div class="mt-3 border-t border-line pt-2">${A.map(a=>`<div class="flex justify-between text-xs py-1"><span>${dt(a.at)} · ${a.art==='premium'?'6 Monate Premium':'Auszahlung '+(+a.betrag||90)+' €'}</span><span class="${a.status==='erledigt'?'':'text-muted'}" style="${a.status==='erledigt'?'color:#087A4B':''}">${ST[a.status]||E(a.status)}</span></div>`).join('')}</div>`:''}</div>`;
   }
-  window.APLUS_wbAsk=function(){ shell(`<h3 class="font-serif text-xl mb-1">Prämie einfordern</h3><p class="text-sm text-muted mb-4">3 deiner geworbenen Mitglieder zahlen seit mindestens 6 Monaten (oder haben das Jahr bezahlt). Wie möchtest du deine Prämie haben?</p>
+  window.APLUS_wbAsk=function(){ shell(`<h3 class="font-serif text-xl mb-1">Prämie einfordern</h3><p class="text-sm text-muted mb-4">3 deiner geworbenen Mitglieder haben je mindestens 6 Monate Plus oder Premium bezahlt. Wie möchtest du deine Prämie haben?</p>
       <div class="space-y-2"><button class="w-full rounded-xl border border-line p-4 text-left" onclick="APLUS_wbGo('auszahlung',this)"><b>Auszahlung · 90 €</b><span class="block text-xs text-muted mt-1">Wir melden uns bei dir wegen der Überweisung.</span></button>
       <button class="w-full rounded-xl border border-line p-4 text-left" onclick="APLUS_wbGo('premium',this)"><b>6 Monate Premium</b><span class="block text-xs text-muted mt-1">Ein halbes Jahr alles freigeschaltet.</span></button></div>
       <button class="btn-ghost w-full mt-3" onclick="APLUS_m52Close()">Abbrechen</button>`); };
@@ -2853,6 +2840,7 @@ html:not(.light) .sp54-win{background:rgba(92,199,149,.1)!important;border-left-
       if(h==='forum') return go('forum');
       if(h==='jobabo'){ go('jobs'); return setTimeout(()=>{ if(window.matchMedia('(min-width:1024px)').matches){ const e=document.querySelector('.jsub-card, .jw-top2'); if(e) e.scrollIntoView({behavior:'smooth',block:'center'}); } else if(typeof APLUS_jbell==='function') APLUS_jbell(); },400); }
       if(h==='einladen'){ S.setSub='einladen'; go('einstellungen'); return setTimeout(()=>{ const e=$('invLink'); if(e){ e.scrollIntoView({behavior:'smooth',block:'center'}); e.select(); } },400); }
+      if(h==='ausweis') return awWahl();
       if(h==='einstellungen'&&k==='nachweis'){ S.setSub='cv'; return go('einstellungen'); }
       if(h==='einstellungen'&&(k==='bio'||k==='avatar')){ S.setSub='profil'; return go('einstellungen'); }
       if(k==='battle'||k==='battle_stimme') return toFeed('#battle');
@@ -3016,7 +3004,7 @@ html:not(.light) .sp54-win{background:rgba(92,199,149,.1)!important;border-left-
 #abOv .ab-stage{padding-bottom:120px}
 #abOv .md-stage{position:absolute;inset:0;padding-bottom:120px}`; document.head.appendChild(st); }catch(e){}
 
-  const AB_DESC={'Day One':'Einer der ersten 250 Member','Liftoff':'Plus oder Premium in der ersten Woche nach dem Start','Premium':'Aktives Premium-Abo','Partner':'Einer der 5 Partner','Inner Circle':'Unterstützungsteam von Salesplace','Verified':'Ausweis bestätigt','High-Ticket':'Abschluss ab 5.000 € nachgewiesen','Trained by …':'Absolvent eines Ausbilders','Hired via Salesplace':'Erster Job über die Plattform','Spotlight':'Top 3 nach Punkten in einem Monat','Challenger':'Start-Challenge erfolgreich absolviert','Recruiter':'3 Member geworben','Helping Hand':'Verbesserungsvorschlag angenommen'};
+  const AB_DESC={'Day One':'Einer der ersten 250 Member','Liftoff':'Plus oder Premium in der ersten Woche nach dem Start','Premium':'Aktives Premium','Partner':'Einer der 5 Partner','Inner Circle':'Unterstützungsteam von Salesplace','Verified':'Ausweis bestätigt','High-Ticket':'Abschluss ab 5.000 € nachgewiesen','Trained by …':'Absolvent eines Ausbilders','Hired via Salesplace':'Erster Job über die Plattform','Spotlight':'Top 3 nach Punkten in einem Monat','Challenger':'Start-Challenge erfolgreich absolviert','Recruiter':'3 Member geworben','Helping Hand':'Verbesserungsvorschlag angenommen'};
   const AB_TXT={
  'Day One':'Ich habe das Potenzial von Salesplace gesehen und mich vor dem Start eingetragen.',
  'Liftoff':'Ich habe mich direkt in der ersten Woche entschieden, alle Inhalte zu bekommen.',
@@ -3110,7 +3098,7 @@ html:not(.light) .sp54-win{background:rgba(92,199,149,.1)!important;border-left-
     try{ toast('In deiner Salesplace-Story geteilt · 24 Std. sichtbar'); }catch(e){} };
 
   // Von außen öffnen (Mitteilungen, Story-Screen, Medaillen)
-  window.APLUS_teilenOeffnen=async function(art,name,titel){ if(!S.member) return; if(!TS) await tsLaden(); zeigen(art,name,titel||name,false); };
+  window.APLUS_teilenOeffnen=async function(art,name,titel){ if(!S.member) return; if(isBasic()) return plusModal('deine Medaillen und Abzeichen zeigen'); if(!TS) await tsLaden(); zeigen(art,name,titel||name,false); };
   try{ window.medalShare=medalShare=function(name){ APLUS_teilenOeffnen('medaille',name,name); }; }catch(e){}
 
   // Neue Abzeichen beim Öffnen der App
@@ -3132,7 +3120,7 @@ html:not(.light) .sp54-win{background:rgba(92,199,149,.1)!important;border-left-
   // Story erstellen: Abzeichen zum Teilen anbieten
   try{ const _sc56=statusCreate; statusCreate=function(){ let h=_sc56.apply(this,arguments); if(!S.member) return h;
     if(!TS){ tsLaden().then(()=>{ if(route()==='create'&&!(document.activeElement&&document.activeElement.value)) render(); }); }
-    const own=(ME.badges||[]).filter(b=>b!=='Partner'&&typeof CHSeal==='function');
+    const own=(isBasic()?[]:ME.badges||[]).filter(b=>b!=='Partner'&&typeof CHSeal==='function');
     if(!own.length) return h;
     const titelVon=b=>(typeof abzName==='function'?String(abzName(b)).replace(/<[^>]*>/g,''):b);
     const strip=`<section class="card p-4 space-y-3"><p class="text-[11px] uppercase tracking-wider text-muted font-semibold">Oder ein Abzeichen teilen</p><div class="flex gap-3 overflow-x-auto pb-1" style="scrollbar-width:none">${own.map(b=>{ const done=TS&&!frei('abzeichen',b,'story')&&!frei('abzeichen',b,'whatsapp');
@@ -3313,11 +3301,138 @@ html,body{-webkit-tap-highlight-color:transparent}
   // Knopf „Abo ansehen“ unter dem Text
   try{ const _nr60=notesReal; notesReal=function(){ const h=_nr60.apply(this,arguments); if(!Array.isArray(S.notes)||!S.notes.some(n=>n&&n.typ==='abo')) return h;
     let i=0; return h.replace(/<a ([^>]*?)class="[^"]*text-sm flex gap-3 items-start[\s\S]*?<\/a>/g,(blk)=>{ const n=S.notes[i++]; if(!n||n.typ!=='abo'||!/class="card p-4/.test(blk)) return blk;
-      return `<div class="card p-0" style="${n.gelesen?'':'border-color:#087A4B'}">${blk.replace('class="card p-4','class="p-4 pb-2').replace(/style="[^"]*"/,'')}<div style="padding:0 16px 14px 48px"><button class="btn-gold text-xs" style="padding:7px 14px;border-radius:999px" onclick="APLUS_aboOeffnen()">Abo ansehen</button></div></div>`; }); }; }catch(e){}
+      return `<div class="card p-0" style="${n.gelesen?'':'border-color:#087A4B'}">${blk.replace('class="card p-4','class="p-4 pb-2').replace(/style="[^"]*"/,'')}<div style="padding:0 16px 14px 48px"><button class="btn-gold text-xs" style="padding:7px 14px;border-radius:999px" onclick="APLUS_aboOeffnen()">Plan ansehen</button></div></div>`; }); }; }catch(e){}
   // salesplace.de/app#abo (Push, Mail): Feed zeigen und Abo-Fenster öffnen, sobald angemeldet
   function hashAbo(){ if(String(location.hash||'').replace(/^#+/,'')!=='abo') return;
     try{ history.replaceState(null,'',location.pathname+location.search+'#feed'); }catch(e){}
     try{ S.route='feed'; render(); }catch(e){}
     const t0=Date.now(); (function w(){ if(S.member) return offen(); if(Date.now()-t0<600000) setTimeout(w,500); })(); }
   hashAbo(); window.addEventListener('hashchange',hashAbo);
+})();
+
+/* ===== r64 · Bezahlung über Polar (27.12.2026): Bestellübersicht, Mitgliedschaft, Kündigung, Widerruf, Mindestalter, Video erst nach Klick ===== */
+(function(){
+  if(window.APLUS_R64) return; window.APLUS_R64=1;
+  const E=s=>esc(String(s??'')), $=id=>document.getElementById(id), nat=()=>!!window.CH_NATIVE_IOS, msg=t=>{ try{ toastMsg(t); }catch(e){ alert(t); } };
+  const eur=v=>(+v).toLocaleString('de-DE',{minimumFractionDigits:2,maximumFractionDigits:2})+' €';
+  const dt=x=>{ const d=new Date(x); return isNaN(d)?'':d.toLocaleDateString('de-DE',{day:'numeric',month:'long',year:'numeric',timeZone:'Europe/Berlin'}); };
+  const NAME={plus:'Plus',premium:'Premium',basic:'Basic',dayone:'Day One'};
+  const css=document.createElement('style'); css.textContent=`
+    .bz-t{width:100%;border-collapse:collapse;font-size:14px;margin-top:14px;border:1px solid rgb(var(--line));border-radius:14px;border-spacing:0;border-collapse:separate;overflow:hidden}
+    .bz-t td{padding:9px 12px;vertical-align:top;border-top:1px solid rgb(var(--line))} .bz-t tr:first-child td{border-top:0} .bz-t td:first-child{color:rgb(var(--muted));width:34%} .bz-t td:last-child{font-weight:600}
+    .bz-c{display:flex;gap:10px;align-items:flex-start;font-size:13px;line-height:1.45;margin-top:12px;cursor:pointer;text-align:left} .bz-c input{width:20px;height:20px;flex:none;margin-top:1px;accent-color:#087A4B}
+    .bz-err{color:#e5484d;font-size:13px;font-weight:600;margin:10px 0} .mg-t{border:0;border-radius:0;margin:0}
+    .mg-l{display:block;width:100%;text-align:left;padding:13px 0;border-top:1px solid rgb(var(--line));font-size:14px;font-weight:600} .mg-l:first-child{border-top:0}
+    .yt-klick{position:absolute;inset:0;width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:16px;text-align:center;color:#fff;background:radial-gradient(circle at 50% 35%,#0f3d2a,#07130d)} .yt-klick b{font-size:17px;line-height:1.25} .yt-h{font-size:12.5px;line-height:1.4;opacity:.8;max-width:300px}
+    .yt-p{width:62px;height:62px;border-radius:50%;background:#fff;position:relative;flex:none} .yt-p:after{content:'';position:absolute;left:25px;top:19px;border-left:19px solid #087A4B;border-top:12px solid transparent;border-bottom:12px solid transparent}
+    .sp-recht{font-size:12px;line-height:2;text-align:center;color:rgb(var(--muted))} .sp-recht a:hover,.sp-recht button:hover{text-decoration:underline}`;
+  document.head.appendChild(css);
+
+  async function bz(aktion,d){ const tok=typeof sesToken==='function'?await sesToken():SB_KEY;
+    const r=await fetch(`${SB_URL}/functions/v1/bezahlung`,{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+tok,'Content-Type':'application/json'},body:JSON.stringify({aktion,...(d||{})})}); return r.json(); }
+  const GRUND=r=>({noch_gratis:`Das hast du gerade gratis. Buchen kannst du ab ${dt(r.bis)}.`,gratis:'Du hast Premium schon gratis. Du musst nichts buchen.',schon:'Diesen Plan hast du schon.',
+    gekuendigt:`Dein Plan ist gekündigt und läuft noch bis ${dt(r.bis)}. Danach kannst du neu buchen.`,warten:`Dein gebuchter Plan startet am ${dt(r.bis)}. Wechseln kannst du danach.`,
+    einzeln:'Bitte nacheinander: erst den Plan wechseln, danach die Zahlweise.',automatisch:`Dein Jahr läuft bis ${dt(r.bis)}. Danach geht es automatisch monatlich weiter.`,geplant:`Der Wechsel zum ${dt(r.bis)} ist schon vorgemerkt.`,
+    zahlung:'Die Zahlung hat nicht geklappt. Prüfe bitte deine Zahlungsart unter Einstellungen → Mitgliedschaft → Rechnungen und Zahlungsart.',zustimmung:'Bitte bestätige beide Punkte.',tempo:'Das waren viele Versuche. Probier es in einer Stunde noch einmal.',
+    zu:'Pläne lassen sich noch nicht buchen. Wir schalten das in Kürze frei.',anmelden:'Bitte melde dich neu an.'})[r&&r.grund]||'Das hat nicht geklappt. Versuch es gleich noch einmal.';
+
+  /* ---------- Bestellübersicht ---------- */
+  let B=null;
+  window.APLUS_abKauf=async function(k,z){ if(nat()) return; if(!S.member){ go('login'); return; }
+    let r=null; try{ r=await rpc('plan_vorschau',{p_plan:k,p_zahlweise:z}); }catch(e){}
+    if(!r) return msg('Pläne lassen sich noch nicht buchen. Wir schalten das in Kürze frei.');
+    if(!r.ok) return msg(GRUND(r)); if(!r.kauf) return msg(GRUND({grund:'zu'}));
+    B={r,z,agb:0,beginn:0}; bestell(); };
+  function bestell(){ const r=B.r, jahr=r.zahlweise==='jaehrlich', je=jahr?'Jahr':'Monat', neu=r.art==='neu', run=r.art==='runter', spaet=Date.parse(r.start)-Date.now()>36e5, x=[];
+    x.push(['Plan',`Salesplace ${NAME[r.plan]}${r.gratis_monat&&r.plan==='plus'?'<br><span class="font-normal">inklusive 1 Monat Premium, danach Plus</span>':''}`]);
+    x.push(['Preis',`${eur(r.preis)} pro ${je}, inkl. USt.${r.rabatt?`<br><span class="font-normal">In den ersten 12 Monaten ${eur(r.preis_rabatt)} (10 % Partner-Rabatt)</span>`:''}${r.rabatt_weg?'<br><span class="font-normal">Der Gratis-Monat ersetzt den Partner-Rabatt.</span>':''}`]);
+    x.push(['Zeitraum',jahr?'12 Monate, Zahlung einmal im Voraus':'1 Monat, Zahlung jeden Monat im Voraus']);
+    if(neu) x.push([spaet?'Erste Zahlung':'Heute',spaet?`${dt(r.start)}${r.gratis_monat?', der erste Monat ist gratis':', bis dahin bleibt alles gratis'}`:`${eur(r.heute)} inkl. USt.`]);
+    else if(r.art==='hoch') x.push(['Heute',`rund ${eur(r.heute)} inkl. USt.<br><span class="font-normal">Unterschied für den laufenden Zeitraum. Premium gilt sofort.</span>`]);
+    else x.push(['Gilt ab',`${dt(r.start)}. Heute zahlst du nichts.`]);
+    x.push(['Verlängerung',jahr?`Nach 12 Monaten monatlich für ${eur(r.preis_monat)} inkl. USt.`:'Jeden Monat um 1 Monat, bis du kündigst']);
+    x.push(['Kündigung',jahr?'Jederzeit zum Ende der 12 Monate, danach jederzeit mit 1 Monat Frist':'Jederzeit zum Ende des laufenden Monats']);
+    const o=$('abMd'); if(o) o.remove();
+    const cb=(k,t)=>`<label class="bz-c"><input type="checkbox" id="bz-${k}" ${B[k]?'checked':''} onchange="APLUS_bzC('${k}',this.checked)"><span>${E(t)}</span></label>`;
+    sheet(`<p class="font-serif text-2xl text-center">${run?'Zu Plus wechseln':neu?'Deine Bestellung':'Dein Wechsel'}</p>
+      ${run?'':`<div class="mt-3">${cb('agb',r.texte.agb)}<p class="text-xs mt-1" style="margin-left:30px"><button class="text-gold font-semibold underline" onclick="legalOpen('agb')">AGB lesen</button> · <button class="text-gold font-semibold underline" onclick="legalOpen('widerruf')">Widerrufsbelehrung lesen</button></p>${cb('beginn',r.texte.beginn)}</div>`}
+      <table class="bz-t">${x.map(z=>`<tr><td>${z[0]}</td><td>${z[1]}</td></tr>`).join('')}</table>
+      <p id="bzErr" class="bz-err" role="alert"></p>
+      <button id="bzGo" class="btn-gold w-full" style="padding:14px;font-size:16px" onclick="APLUS_bzGo(this)">${run?'Zu Plus wechseln':'zahlungspflichtig bestellen'}</button>
+      <p class="text-[11px] text-muted text-center mt-2">${neu?'Im nächsten Schritt gibst du bei Polar deine Zahlungsart an.':'Bezahlt wird mit deiner hinterlegten Zahlungsart.'}</p>
+      <button class="text-sm text-muted w-full mt-2" onclick="closeSheet();APLUS_abOffer()">Zurück</button>`); }
+  window.APLUS_bzC=(k,v)=>{ if(B) B[k]=v?1:0; const e=$('bzErr'); if(e) e.textContent=''; };
+  window.APLUS_bzGo=async function(b){ if(!B||b.disabled) return; const r=B.r, er=$('bzErr');
+    if(r.art!=='runter'&&(!B.agb||!B.beginn)){ er.textContent='Bitte bestätige beide Punkte.'; return; }
+    const t=b.textContent; b.disabled=true; b.textContent='Einen Moment …'; let j=null; try{ j=await bz('bestellen',{plan:r.plan,zahlweise:B.z,preis:+r.preis,agb:!!B.agb,beginn:!!B.beginn}); }catch(e){}
+    if(j&&j.ok&&j.url&&/^https:\/\/([a-z0-9-]+\.)*polar\.sh\//.test(j.url)){ location.href=j.url; return; }
+    if(j&&j.ok&&j.fertig){ const run=r.art==='runter'; sheet(`<div class="text-center space-y-2"><div style="font-size:34px;color:#087A4B"><svg class="ci"><use href="#i-erledigt"/></svg></div><p class="font-serif text-2xl">${r.art==='hoch'?'Willkommen bei Premium':'Dein Wechsel ist vorgemerkt'}</p><p class="text-sm text-muted">${r.art==='hoch'?'Alles ist sofort freigeschaltet.':run?`Ab ${dt(r.start)} hast du Plus.`:`Ab ${dt(r.start)} zahlst du jährlich.`} Die Bestätigung kommt per Mail.</p></div><button class="btn-gold w-full mt-4" onclick="closeSheet()">Fertig</button>`); MG=null; APLUS_abLoad(true); return; }
+    if(j&&j.grund==='preis'){ er.textContent='Der Preis hat sich gerade geändert. Schau dir die Übersicht bitte noch einmal an.'; let n=null; try{ n=await rpc('plan_vorschau',{p_plan:r.plan,p_zahlweise:B.z}); }catch(e){} if(n&&n.ok){ B.r=n; bestell(); $('bzErr').textContent='Der Preis hat sich geändert. Das ist die neue Übersicht.'; } return; }
+    b.disabled=false; b.textContent=t; er.textContent=GRUND(j||{}); };
+
+  /* Zurück von Polar: warten, bis die Zahlung bestätigt ist */
+  try{ const q=new URLSearchParams(location.search); if(q.get('bezahlt')==='1'){ history.replaceState(null,'',location.pathname+'#einstellungen'); S.route='einstellungen'; S.setSub='mitgliedschaft';
+      const t0=Date.now(); let gesagt=0; (async function w(){ if(S.member){ if(!gesagt){ gesagt=1; msg('Danke! Wir prüfen gerade deine Zahlung.'); } S.abAt=0; await APLUS_abLoad(true);
+          if(S.member.vertrag){ MG=null; render(); sheet(`<div class="text-center space-y-2"><div style="font-size:34px;color:#087A4B"><svg class="ci"><use href="#i-erledigt"/></svg></div><p class="font-serif text-2xl">Danke für dein Vertrauen</p><p class="text-sm text-muted">Dein Plan ${NAME[S.member.vertrag.plan]} ist aktiv. Die Bestätigung mit allen Angaben kommt per Mail.</p></div><button class="btn-gold w-full mt-4" onclick="closeSheet()">Los geht's</button>`); return; } }
+        if(Date.now()-t0<120000) setTimeout(w,S.member?3000:500); else if(S.member) msg('Die Bestätigung dauert etwas länger. Du bekommst eine Mail, sobald dein Plan aktiv ist.'); })(); } }catch(e){}
+
+  /* ---------- Fenster „Mitgliedschaft“ ---------- */
+  let MG=null, mgAt=0, mgBusy=0;
+  async function mgLoad(){ if(mgBusy) return; mgBusy=1; let j=null; try{ j=await rpc('mitgliedschaft',{}); }catch(e){} mgBusy=0; mgAt=Date.now(); MG=j&&j.ok?j:{fehler:1}; if(route()==='einstellungen'&&S.setSub==='mitgliedschaft') render(); }
+  const rechtZeile=()=>`<a href="/kuendigen">Verträge hier kündigen</a> · <a href="/widerrufen">Vertrag widerrufen</a>`;
+  window.APLUS_mgCard=function(){ if(!MG||Date.now()-mgAt>60000) setTimeout(mgLoad,0); const m=MG; if(!m) return '<div class="card p-4 text-sm text-muted">Lädt …</div>';
+    const fuss=`<div class="card p-4"><p class="text-sm text-muted"><button class="hover:underline" onclick="legalOpen('agb')">AGB</button> · <button class="hover:underline" onclick="legalOpen('widerruf')">Widerruf</button> · <button class="hover:underline" onclick="legalOpen('datenschutz')">Datenschutz</button></p></div>`;
+    if(m.fehler) return `<div class="card p-4 text-sm">Deine Mitgliedschaft lässt sich gerade nicht laden. <button class="text-gold font-semibold" onclick="APLUS_mgNeu()">Noch einmal versuchen</button></div><div class="card p-4"><a class="mg-l" href="/kuendigen">Verträge hier kündigen</a></div>${fuss}`;
+    const v=m.vertrag, x=[], z=(a,b)=>x.push(`<tr><td>${a}</td><td>${b}</td></tr>`), je=v&&v.zahlweise==='jaehrlich'?'Jahr':'Monat';
+    z('Plan',m.partner?'Premium als Partner':m.lebenslang?'Premium, lebenslang gratis':m.test_bis?'Testphase mit Premium':m.day_one&&m.abo==='dayone'?'Day One':NAME[m.abo]||'–');
+    if(m.test_bis) z('Premium gratis bis',dt(m.test_bis)+' (Test)');
+    if(m.tag_bis&&Date.parse(m.tag_bis)>Date.now()) z('Gewonnen',`${NAME[m.abo]} bis ${dt(m.tag_bis)}`);
+    if(m.gratis_bis) z('Premium gratis bis',`${dt(m.gratis_bis)}, danach Plus`);
+    if(m.werbe_bis&&Date.parse(m.werbe_bis)>Date.now()) z('Premium gratis bis',`${dt(m.werbe_bis)} (deine Prämie)`);
+    if(m.day_one&&m.abo==='dayone') z('Gratis',Date.parse(m.day_one.premium_bis)>Date.now()?`Premium bis ${dt(m.day_one.premium_bis)}, danach Plus bis ${dt(m.day_one.bis)}`:`Plus bis ${dt(m.day_one.bis)}`);
+    if(v){ if(m.abo!==v.plan) z('Gebucht',NAME[v.plan]);
+      if(!nat()){ z('Preis',`${eur(v.preis)} pro ${je}, inkl. USt.<br><span class="font-normal">Dein fester Preis, solange du nicht kündigst${v.rabatt_bis&&Date.parse(v.rabatt_bis)>Date.now()?`. 10 % Partner-Rabatt bis ${dt(v.rabatt_bis)}`:''}</span>`); }
+      z('Zahlweise',je==='Jahr'?'Jährlich':'Monatlich');
+      if(v.gekuendigt) z('Gekündigt',`Läuft bis ${dt(v.endet_at)}, danach wird nichts mehr abgebucht`);
+      else { const np=v.naechster_plan||v.plan, um=v.naechste_zahlweise&&v.naechste_zahlweise!==v.zahlweise;
+        z(v.status==='trialing'?'Erste Abbuchung':'Nächste Abbuchung',dt(v.bis)+(!nat()&&!um&&np===v.plan?` · ${eur(v.preis_rabatt||v.preis)}`:''));
+        if(np!==v.plan) z('Danach',`${NAME[np]}${nat()?'':` für ${eur(v.preis_monat)} im Monat`}`); else if(je==='Jahr') z('Danach',`Monatlich${nat()?'':` für ${eur(v.preis_monat)}`}, jederzeit kündbar`); }
+      if(v.status==='past_due') z('Zahlung','<span style="color:#C0392B">Die letzte Zahlung ist fehlgeschlagen. Prüfe bitte deine Zahlungsart.</span>'); }
+    z('Bewerbungen',`${+m.bewerbungen||0} von ${+m.limit||0} in diesem 30-Tage-Zeitraum<br><span class="font-normal">Neu ab ${dt(m.neu_ab)}</span>`);
+    const kn=[]; if(!nat()&&!m.lebenslang&&!m.partner&&!(v&&v.gekuendigt)) kn.push(`<button class="mg-l" onclick="APLUS_mgPlan()">${v?'Plan wechseln':'Plan wählen'}</button>`);
+    if(v&&v.naechster_plan&&v.naechster_plan!==v.plan&&!v.gekuendigt) kn.push(`<button class="mg-l" onclick="APLUS_mgBleib(this)">Bei ${NAME[v.plan]} bleiben, Wechsel zurücknehmen</button>`);
+    if(v&&!nat()) kn.push('<button class="mg-l" onclick="APLUS_mgPortal(this)">Rechnungen und Zahlungsart</button>');
+    if(v&&v.widerruf_bis) kn.push(`<a class="mg-l" href="/widerrufen" onclick="APLUS_mgWeiter()">Vertrag widerrufen <span class="font-normal text-muted">(möglich bis ${dt(v.widerruf_bis)})</span></a>`);
+    kn.push('<a class="mg-l" href="/kuendigen" onclick="APLUS_mgWeiter()">Verträge hier kündigen</a>');
+    return `<div class="card px-1 py-1"><table class="bz-t mg-t">${x.join('')}</table></div><div class="card px-4 py-1">${kn.join('')}</div>${fuss}`; };
+  window.APLUS_mgNeu=()=>{ MG=null; render(); };
+  window.APLUS_mgPlan=()=>APLUS_abOffer();
+  // Angaben für die Formulare mitnehmen (nur in diesem Tab, nie in der Adresse)
+  window.APLUS_mgWeiter=()=>{ try{ sessionStorage.setItem('sp_vertrag',JSON.stringify({name:ME.name||'',email:(S.member&&S.member.email)||'',nr:(MG&&MG.vertrag&&MG.vertrag.nr)||''})); }catch(e){} };
+  window.APLUS_mgPortal=async b=>{ const t=b.textContent; b.disabled=true; b.textContent='Wird geöffnet …'; let j=null; try{ j=await bz('portal'); }catch(e){} if(j&&j.ok&&/^https:\/\/([a-z0-9-]+\.)*polar\.sh\//.test(j.url||'')){ location.href=j.url; return; } b.disabled=false; b.textContent=t; msg(GRUND(j||{})); };
+  window.APLUS_mgBleib=async b=>{ b.disabled=true; let j=null; try{ j=await bz('behalten'); }catch(e){} if(j&&j.ok) msg('Der Wechsel ist zurückgenommen.'); else msg(GRUND(j||{})); MG=null; APLUS_abLoad(true); render(); };
+  function hashMg(){ if(String(location.hash||'').replace(/^#+/,'')!=='mitgliedschaft') return; try{ history.replaceState(null,'',location.pathname+location.search+'#einstellungen'); }catch(e){} S.setSub='mitgliedschaft'; S.route='einstellungen'; try{ render(); }catch(e){} }
+  hashMg(); window.addEventListener('hashchange',hashMg);
+
+  /* ---------- Rechtliche Links überall, auch ohne Anmeldung ---------- */
+  function links(){ const app=$('app'); if(!app) return;
+    app.querySelectorAll(`button[onclick="legalOpen('agb')"]`).forEach(b=>{ const p=b.parentNode; if(!p||p.querySelector('a[href="/kuendigen"]')||p.closest('#lgov')||p.dataset.o||S.setSub==='mitgliedschaft'&&route()==='einstellungen'||b.closest('.sp-an')) return;
+      p.insertAdjacentHTML('beforeend',`${p.querySelector(`button[onclick="legalOpen('widerruf')"]`)?'':` · <button class="hover:underline" onclick="legalOpen('widerruf')">Widerruf</button>`} · ${rechtZeile()}`); });
+    if((route()==='login'||S.signup||S.invite)&&!S.member&&!app.querySelector('.sp-recht')){ const c=app.querySelector('.card'); if(c) c.insertAdjacentHTML('beforeend',`<p class="sp-recht">${LEGAL()} · <button onclick="legalOpen('widerruf')">Widerruf</button><br>${rechtZeile()}</p>`); } }
+  try{ const _r=render; render=function(){ const x=_r.apply(this,arguments); try{ links(); }catch(e){} return x; }; }catch(e){}
+
+  /* ---------- Mindestalter 18 bei jeder Registrierung ---------- */
+  const alt18=`<label class="bz-c sp-an"><input type="checkbox" id="su18"><span>Ich bin mindestens 18 Jahre alt.</span></label>`;
+  const ok18=er=>{ const c=$('su18'); if(c&&c.checked) return true; const e=$(er); if(e) e.textContent='Bitte bestätige, dass du mindestens 18 Jahre alt bist.'; return false; };
+  try{ const _sv=signupView; signupView=function(){ return _sv.apply(this,arguments).replace('<p id="suErr"',alt18+'<p id="suErr"').replace('Mit dem Erstellen akzeptierst du AGB und Datenschutz.',`<span class="sp-an">Mit dem Erstellen gelten unsere <button class="underline" onclick="legalOpen('agb')">AGB</button>. Wie wir mit Daten umgehen, steht im <button class="underline" onclick="legalOpen('datenschutz')">Datenschutz</button>.</span>`); };
+    const _sg=signupGo; signupGo=async function(){ if(!ok18('suErr')) return; return _sg.apply(this,arguments); };
+    const _iv=inviteView; inviteView=function(){ return _iv.apply(this,arguments).replace('<p id="ivErr"',alt18+'<p id="ivErr"'); };
+    const _ig=inviteGo; inviteGo=async function(){ if(!ok18('ivErr')) return; return _ig.apply(this,arguments); };
+    const _ac=authCall; authCall=function(path,body){ if(path==='signup'&&body) body={...body,data:{...(body.data||{}),ab18_bestaetigt_at:new Date().toISOString()}}; return _ac.call(this,path,body); }; }catch(e){}
+
+  /* ---------- Willkommens-Video: YouTube erst nach dem Klick ---------- */
+  try{ const _vc=vidCard; vidCard=function(){ return _vc.apply(this,arguments).replace(/<iframe src="https:\/\/www\.youtube\.com\/embed\/([\w-]{11})[^>]*><\/iframe>/,(m,id)=>S.vidAn?`<iframe src="https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0&playsinline=1" title="Video von Elias" style="width:100%;aspect-ratio:9/16;max-height:72vh;border:0;display:block;background:#000" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>`
+      :`<div style="position:relative;width:100%;aspect-ratio:9/16;max-height:72vh"><button type="button" class="yt-klick" onclick="S.vidAn=1;render()"><span class="yt-p" aria-hidden="true"></span><b>Video von Elias ansehen</b><span class="yt-h">Beim Start wird YouTube geladen, dabei gehen Daten an Google.</span></button></div>`); }; }catch(e){}
+
+  try{ render(); }catch(e){}
 })();

@@ -348,7 +348,7 @@
         ${kpi('Aktive Affiliates',num(akt.length),L.length-akt.length?`${L.length-akt.length} pausiert/beendet`:'')}
         ${kpi('Anmeldungen',num(sum('anmeldungen')),`${num(sum('anmeldungen_7'))} in den letzten 7 Tagen`)}
         ${kpi('Mitglieder / zahlend',num(sum('mitglieder'))+' / '+num(sum('zahlend')),`${num(sum('dayone'))} Day One · ${num(sum('basic'))} Basic`)}
-        ${kpi('Provision / Monat',eur(sum('provision_monat')),'geschätzt aus aktuellen Abos')}
+        ${kpi('Provision / Monat',eur(sum('provision_monat')),'geschätzt aus aktuellen Plänen')}
         ${kpi('Offene Auszahlungen',eur(sum('offen')),`${eur(sum('ausgezahlt'))} schon ausgezahlt`)}</div>
       <div class="grid" style="grid-template-columns:${AF.edit!==null?'minmax(0,1.6fr) minmax(0,1fr)':'1fr'};gap:16px;align-items:start">
         <div class="card" style="padding:0;overflow:hidden">${L.length?`<div style="overflow:auto"><table class="zp-tbl"><thead><tr><th style="padding-left:16px">Affiliate</th><th>Link</th><th>Anmeldungen</th><th>Mitglieder</th><th>Zahlend</th><th>Provision/Monat</th><th>Status</th></tr></thead><tbody>
@@ -614,10 +614,10 @@
         <td style="white-space:nowrap"><button class="btn sm" onclick="ZP.blSave(${x.id},this)">Speichern</button> <button class="btn sm red" onclick="ZP.blRaus(${x.id},this)">Entfernen</button></td></tr>`;
       return top+`<div class="card"><h3>Gewinne für ${name}</h3>
         <p class="muted" style="font-size:12.5px">Das Gewicht bestimmt, wie oft ein Gewinn fällt, die Chance steht daneben in %. Gewinne mit Punkten werden sofort automatisch gutgeschrieben (auch „+50 Punkte“ ohne eingetragene Punkte). Für alle anderen kannst du einen Link hinterlegen: Das Mitglied bekommt ihn direkt als Knopf „Jetzt einlösen“ und als Mitteilung. Ohne Link landet der Gewinn unter „Läufe“ zum Einlösen. „Entfernen“ nimmt den Gewinn nur bei ${name} raus.${T==='gw_premium'?' Day One zählt in den Premium-Monaten als Premium.':T==='gw_plus'?' Day One zählt nach den Premium-Monaten als Plus.':''}</p>
-        ${drin.length?`<div class="bl-wrap"><table class="bl-t"><thead><tr><th>Gewinn</th><th>Punkte</th><th>Abo-Tag</th><th title="Bei Gewinnen ohne Punkte: Link zum Einlösen, das Mitglied bekommt ihn direkt">Link</th><th>Gewicht</th><th>Chance</th><th>Aktiv</th><th></th></tr></thead><tbody>${drin.map(row).join('')}</tbody></table></div>`:`<div class="empty">Noch kein Gewinn für ${name}. ${name}-Mitglieder bekommen dann keinen Bonus-Lauf.</div>`}</div>
+        ${drin.length?`<div class="bl-wrap"><table class="bl-t"><thead><tr><th>Gewinn</th><th>Punkte</th><th>Gratis-Tag</th><th title="Bei Gewinnen ohne Punkte: Link zum Einlösen, das Mitglied bekommt ihn direkt">Link</th><th>Gewicht</th><th>Chance</th><th>Aktiv</th><th></th></tr></thead><tbody>${drin.map(row).join('')}</tbody></table></div>`:`<div class="empty">Noch kein Gewinn für ${name}. ${name}-Mitglieder bekommen dann keinen Bonus-Lauf.</div>`}</div>
       <div class="grid g2" style="margin-top:16px">
         <div class="card"><h3>Neuer Gewinn</h3>
-          <div class="row" style="gap:8px;align-items:flex-end"><label class="f" style="flex:3">Gewinn<input class="in" id="bl-t0" maxlength="40" placeholder="z. B. +50 Punkte"></label><label class="f" style="flex:1">Punkte<input class="in" id="bl-p0" type="number" min="0" value="0"></label><label class="f" style="flex:1.4">Abo-Tag<select class="in" id="bl-ab0"><option value="">–</option><option value="plus">1 Tag Plus</option><option value="premium">1 Tag Premium</option></select></label><label class="f" style="flex:1">Gewicht<input class="in" id="bl-w0" type="number" min="1" value="10"></label></div>
+          <div class="row" style="gap:8px;align-items:flex-end"><label class="f" style="flex:3">Gewinn<input class="in" id="bl-t0" maxlength="40" placeholder="z. B. +50 Punkte"></label><label class="f" style="flex:1">Punkte<input class="in" id="bl-p0" type="number" min="0" value="0"></label><label class="f" style="flex:1.4">Gratis-Tag<select class="in" id="bl-ab0"><option value="">–</option><option value="plus">1 Tag Plus</option><option value="premium">1 Tag Premium</option></select></label><label class="f" style="flex:1">Gewicht<input class="in" id="bl-w0" type="number" min="1" value="10"></label></div>
           <label class="f" style="margin-top:8px">Link zum Einlösen (nur bei Gewinnen ohne Punkte, optional)<input class="in" id="bl-l0" placeholder="https://…"></label>
           <div class="row" style="gap:14px;margin-top:10px;flex-wrap:wrap">${STUFEN.map(([k,n])=>`<label class="bl-ck"><input type="checkbox" id="bl-n-${k}" ${k===T?'checked':''}> ${n}</label>`).join('')}</div>
           <div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn gold-b" onclick="ZP.blSave(0,this)">Hinzufügen</button></div></div>
@@ -667,9 +667,9 @@
         document.querySelectorAll('[id^=chc-]').forEach(e=>e.defaultValue=e.value); toast('Gespeichert'); render(); }catch(e){ toast('Speichern hat nicht geklappt'); } b.disabled=false; };
   })();
 
-  /* ===== r49 · Block B: Gewinnspiel mit 3 Töpfen, Preisen und Ergebnisliste ===== */
+  /* ===== r49/r63 · Gewinnspiel: ein Lostopf, Status, Preise und Ergebnisliste ===== */
   if(typeof PAGES==='object' && typeof PAGES.gewinnspiel==='function'){
-    const GWT=[['basic','Basic & Gratis-Tester',2],['plus','Plus',5],['premium','Premium & Day One',7]];
+    const GWT=[['alle','Lostopf',14]];
     const GW={probe:null};
     const tag=d=>d?`${d.slice(8,10)}.${d.slice(5,7)}.`:'–';
     const zeit=t=>t?new Date(t).toLocaleString('de-DE',{dateStyle:'short',timeStyle:'short'}):'';
@@ -687,23 +687,32 @@
       const A=D.gwA, box=c=>`<div class="card" style="margin-top:16px;border-color:#D9B45A">${c}</div>`;
       if(!A) return box('<h3 style="margin:0">Auslosung</h3><p class="muted">Lädt …</p>');
       if(!A.ok) return box('<h3 style="margin:0">Auslosung</h3><p class="muted">Fehlt noch: salesplace-runde49-block-b.sql in Supabase ausführen.</p>');
+      if(!A.ein_topf) return box('<h3 style="margin:0">Auslosung</h3><p class="muted">Fehlt noch: salesplace-runde63-gewinnspiel-challenge.sql in Supabase ausführen.</p>');
       const pl=A.plaetze||{}, tp=A.toepfe||{}, W=A.gewinner||[], vorbei=!!A.stichtag_vorbei;
       const info=A.festgehalten
-        ?`Töpfe festgehalten am ${zeit(A.festgehalten)}. Maßgeblich ist die Mitgliedschaft am ${tag(A.ende)} (Stand Tagesende).`
-        :`Maßgeblich ist die Mitgliedschaft am ${tag(A.ende)} (Stand Tagesende). Direkt danach (0 Uhr) werden Töpfe und Lose automatisch festgehalten. Bis dahin sind die Zahlen vorläufig, die Ziehung ist gesperrt und es geht nur die Probe.`;
+        ?`Lose festgehalten am ${zeit(A.festgehalten)}. Spätere Änderungen zählen nicht mehr.`
+        :`Teilnahmeschluss ist der ${tag(A.ende)} um 23:59 Uhr. Direkt danach werden die Lose automatisch festgehalten. Bis dahin sind die Zahlen vorläufig, die Ziehung ist gesperrt und es geht nur die Probe.`;
       const topf=([k,n,basis])=>{ const t=tp[k]||{n:0,lose:0}, p=+pl[k]||0, mine=W.filter(w=>w.topf===k), ok=mine.filter(w=>w.status!=='ungueltig').length;
         const kann=vorbei&&ok<p&&mine.length<t.n, ersatz=ok>0||mine.length>0;
         return `<div style="border:1px solid var(--line,#e5e5e5);border-radius:12px;padding:12px">
           <div class="row between" style="gap:8px;flex-wrap:wrap"><b>${n}</b><span style="font-size:12px;font-weight:700">${ok} von ${p} gezogen</span></div>
-          <div class="muted" style="font-size:12px;margin:4px 0 8px">${t.n} im Topf · ${t.lose} Lose · ${p} Plätze${p>basis?` (${p-basis} aus dem Topf darunter)`:''}</div>
-          <button class="btn sm gold" ${kann?'':'disabled'} onclick="ZP.gwZiehen('${k}',this)">${ersatz?'Ersatz ziehen':'Topf ziehen'}</button>
+          <div class="muted" style="font-size:12px;margin:4px 0 8px">${t.n} im Topf · ${t.lose} Lose · ${p} Preise</div>
+          <button class="btn sm gold" ${kann?'':'disabled'} onclick="ZP.gwZiehen('${k}',this)">${ersatz?'Ersatz ziehen':`${p} Gewinner ziehen`}</button>
           ${mine.map(w=>{ const s=stc[w.status]||['',''];
             return `<div class="item" style="align-items:center;gap:8px;margin-top:8px;${w.status==='ungueltig'?'opacity:.55':''}"><div style="flex:1;min-width:0"><b>${esc(w.name||'Mitglied #'+w.member_id)}</b> <span class="muted" style="font-size:11.5px">${esc(w.email||'')}</span>
-              <div style="font-size:12px">${ig(w.insta)} · ${w.lose||'?'} Lose${w.story_beweis?` · <a href="${esc(w.story_beweis)}" target="_blank" rel="noopener" class="gold">Story ↗</a>`:''}${w.preis?` · <b>${esc(w.preis)}</b>`:''}</div></div>
+              <div style="font-size:12px">${ig(w.insta)} · ${w.lose||'?'} Lose${w.folgen_liken?' · sagt: folgt und Like':''}${w.story_beweis?` · <a href="${esc(w.story_beweis)}" target="_blank" rel="noopener" class="gold">Story ↗</a>`:''}${w.preis?` · <b>${esc(w.preis)}</b>`:''}</div></div>
               <span style="font-size:12px;font-weight:700;color:${s[1]}">${s[0]}</span>
               ${lebBtn(w)}${w.status==='gezogen'?`<button class="btn sm" onclick="ZP.gwSet(${w.id},'bestaetigt',this)">✓</button><button class="btn sm" style="color:#c0392b" onclick="ZP.gwSet(${w.id},'ungueltig',this)">Ungültig</button>`:''}</div>`; }).join('')}</div>`; };
       const probe=GW.probe?`<div style="margin-top:12px;padding:12px;border-radius:12px;background:rgba(217,180,90,.12)"><b>Probe-Ziehung</b> <span class="muted" style="font-size:12px">(nicht gespeichert, nur zum Ausprobieren)</span>
-        ${GWT.map(([k,n])=>{ const r=GW.probe[k]||{}; return `<div style="font-size:12.5px;margin-top:6px"><b>${n}</b> (${r.plaetze||0} Plätze): ${(r.gezogen||[]).length?(r.gezogen||[]).map(x=>`${esc(x.name)}${x.insta?' @'+esc(x.insta):''} (${x.lose})`).join(', '):'<span class="muted">niemand im Topf</span>'}</div>`; }).join('')}</div>`:'';
+        ${GWT.map(([k,n])=>{ const r=GW.probe[k]||{}; return `<div style="font-size:12.5px;margin-top:6px"><b>${n}</b> (${r.plaetze||0} Preise): ${(r.gezogen||[]).length?(r.gezogen||[]).map(x=>`${esc(x.name)}${x.insta?' @'+esc(x.insta):''} (${x.lose})`).join(', '):'<span class="muted">niemand im Topf</span>'}</div>`; }).join('')}</div>`:'';
+      const PA={ziehung:'Ziehung',ersatz:'Ersatz-Ziehung',eingeschaltet:'Eingeschaltet',ausgeschaltet:'Ausgeschaltet'};
+      const prot=(A.protokoll||[]).length?`<details style="margin-top:16px;font-size:12.5px"><summary style="cursor:pointer;font-weight:700">Protokoll</summary>${A.protokoll.map(x=>`<div class="muted" style="margin-top:4px">${zeit(x.at)} · ${PA[x.art]||esc(x.art)}${x.teilnehmer!=null?` · ${x.gezogen} gezogen aus ${x.teilnehmer} Personen mit ${x.lose} Losen`:''}</div>`).join('')}</details>`:'';
+      /* Kein Schalter: startet von selbst, sobald die fertigen Bedingungen eingetragen sind */
+      const TS={ok:['Alles bereit',`Die Teilnahmebedingungen sind eingetragen. In der App zu sehen vom ${zeit(A.start)} Uhr bis ${tag(A.ende)}, 23:59 Uhr. Start und Ende laufen von selbst.`],
+        fehlt:['Teilnahmebedingungen fehlen',`Trag die vom Anwalt freigegebene Fassung unter Einstellungen bei den Rechtstexten ein. Danach startet das Gewinnspiel von selbst (${zeit(A.start)} Uhr).`],
+        entwurf:['Teilnahmebedingungen sind noch ein Entwurf','Im Text steht noch „ENTWURF“ oder eine offene Stelle mit [[ ]]. So lange startet das Gewinnspiel nicht.'],
+        alt:['Teilnahmebedingungen sind veraltet','Im Text fehlt die Regel mit den höchstens 10 Losen. Trag die neue Fassung ein, sonst startet das Gewinnspiel nicht.']}[A.text_stand]||['Stand unbekannt','Führ salesplace-runde63-gewinnspiel-challenge.sql in Supabase aus.'];
+      const schalter=`<div style="margin:12px 0 14px;padding-bottom:14px;border-bottom:1px solid var(--line,#e5e5e5)"><b style="color:${A.text_stand==='ok'?'#087A4B':'#9A6B12'}">${TS[0]}</b><div class="muted" style="font-size:12.5px;margin-top:2px">${TS[1]}</div></div>`;
       const ok=gueltig(), ohne=ok.filter(w=>!w.preis).length;
       const preise=`<div style="margin-top:16px"><h3 style="margin:0 0 6px">Preise</h3>
         <p class="muted" style="font-size:12.5px;margin:0 0 8px">Ein Preis pro Zeile (14 Stück: 4 Partner-Preise + 10× lebenslang Premium). Sie werden per Zufall auf die Gewinner verteilt. Wird ein Gewinner ungültig, geht sein Preis an den Ersatz.</p>
@@ -711,22 +720,21 @@
         <div class="row" style="gap:8px;margin-top:8px;flex-wrap:wrap"><button class="btn sm" onclick="ZP.gwPreiseSave(this)">Preise speichern</button>
         <button class="btn sm gold" ${ohne?'':'disabled'} onclick="ZP.gwPreise(this)">Preise zufällig verteilen${ohne?` (${ohne})`:''}</button></div></div>`;
       const erg=ok.length?`<div style="margin-top:16px"><h3 style="margin:0 0 6px">Ergebnis</h3>
-        ${GWT.map(([k,n])=>{ const l=ok.filter(w=>w.topf===k); return l.length?`<div style="font-size:13px;margin-top:6px"><b>${n}</b>${l.map((w,i)=>`<div>${i+1}. ${esc(w.name)} ${w.insta?'(@'+esc(w.insta)+')':''} – ${w.preis?esc(w.preis):'<span class="muted">Preis noch offen</span>'}</div>`).join('')}</div>`:''; }).join('')}
-        <div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap"><button class="btn sm gold" onclick="ZP.gwVorlesen()">Vorlesen (Vollbild)</button><button class="btn sm" onclick="ZP.gwInsta()">Text für Instagram kopieren</button></div></div>`:'';
-      return box(`<div class="row between" style="flex-wrap:wrap;gap:10px"><h3 style="margin:0">Auslosung · 3 Töpfe</h3><div class="row" style="gap:8px"><button class="btn sm" onclick="ZP.gwProbe(this)">Probe-Ziehung</button><button class="btn sm" onclick="ZP.gwReload(this)">Aktualisieren</button></div></div>
-        <p class="muted" style="font-size:12.5px;margin:6px 0 4px">Basic 2, Plus 5, Premium & Day One 7 Gewinner. Gezogen wird je Topf gewichtet nach Losen, ohne Doppelte. Gratis-Tester zählen zu Basic. Bleiben in einem Topf Plätze frei, wandern sie in den nächsthöheren.${+pl.frei?` <b>${pl.frei} Plätze bleiben frei</b>, weil zu wenige im Topf sind.`:''}</p>
+        ${GWT.map(([k,n])=>{ const l=ok.filter(w=>w.topf===k); return l.length?`<div style="font-size:13px;margin-top:6px">${l.map((w,i)=>`<div>${i+1}. ${esc(w.name)} ${w.insta?'(@'+esc(w.insta)+')':''} – ${w.preis?esc(w.preis):'<span class="muted">Preis noch offen</span>'}</div>`).join('')}</div>`:''; }).join('')}
+        <div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap"><button class="btn sm gold" onclick="ZP.gwVorlesen()">Vorlesen (Vollbild)</button><button class="btn sm" onclick="ZP.gwInsta()">Text für Instagram kopieren</button></div><p class="muted" style="font-size:12px;margin:8px 0 0">Veröffentliche Namen nur von Gewinnern, die vorher zugestimmt haben.</p></div>`:'';
+      return box(`<div class="row between" style="flex-wrap:wrap;gap:10px"><h3 style="margin:0">Auslosung</h3><div class="row" style="gap:8px"><button class="btn sm" onclick="ZP.gwProbe(this)">Probe-Ziehung</button><button class="btn sm" onclick="ZP.gwReload(this)">Aktualisieren</button></div></div>
+        ${schalter}
+        <p class="muted" style="font-size:12.5px;margin:6px 0 4px">Alle Pakete liegen in einem Topf. Jedes Los hat dieselbe Chance, jede Person gewinnt höchstens einmal. So viele Gewinner, wie unten Preise stehen. Partner, Testkonten und dein eigenes Konto sind ausgeschlossen.</p>
         <p style="font-size:12.5px;margin:0 0 12px;color:${A.festgehalten?'#087A4B':'#B8892E'}">${info}</p>
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px">${GWT.map(topf).join('')}</div>
-        <p class="muted" style="font-size:12px;margin:8px 0 0">Prüf jeden Gewinner auf Instagram: folgt er, Like und Story da, 2 echte Profile markiert? Passt etwas nicht → „Ungültig“ und „Ersatz ziehen“.</p>
-        ${probe}${preise}${erg}`);
+        <p class="muted" style="font-size:12px;margin:8px 0 0">Prüf bei jedem Gewinner Alter und Wohnsitz und die Lose, die er über Instagram gesammelt hat (folgt er, Like und Story da, 2 echte Profile markiert). Passt etwas nicht: „Ungültig“, dann „Ersatz ziehen“.</p>
+        ${probe}${preise}${erg}${prot}`);
     }
 
     const _gwPage=PAGES.gewinnspiel;
     PAGES.gewinnspiel=function(){
       if(D.gwA===undefined){ D.gwA=null; gwA(); }
       let h=_gwPage.apply(this,arguments);
-      h=h.replace('Im Lostopf ist jedes Plus/Premium-Mitglied mit einem Beitrag in der App (Pflicht).','Im Lostopf ist jedes Mitglied mit eigenem Beitrag in der App (Pflicht), auch Basic.')
-         .replace('(max. 13).','(max. 13, Basic ohne Challenge max. 6).');
       const i=h.lastIndexOf('<div class="card" style="margin-top:16px;border-color:#D9B45A">');
       return i<0?h+karte():h.slice(0,i)+karte()+'</div>';
     };
@@ -734,7 +742,7 @@
     ZP.gwReload=async b=>{ if(b) b.disabled=true; await nachher(); };
     ZP.gwProbe=async b=>{ b.disabled=true; try{ const r={}; for(const [k] of GWT){ r[k]=await RPC('gewinnspiel_topf_ziehen',{p_topf:k,p_probe:true}); } GW.probe=r; render(); }catch(e){ toast('Probe hat nicht geklappt'); b.disabled=false; } };
     ZP.gwZiehen=async(k,b)=>{ const n=(GWT.find(x=>x[0]===k)||[])[1];
-      if(!confirm(`Topf „${n}“ jetzt ziehen? Das wird gespeichert.`)) return; b.disabled=true;
+      if(!confirm('Gewinner jetzt ziehen? Das wird gespeichert und lässt sich nicht wiederholen.')) return; b.disabled=true;
       try{ const j=await RPC('gewinnspiel_topf_ziehen',{p_topf:k,p_probe:false}); if(!j||!j.ok) throw new Error(j&&j.grund==='stichtag'?'Erst nach dem Stichtag möglich':'Ziehung hat nicht geklappt');
         toast(`✓ ${j.gezogen} gezogen`); GW.probe=null; await nachher(); }catch(e){ toast(e.message); b.disabled=false; } };
     ZP.gwSet=async(id,st,b)=>{ if(st==='ungueltig'&&!confirm('Als ungültig markieren? Der Preis wird wieder frei.')) return; b.disabled=true;
@@ -752,14 +760,14 @@
         await setKey('launch',v); D.launch=v; toast(`${l.length} Preise gespeichert`); await gwA(); }catch(e){ toast('Speichern hat nicht geklappt'); b.disabled=false; } };
     ZP.gwPreise=async b=>{ if(!confirm('Preise jetzt per Zufall auf die Gewinner ohne Preis verteilen?')) return; b.disabled=true;
       try{ const j=await RPC('gewinnspiel_preise_verteilen'); toast(`✓ ${j&&j.verteilt||0} Preise verteilt`); await nachher(); }catch(e){ b.disabled=false; } };
-    const text=()=>{ const ok=gueltig(); return GWT.map(([k,n])=>{ const l=ok.filter(w=>w.topf===k); return l.length?n+':\n'+l.map(w=>`${w.insta?'@'+w.insta:w.name} – ${w.preis||'Preis folgt'}`).join('\n'):''; }).filter(Boolean).join('\n\n'); };
+    const text=()=>{ const ok=gueltig(); return GWT.map(([k,n])=>{ const l=ok.filter(w=>w.topf===k); return l.length?l.map(w=>`${w.insta?'@'+w.insta:w.name} – ${w.preis||'Preis folgt'}`).join('\n'):''; }).filter(Boolean).join('\n\n'); };
     ZP.gwInsta=()=>{ const acc=((D.launch||{}).insta||'getsalesplace').replace(/^@/,'');
       const t=`🏆 Das sind die Gewinner des Salesplace-Startgewinnspiels!\n\n${text()}\n\nHerzlichen Glückwunsch! Wir melden uns per DM bei euch, und zwar nur von @${acc}. Danke an alle, die mitgemacht haben 🙌`;
       navigator.clipboard.writeText(t).then(()=>toast('Text kopiert')).catch(()=>prompt('Zum Kopieren:',t)); };
     ZP.gwVorlesen=()=>{ const ok=gueltig(); const d=document.createElement('div');
       d.style.cssText='position:fixed;inset:0;z-index:9999;background:#111;color:#fff;overflow:auto;padding:40px 6vw;font-size:clamp(20px,3vw,34px);line-height:1.5;cursor:pointer';
       d.onclick=()=>d.remove();
-      d.innerHTML=`<div style="font-size:.7em;opacity:.6;margin-bottom:20px">Salesplace-Startgewinnspiel · zum Schließen tippen</div>`+GWT.map(([k,n])=>{ const l=ok.filter(w=>w.topf===k); return l.length?`<div style="margin-bottom:28px"><div style="color:#D9B45A;font-weight:700">${n}</div>${l.map((w,i)=>`<div>${i+1}. ${esc(w.name)}${w.insta?` <span style="opacity:.7">@${esc(w.insta)}</span>`:''} – <b>${esc(w.preis||'Preis folgt')}</b></div>`).join('')}</div>`:''; }).join('');
+      d.innerHTML=`<div style="font-size:.7em;opacity:.6;margin-bottom:20px">Salesplace-Startgewinnspiel · zum Schließen tippen</div>`+GWT.map(([k,n])=>{ const l=ok.filter(w=>w.topf===k); return l.length?`<div style="margin-bottom:28px"><div style="color:#D9B45A;font-weight:700">Die Gewinner</div>${l.map((w,i)=>`<div>${i+1}. ${esc(w.name)}${w.insta?` <span style="opacity:.7">@${esc(w.insta)}</span>`:''} – <b>${esc(w.preis||'Preis folgt')}</b></div>`).join('')}</div>`:''; }).join('');
       document.body.appendChild(d); };
   }
 
@@ -1057,9 +1065,9 @@
         const L=D.wb52||[], neu=L.filter(a=>a.status==='neu'), alt=L.filter(a=>a.status!=='neu').slice(0,8); if(!L.length) return h;
         const d=x=>new Date(x).toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric'});
         const card=`<div class="card" style="margin-bottom:16px;border-color:#087A4B"><h3 style="margin:0 0 4px">Werbeprämien${neu.length?` <span class="zp-new">${neu.length} neu</span>`:''}</h3>
-          <p class="muted" style="font-size:12.5px;margin:0 0 10px">Ein Mitglied hat 3 geworbene Mitglieder, die mindestens 2 Wochen dabei sind, und fordert 90 € oder 6 Monate Premium. Bei Auszahlung schreibst du dem Mitglied wegen der Überweisung und hakst dann ab.</p>
+          <p class="muted" style="font-size:12.5px;margin:0 0 10px">Ein Mitglied hat 3 geworbene Mitglieder, die je mindestens 6 Monate Plus oder Premium bezahlt haben, und fordert 90 € oder 6 Monate Premium. Bei Auszahlung schreibst du dem Mitglied wegen der Überweisung und hakst dann ab.</p>
           ${neu.map(a=>`<div class="item" style="align-items:flex-start;gap:12px;padding:10px 0"><div style="flex:1;min-width:0"><b>${esc(a.name)}</b> · <span class="pill ${a.art==='premium'?'p-gold':'p-ok'}">${a.art==='premium'?'6 Monate Premium':'Auszahlung '+a.betrag+' €'}</span>
-              <div class="muted" style="font-size:12px;margin-top:3px">${d(a.at)} · Abo ${esc(a.abo||'')} · geworben: ${esc(a.mitglieder||'')}</div></div>
+              <div class="muted" style="font-size:12px;margin-top:3px">${d(a.at)} · Plan ${esc(a.abo||'')} · geworben: ${esc(a.mitglieder||'')}</div></div>
             <div class="row" style="gap:6px;flex-wrap:wrap;justify-content:flex-end">${a.email?`<a class="btn sm" href="mailto:${esc(a.email)}?subject=${encodeURIComponent('Deine Werbeprämie bei Salesplace')}">✉ Schreiben</a>`:''}
               <button class="btn sm gold-b" onclick="ZP.wbDone(${a.id},true,this)">6 Monate Premium zuordnen</button><button class="btn sm" onclick="ZP.wbDone(${a.id},false,this)">✓ Überwiesen / erledigt</button></div></div>`).join('')||'<p class="muted" style="font-size:13px">Keine offenen Prämien.</p>'}
           ${alt.length?`<div class="muted" style="font-size:12px;margin-top:8px">Zuletzt erledigt: ${alt.map(a=>`${esc(a.name)} (${a.art==='premium'?'Premium'+(a.premium_bis?' bis '+d(a.premium_bis):''):'Auszahlung'}, ${d(a.erledigt_at||a.at)})`).join(' · ')}</div>`:''}</div>`;
@@ -1079,7 +1087,7 @@
         const i=x.info, AB={basic:'Basic',plus:'Plus',premium:'Premium',dayone:'Day One'};
         const box=`<div style="margin:0 0 12px;padding:10px 12px;border-radius:10px;background:var(--bg2);font-size:13px">
           ${x.kategorie?`<span class="pill ${x.kategorie==='Verbesserungsvorschlag'?'p-ok':x.kategorie==='Technischer Defekt'||x.kategorie==='Zahlung'?'p-bad':''}">${esc(x.kategorie)}</span> `:''}<b>${esc(i.name||'')}</b>
-          <div class="muted" style="margin-top:4px">Beitritt ${i.beitritt?new Date(i.beitritt).toLocaleDateString('de-DE'):'–'} · Abo ${esc(AB[i.abo]||i.abo||'–')} · Rang ${esc(i.rang_name||i.rang||'–')} · ${esc(i.email||'')}</div>
+          <div class="muted" style="margin-top:4px">Beitritt ${i.beitritt?new Date(i.beitritt).toLocaleDateString('de-DE'):'–'} · Plan ${esc(AB[i.abo]||i.abo||'–')} · Rang ${esc(i.rang_name||i.rang||'–')} · ${esc(i.email||'')}</div>
           ${x.kategorie==='Verbesserungsvorschlag'&&x.member_id?`<button class="btn sm gold-b" style="margin-top:8px" onclick="ZP.tkHH(${x.member_id},${t.id},this)">🤝 Helping Hand vergeben</button>`:''}</div>`;
         const k='<div class="chat">'; return h.includes(k)?h.replace(k,box+k):h; }; }
   }catch(e){ console.warn('r52', e); }
@@ -1213,10 +1221,10 @@
     const holen=()=>{ if(D.pr61===undefined) setTimeout(pLoad,0); return D.pr61; };
     ZP.p61=()=>{ D.pr61=undefined; render(); };
     const karte=lang=>{ const p=holen();
-      if(!p) return '<div class="card" style="margin-bottom:14px"><h3>Abo-Preise</h3><p class="muted">Lädt …</p></div>';
-      if(!p.ok) return '<div class="card" style="margin-bottom:14px"><h3>Abo-Preise</h3><p class="muted">Fehlt noch: salesplace-runde61-preisstaffel.sql in Supabase ausführen.</p></div>';
+      if(!p) return '<div class="card" style="margin-bottom:14px"><h3>Plan-Preise</h3><p class="muted">Lädt …</p></div>';
+      if(!p.ok) return '<div class="card" style="margin-bottom:14px"><h3>Plan-Preise</h3><p class="muted">Fehlt noch: salesplace-runde61-preisstaffel.sql in Supabase ausführen.</p></div>';
       const s=(p.stufen||[]).find(x=>x.stufe===p.stufe)||{};
-      return `<div class="card" style="margin-bottom:14px"><div class="row between" style="gap:10px;flex-wrap:wrap"><h3 style="margin:0">Abo-Preise: Stufe ${p.stufe} von 4</h3><button class="btn sm" onclick="ZP.p61()">Aktualisieren</button></div>
+      return `<div class="card" style="margin-bottom:14px"><div class="row between" style="gap:10px;flex-wrap:wrap"><h3 style="margin:0">Plan-Preise: Stufe ${p.stufe} von 4</h3><button class="btn sm" onclick="ZP.p61()">Aktualisieren</button></div>
         <p style="margin:8px 0 0;font-size:14px"><b>${num(p.aktive)}</b> aktive Nutzer · Plus <b>${eur(s.plus)}</b>, Premium <b>${eur(s.premium)}</b> im Monat · ${p.plaetze==null?'höchste Stufe erreicht':`noch <b>${num(p.plaetze)}</b> Plätze bis zur nächsten Stufe`}</p>
         <p class="muted" style="font-size:12.5px;margin:4px 0 0">Aktiv heißt: in den letzten 30 Tagen in der App angemeldet. Partner und Testkonten${+p.testkonten?` (${num(p.testkonten)})`:''} zählen nicht. Die Stufe steigt nur.</p>
         ${lang?`<div class="tw" style="margin-top:10px"><table><thead><tr><th>Stufe</th><th>Aktive Nutzer</th><th>Plus Monat / Jahr</th><th>Premium Monat / Jahr</th></tr></thead><tbody>${(p.stufen||[]).map(x=>`<tr${x.stufe===p.stufe?' style="font-weight:700"':''}><td>${x.stufe}${x.stufe===p.stufe?' (jetzt)':''}</td><td>${x.bis?`${num(x.ab)} bis ${num(x.bis-1)}`:`ab ${num(x.ab)}`}</td><td>${eur(x.plus)} / ${eur(x.plus_jahr)}</td><td>${eur(x.premium)} / ${eur(x.premium_jahr)}</td></tr>`).join('')}</tbody></table></div>`:''}</div>`; };
@@ -1234,10 +1242,10 @@
       const m=D.members.find(x=>x.id===mbSel);
       if(m){ const z=(l,v)=>`<div class="row between" style="padding:8px 0;border-top:1px solid var(--line)"><span class="muted">${l}</span><span style="text-align:right">${v}</span></div>`;
         const k='<div class="row between" style="padding:8px 0;border-top:1px solid var(--line)"><span class="muted">Punkte diesen Monat</span>';
-        const extra=z('Abo-Preis',esc(preisTxt(m)))+('testkonto' in m?z('Testkonto (zählt nicht als aktiver Nutzer)',`<label class="switch"><input type="checkbox" ${m.testkonto?'checked':''} onchange="ZP.testkonto(${m.id},this)"><span></span></label>`):'');
+        const extra=z('Plan-Preis',esc(preisTxt(m)))+('testkonto' in m?z('Testkonto (zählt nicht als aktiver Nutzer)',`<label class="switch"><input type="checkbox" ${m.testkonto?'checked':''} onchange="ZP.testkonto(${m.id},this)"><span></span></label>`):'');
         return h.replace(k,()=>extra+k)
           .replace('<option value="tag14"','<option value="angebot"').replace('Test: Tag 14 (Angebot 24 h)','Test: Angebot 3 Tage nach Testende (Gratis-Monat)</option><option value="hinweis">Test: 3 Tage nach Testende (unter 50 Plätze, Testkonto)'); }
-      h=h.replace('<th>Mahnungen</th>','<th>Mahnungen</th><th>Abo-Preis</th>').replace('colspan="9"','colspan="10"')
+      h=h.replace('<th>Mahnungen</th>','<th>Mahnungen</th><th>Plan-Preis</th>').replace('colspan="9"','colspan="10"')
         .replace(/(onclick="mbSel=(\d+);render\(\)">[\s\S]*?<td>\d+\/3<\/td>)/g,(x,a,id)=>{ const y=D.members.find(q=>q.id===+id); return a+`<td class="muted" style="font-size:12.5px">${y?esc(preisTxt(y)):''}</td>`; });
       const i=h.indexOf('<div class="card tw">'); return i<0?h:h.slice(0,i)+karte(false)+h.slice(i); };
     ZP.testkonto=async(id,el)=>{ el.disabled=true; await mbSet(id,{testkonto:el.checked},el.checked?'Zählt nicht mehr mit':'Zählt wieder mit'); D.pr61=undefined; };
@@ -1245,12 +1253,60 @@
     const _p61=mbAboPatch; mbAboPatch=function(v){ const t=d=>new Date(Date.now()+d*864e5).toISOString(), neu=(D.members||[]).some(m=>'angebot_art' in m);
       if(v==='angebot'||v==='hinweis') return {abo:'basic',abo_test:false,test_bis:t(-3-1/1440),angebot_ab:t(-1/1440),angebot_bis:t(1),eingefroren:true,...(neu?{angebot_art:v==='hinweis'?'hinweis':'gratis'}:{}),...(neu&&v==='hinweis'?{testkonto:true}:{})};
       const r=_p61.apply(this,arguments); if(neu) r.angebot_art=null; return r; };
-    /* Einstellungen: Abo-Preise nicht mehr von Hand, sondern nach Stufe */
+    /* Einstellungen: Plan-Preise nicht mehr von Hand, sondern nach Stufe */
     const _e61=PAGES.einstellungen;
     PAGES.einstellungen=function(){ let h=_e61.apply(this,arguments);
       ['plus','plusY','premiumM','premiumY'].forEach(k=>{ h=h.replace(new RegExp(`<label class="f">[^<]*<div class="row" style="flex-wrap:nowrap"><input class="in" type="number" step="0\\.01" data-k="${k}"[\\s\\S]*?</label>`),''); });
-      return h.replace('<div class="card"><h3>Abos</h3>','<div class="card"><h3>Umsatzsteuer</h3>').replace('<div class="grid g2">',()=>karte(true)+'<div class="grid g2">'); };
+      return h.replace('<div class="card"><h3>Pläne</h3>','<div class="card"><h3>Umsatzsteuer</h3>').replace('<div class="grid g2">',()=>karte(true)+'<div class="grid g2">'); };
   }catch(e){ console.warn('r61',e); }
+
+  /* ===== r64 · Pläne & Zahlungen (Polar), Kündigungen, Widerrufe, Forum-Fragen löschen (27.12.2026) ===== */
+  try{
+    D.bz=undefined; D.bzP=undefined; D.fsp=undefined;
+    const FEHLT='Fehlt noch: salesplace-runde64-bezahlung-plaene.sql in Supabase ausführen.';
+    const bzLoad=async()=>{ D.bz=null; try{ D.bz=await RPC('bezahl_admin'); }catch(e){ D.bz={ok:false}; } drawNav(); if(route()==='bezahlung') render(); };
+    const bzFn=async a=>{ const r=await fetch(`${SB_URL}/functions/v1/bezahlung`,{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+await zToken(),'Content-Type':'application/json'},body:JSON.stringify({aktion:a})}); return r.json(); };
+    const prLoad=async()=>{ D.bzP=null; try{ D.bzP=await bzFn('pruefen'); }catch(e){ D.bzP={ok:false}; } if(route()==='bezahlung') render(); };
+    ZP.bzNeu=()=>{ D.bz=undefined; D.bzP=undefined; render(); };
+    ZP.bzSchalter=async el=>{ const an=el.checked; el.disabled=true; let j=null; try{ j=await RPC('bezahl_schalter',{p_an:an}); }catch(e){} if(!j||!j.ok) toast(j&&j.grund==='fehlt'?'Geht noch nicht: Es fehlen Texte oder Produkte (siehe Liste)':'Hat nicht geklappt'); else toast(an?'Pläne können jetzt gebucht werden':'Verkauf ist aus'); D.bz=undefined; render(); };
+    ZP.bzProdukte=async b=>{ b.disabled=true; b.textContent='Wird angelegt …'; let j=null; try{ j=await bzFn('einrichten'); }catch(e){} toast(j&&j.ok?`Fertig: ${j.produkte} Produkte in Polar${j.neu?`, ${j.neu} neu`:''}`:'Hat nicht geklappt: '+((j&&j.text)||'Funktion „bezahlung“ nicht erreichbar')); D.bz=undefined; D.bzP=undefined; render(); };
+    ZP.bzErledigt=async(id,b)=>{ b.disabled=true; try{ await RPC('erklaerung_erledigt',{p_id:id}); toast('Erledigt'); }catch(e){ toast('Hat nicht geklappt'); } D.bz=undefined; render(); };
+    if(!navItem('bezahlung')) NAV.push(['bezahlung','Pläne & Zahlungen','invoice',()=>((D.bz||{}).erklaerungen||[]).filter(e=>e.status!=='erledigt').length]);
+    { const g=LAYOUT.find(x=>x[0]==='Geschäft'); if(g&&!g[1].includes('bezahlung')) g[1].unshift('bezahlung'); }
+    const dz=x=>x?new Date(x).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}):'–', d0=x=>x?new Date(x).toLocaleDateString('de-DE'):'–';
+    const PN={plus:'Plus',premium:'Premium'}, ST={trialing:'startet später',active:'läuft',past_due:'Zahlung offen'};
+    PAGES.bezahlung=function(){
+      if(D.bz===undefined) setTimeout(bzLoad,0); if(D.bzP===undefined) setTimeout(prLoad,0);
+      const b=D.bz, p=D.bzP, kopf=`<div class="row between"><div><h1 class="h1">Pläne & Zahlungen</h1><p class="sub">Verkauf über Polar, Verträge, Kündigungen und Widerrufe.</p></div><button class="btn sm" onclick="ZP.bzNeu()">Aktualisieren</button></div>`;
+      if(!b) return kopf+'<div class="card"><p class="muted">Lädt …</p></div>'; if(!b.ok) return kopf+`<div class="card"><p class="muted">${FEHLT}</p></div>`;
+      const R=(p&&p.rechte)||{}, alle=p&&p.ok&&Object.values(R).every(Boolean), z=(ok,t,h)=>`<div class="row" style="gap:10px;padding:9px 0;border-top:1px solid var(--line);flex-wrap:nowrap;align-items:flex-start"><span class="pill ${ok?'p-ok':'p-warn'}" style="min-width:66px;justify-content:center">${ok===null?'…':ok?'Fertig':'Fehlt'}</span><div><b style="font-size:14px">${t}</b>${ok?'':`<div class="muted" style="font-size:12.5px">${h}</div>`}</div></div>`;
+      const RN={produkte:'Products',vertraege:'Subscriptions',zahlungen:'Orders',erstattungen:'Refunds',rabatte:'Discounts'}, fehl=Object.keys(R).filter(k=>!R[k]).map(k=>RN[k]).join(', ');
+      const V=b.vertraege||[], K=b.erklaerungen||[], offen=K.filter(e=>e.status!=='erledigt');
+      return kopf+`${b.sandbox?'<div class="card" style="margin-bottom:14px;border-color:var(--gold)"><b>Testmodus:</b> Polar läuft in der Sandbox. Es fließt kein echtes Geld.</div>':''}
+        <div class="card" style="margin-bottom:14px"><div class="row between"><div><h3 style="margin:0">Pläne verkaufen</h3><p class="muted" style="font-size:12.5px;margin:4px 0 0">${b.bereit?'An. Mitglieder können Plus und Premium buchen.':'Aus. In der App steht, dass Pläne in Kürze buchbar sind.'}</p></div><label class="switch"><input type="checkbox" ${b.an?'checked':''} onchange="ZP.bzSchalter(this)"><span></span></label></div>
+          <div style="margin-top:12px">${z(b.agb,'AGB stehen in der Zentrale','Unter Einstellungen → Rechtstexte einfügen, ohne „Entwurf“ und ohne offene Stellen in [[ ]].')}${z(b.widerruf,'Widerrufsbelehrung steht in der Zentrale','Unter Einstellungen → Rechtstexte einfügen, ohne „Entwurf“ und ohne offene Stellen in [[ ]].')}
+          ${z(p?!!(p.ok&&p.token&&alle):null,'Polar-Schlüssel mit allen Rechten',p&&p.ok?(p.token?`Diese Rechte fehlen im Schlüssel: ${fehl}`:'In Supabase das Secret POLAR_TOKEN eintragen.'):'Funktion „bezahlung“ in Supabase anlegen.')}
+          ${z(p?!!(p.ok&&p.webhook):null,'Rückmeldung von Polar (Webhook)','In Supabase das Secret POLAR_WEBHOOK_SECRET eintragen.')}
+          ${z(p?!!(p.ok&&p.mail):null,'Mailversand','In Supabase fehlen SMTP_USER und SMTP_PASS.')}
+          ${z(b.produkte,'16 Produkte und Partner-Rabatt in Polar','Unten auf „Produkte anlegen“ tippen.')}</div>
+          <div class="row" style="justify-content:space-between;margin-top:12px;gap:10px;flex-wrap:wrap"><span class="muted" style="font-size:12.5px">Letzte Meldung von Polar: ${dz(b.webhook_at)}${+b.webhook_fehler?` · <b style="color:#B42318">${b.webhook_fehler} nicht verarbeitet</b>`:''}</span><button class="btn sm" onclick="ZP.bzProdukte(this)">${b.produkte?'Produkte prüfen':'Produkte anlegen'}</button></div></div>
+        <div class="card" style="margin-bottom:14px"><h3>Kündigungen und Widerrufe ${offen.length?`<span class="pill p-warn">${offen.length} offen</span>`:''}</h3>
+          ${K.map(e=>`<div style="padding:11px 0;border-top:1px solid var(--line)"><div class="row between" style="gap:10px"><b>${e.art==='widerruf'?'Widerruf':'Kündigung'} · ${esc(e.name)}</b><span class="pill ${e.status==='erledigt'?'p-ok':'p-warn'}">${{offen:'läuft',erledigt:'erledigt',pruefen:'bitte prüfen'}[e.status]}</span></div>
+            <div class="muted" style="font-size:12.5px;margin-top:3px">${dz(e.created_at)} · ${esc(e.email)} · Vertrag: ${esc(e.vertrag)}${e.kuendigungsart==='ausserordentlich'?' · außerordentlich':''}${e.zum?` · gewünscht zum ${esc(e.zum)}`:''}${e.endet_at?` · endet ${d0(e.endet_at)}`:''}${e.erstattet!=null?` · erstattet ${eur(e.erstattet)}`:''}</div>
+            ${e.grund?`<p style="font-size:13px;margin:4px 0 0">Grund: ${esc(e.grund)}</p>`:''}${e.hinweis?`<p style="font-size:13px;margin:4px 0 0">${esc(e.hinweis)}</p>`:''}${!e.mail_at?`<p style="font-size:13px;margin:4px 0 0;color:#B42318">Bestätigungsmail noch nicht raus${e.mail_fehler?': '+esc(e.mail_fehler):''}</p>`:''}
+            ${e.status==='pruefen'?`<div class="row" style="justify-content:flex-end;margin-top:6px"><button class="btn sm" onclick="ZP.bzErledigt(${e.id},this)">Als erledigt markieren</button></div>`:''}</div>`).join('')||'<p class="muted">Noch keine.</p>'}</div>
+        <div class="card tw"><h3>Verträge (${V.filter(v=>!v.beendet_at).length} laufen)</h3><table><thead><tr><th>Name</th><th>Plan</th><th>Preis</th><th>Stand</th><th>Seit</th><th>Nächste Abbuchung</th></tr></thead><tbody>${V.map(v=>`<tr><td><b>${esc(v.name||'Gelöscht')}</b></td><td>${PN[v.plan]}${v.naechster_plan&&v.naechster_plan!==v.plan?` → ${PN[v.naechster_plan]}`:''}</td><td>${eur(v.preis)} / ${v.zahlweise==='jaehrlich'?'Jahr':'Monat'}</td><td>${v.beendet_at?'beendet '+d0(v.beendet_at):v.gekuendigt_at?'gekündigt zum '+d0(v.endet_at):ST[v.status]||esc(v.status)}</td><td>${d0(v.abgeschlossen_at)}</td><td>${v.beendet_at||v.gekuendigt_at?'–':d0(v.bis)}</td></tr>`).join('')||'<tr><td colspan="6" class="muted">Noch keine Verträge.</td></tr>'}</tbody></table></div>`; };
+
+    /* Forum: eigene Fragen ansehen und löschen */
+    const fLoad=async()=>{ D.fsp=null; try{ D.fsp=(await RPC('forum_sp_liste'))||[]; }catch(e){ D.fsp={fehlt:1}; } if(route()==='marktx') render(); };
+    ZP.fspWeg=async(id,b)=>{ const f=(D.fsp||[]).find(x=>x.id===id); if(!f||!confirm(`Diese Frage aus dem Forum löschen?\n\n„${f.titel}“${+f.antworten?`\n\nDie ${f.antworten} Antworten verschwinden mit.`:''}`)) return; b.disabled=true;
+      let j=null; try{ j=await RPC('forum_sp_loeschen',{p_id:id}); }catch(e){} toast(j&&j.ok?'Frage ist gelöscht':j&&j.grund==='challenge'?'Diese Frage gehört zur Start-Challenge und bleibt':'Hat nicht geklappt'); D.fsp=undefined; render(); };
+    const _fq=fqSend; fqSend=async function(){ await _fq.apply(this,arguments); D.fsp=undefined; setTimeout(fLoad,0); };
+    const _mx=PAGES.marktx; PAGES.marktx=function(){ let h=_mx.apply(this,arguments); if(D.fsp===undefined) setTimeout(fLoad,0); const l=D.fsp;
+      const k=`<div class="card" style="max-width:640px;margin-top:14px"><h3>Deine Fragen als Salesplace</h3>${!l?'<p class="muted">Lädt …</p>':l.fehlt?`<p class="muted">${FEHLT}</p>`:l.map(f=>`<div class="row between" style="gap:12px;padding:10px 0;border-top:1px solid var(--line);flex-wrap:nowrap;align-items:flex-start"><div style="min-width:0"><b style="overflow-wrap:anywhere">${esc(f.titel)}</b><div class="muted" style="font-size:12.5px">${esc(f.kategorie||'')} · ${d0(f.created_at)} · ${+f.antworten===1?'1 Antwort':`${+f.antworten||0} Antworten`}</div></div>${f.challenge?'<span class="pill" title="Gehört zur Start-Challenge">Challenge</span>':`<button class="btn sm red" onclick="ZP.fspWeg(${f.id},this)">Löschen</button>`}</div>`).join('')||'<p class="muted">Noch keine Fragen.</p>'}</div>`;
+      return h+k; };
+    setTimeout(bzLoad,1500);
+  }catch(e){ console.warn('r64',e); }
 
   /* ---------- Start ---------- */
   drawNav(); liveDraw();
