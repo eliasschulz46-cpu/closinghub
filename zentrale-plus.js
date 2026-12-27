@@ -188,6 +188,7 @@
     setTimeout(()=>{
       const m=$('main'); let best=null;
       for(const sel of ['tr','.item','.card']){ for(const el of m.querySelectorAll(sel)){ if((el.textContent||'').toLowerCase().includes(needle)) best=el; } if(best) break; }
+      if(best&&ZP.zeig67) try{ ZP.zeig67(best); }catch(e){}
       if(best){ best.scrollIntoView({block:'center',behavior:'smooth'}); best.classList.add('zp-hl'); setTimeout(()=>best.classList.remove('zp-hl'),2700); }
     },60);
   }
@@ -1364,6 +1365,249 @@
       return h+k; };
     setTimeout(bzLoad,1500);
   }catch(e){ console.warn('r64',e); }
+
+  /* ===== r67 · Zentrale aufgeräumt (27.12.2026) =====
+     Nur Darstellung: Jede Seite wird wie bisher gebaut und danach sortiert. Alle Felder bleiben in der Seite,
+     Eingeklapptes und andere Tabs sind nur ausgeblendet. So speichern alle Knöpfe weiter alles.
+     Geht beim Sortieren etwas schief, erscheint die Seite wie vorher. */
+  try{
+    const st67=document.createElement('style');
+    st67.textContent=`
+    @media(min-width:821px){.main{padding:18px 24px 40px}}
+    .main .h1{font-size:24px}
+    .main .sub{margin:2px 0 12px;font-size:13px}
+    .main .card{padding:12px 14px}
+    .main .card.tw{padding:0} .main .card.tw>h3{padding:12px 14px 0}
+    .main .card h3{font-size:14px;margin-bottom:8px}
+    .main .card[style*="margin-top:16px"],.main .grid[style*="margin-top:16px"]{margin-top:10px!important}
+    .main .card[style*="margin-top:14px"],.main .grid[style*="margin-top:14px"]{margin-top:10px!important}
+    .main .card[style*="margin-bottom:16px"],.main .grid[style*="margin-bottom:16px"],.main .card[style*="margin-bottom:14px"]{margin-bottom:10px!important}
+    .main>.row[style*="margin-bottom:16px"]{margin-bottom:10px!important}
+    .main>.card+.card{margin-top:10px}
+    .main .grid{gap:10px}
+    .main .item{padding:8px 0;gap:10px}
+    .main .tabs{margin-bottom:10px} .main .tabs button{padding:5px 12px}
+    .main th{padding:7px 12px} .main td{padding:7px 12px}
+    .main .empty{padding:16px}
+    .main .ico{width:30px;height:30px}
+    .main .kpi{padding:8px 14px} .main .kpi .l,.main .kpi .s{font-size:12px;line-height:1.3;margin-top:0} .main .kpi .v{font-size:23px;line-height:1.2;margin-top:1px}
+    .main .zp-kpis{gap:10px;margin-bottom:10px}
+    .zp-ex{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;margin:0 0 8px;font-size:12.5px;color:var(--muted)}
+    .zp-ex.s{margin:2px 0 12px;font-size:13px}
+    .row.between>div>.zp-ex{margin-bottom:4px}
+    .zp-i summary{cursor:pointer;list-style:none;display:inline-block;font-size:12px;font-weight:600;color:var(--muted);white-space:nowrap}
+    .zp-i summary::-webkit-details-marker{display:none}
+    .zp-i summary:hover{color:var(--ink);text-decoration:underline}
+    .zp-i[open]{flex-basis:100%}
+    .zp-i>div{margin-top:4px;padding:8px 12px;border-radius:8px;background:var(--bg2);font-size:12.5px;line-height:1.5;color:var(--fg);max-width:760px}
+    .zp-i>div p{margin:0 0 6px} .zp-i>div p:last-child{margin:0}
+    .zp-hd{cursor:pointer;user-select:none}
+    .zp-pf{display:inline-block;width:7px;height:7px;margin:0 4px 3px 10px;border:solid var(--muted);border-width:0 2px 2px 0;transform:rotate(45deg);transition:transform .15s}
+    .zp-zu .zp-pf{transform:rotate(-45deg)}
+    .zp-zu>*:not(.zp-hd){display:none!important}
+    .main .zp-zu h3,.main .zp-zu .zp-hd{margin:0!important}
+    .main .zp-mehr{display:block;width:100%;margin-top:6px;padding:6px;border:0;border-top:1px solid var(--line);background:none;color:var(--deal);font-weight:600;font-size:12.5px;cursor:pointer}
+    .main .zp-mehr:hover{text-decoration:underline}
+    .zp-rest{display:none!important}
+    .zp-top{align-items:start}
+    .main .zp-eins{grid-template-columns:1fr!important}
+    .zp-lage{display:flex;flex-wrap:wrap;align-items:center;gap:6px 22px} .zp-lage b{font-size:18px;font-weight:800;margin-right:4px}
+    .zp-2sp{display:grid!important;grid-template-columns:1fr 1fr;gap:8px 14px!important;align-items:end}
+    .zp-2sp>label{min-width:0!important} .zp-2sp .in{width:100%!important;margin-top:3px} .zp-2sp>button{justify-self:end;grid-column:1/-1}
+    .zp-wahl>div{display:flex;align-items:center;gap:10px;margin:0 0 5px!important} .zp-wahl>div>.row{display:contents}
+    .zp-wahl .row>span:first-child{width:66px;font-size:13px} .zp-wahl .bar{order:1;flex:1;margin:0!important} .zp-wahl .row>span:last-child{order:2;width:84px;text-align:right;font-size:12.5px}
+    .main .zp-akt .item{padding:1px 0!important;align-items:center} .main .zp-akt .zp-mehr{margin-top:2px;padding:4px 0 0} .zp-akt .ico{width:22px!important;height:22px!important} .zp-akt .ico svg{width:12px;height:12px}
+    .zp-akt .item>div:last-child{flex:1;min-width:0;display:flex;justify-content:space-between;gap:10px;align-items:baseline} .zp-akt .item>div:last-child>div:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .zp-akt .item .muted{white-space:nowrap}
+    @media(max-width:560px){.zp-2sp{grid-template-columns:1fr}}`;
+    document.head.appendChild(st67);
+
+    const Z={ mehr:{}, info:{}, neu:false };
+    const auf=()=>LS.get('zp67_auf',{}), tabVon=(r,std)=>LS.get('zp67_tab',{})[r]||std;
+    const norm=s=>String(s||'').replace(/\s+/g,' ').trim();
+    const el=(tag,cls,html)=>{ const e=document.createElement(tag); if(cls) e.className=cls; if(html!=null) e.innerHTML=html; return e; };
+
+    /* 1) Erklärtexte: [Anfang des Textes, kurze Zeile, 1 = kurze Zeile sagt schon alles]. Der ganze Text steht unverändert im ⓘ. */
+    const KURZ=[
+      [/^Die Zentrale prüft automatisch Support/,'Was gerade wichtig ist. Wird alle 15 Minuten geprüft.'],
+      [/^Launch-Datum, Liftoff-Abzeichen/,'Auslosung, Teilnehmer und Launch.',1],
+      [/^Ab dem Startdatum läuft die 14-Tage-Challenge/,''],
+      [/^Make liest alle 15 Minuten/,'Diese beiden Werte trägst du einmal in Make ein.'],
+      [/^Im Lostopf ist, wer in der App/,'1 bis 10 Lose pro Person.'],
+      [/^Ein Preis pro Zeile/,'Ein Preis pro Zeile.'],
+      [/^Jeder Affiliate bekommt einen eigenen Link/,'Eigener Link je Affiliate, 25 % im ersten Jahr, danach 10 %.'],
+      [/^Provision geschätzt mit dem gespeicherten Preis/,'Provision ist geschätzt, bis echte Zahlungen laufen.'],
+      [/^Höchstens 5 Partner\./,'Profile, Freigaben und Provision. Änderungen gehen erst nach deiner Freigabe live.'],
+      [/^Am 1\. jedes Monats steht hier/,t=>'Überweise bis zum 10.'+((t.match(/Zum 1\. .*zusammen\./)||[''])[0]).replace(/^Z/,' Z')],
+      [/^In der App erscheinen nur aktive Partner/,'In der App stehen nur aktive Partner mit fertigem Profil.'],
+      [/^Der Partner lädt seine Gäste selbst/,'Der Partner lädt seine Gäste selbst ein.'],
+      [/^Beiträge über Salesplace gibst du innerhalb/,'Gib Beiträge innerhalb von 2 Werktagen frei.'],
+      [/^Buchungen vermittelter Kunden/,'Buchungen vermittelter Kunden, 10 % Vermittlungsprovision.'],
+      [/^15 Minuten vor Start erscheint in der App/,'Ein Balken in der App zeigt jeden Call ab 15 Minuten vor Start.'],
+      [/^Member bewerben sich in der App/,'Annehmen, anrufen, Termin anlegen.'],
+      [/^Einwand-Battle, Streak und Push-Mitteilungen steuern/,'Änderungen gelten nach „Speichern“ sofort in der App.',1],
+      [/^Ablauf: Um \d+ Uhr geht der nächste/,t=>'Jeden Tag um '+(t.match(/Um (\d+) Uhr/)||[])[1]+' Uhr startet der nächste Einwand.'],
+      [/^Standard: alles an\. Mitglieder können/,'Was du hier ausschaltest, verschwindet für alle.'],
+      [/^Die KI schlägt beim Posten eine Kategorie vor/,'Falsche Kategorie? Hier mit einem Klick ändern.'],
+      [/^Diese Kategorien wählen Mitglieder/,'Reihenfolge wie in der App.'],
+      [/^Symbol · Name · kurze Beschreibung/,'Symbol, Name, kurze Beschreibung.'],
+      [/^Erscheinen nur, solange sie laufen/,'Erscheinen nur zwischen Start und Ende.'],
+      [/^Antworten, Likes, Stimmen und Streak laufen/,'Push kommt vorerst nur, solange die App offen ist.'],
+      [/^Etwa jeder 15\. Inhalt/,'Jeden Tag um 0 Uhr rückt pro Format die nächste Karte nach.'],
+      [/^Alle Ergebnisse von Wisch-Battles/,'So haben die Mitglieder entschieden.'],
+      [/^Die Mitglieder wischen nach rechts/,'Rechts heißt „Würde ich“, links „Würde ich nicht“.'],
+      [/^Willkommens-Lauf am ersten Tag und jeden Freitag/,'Ein Lauf am ersten Tag, danach jeden Freitag ab 8 Uhr.'],
+      [/^Jeden Freitag ab 8 Uhr einen Lauf/,'Jeden Freitag, dazu einmal am ersten Tag.'],
+      [/^Das Gewicht bestimmt, wie oft/,'Höheres Gewicht heißt höhere Chance.'],
+      [/^Punkte pro Aktion, Medaillen und Partner-Call/,'Änderungen gelten sofort für neue Aktionen.'],
+      [/^Für Mitglieder im Unterstützungsteam/,'Für Mitglieder im Unterstützungsteam.'],
+      [/^Gibt es ab 1 Verbesserungsvorschlag/,'Für einen Vorschlag, den ihr umsetzt.'],
+      [/^Jeder geschaffte Tag \(2 von 2/,t=>(t.match(/bringt (\d+ Punkte)/)||['','Punkte'])[1]+' pro geschafftem Tag, dazu Meilensteine.'],
+      [/^Für Morgen-Calls, Vorträge, Battle-Finale/,'Für alles, was die App noch nicht selbst erkennt.'],
+      [/^Mitglieder buchen einen freien Termin/,'Gutscheine gelten 6 Monate.'],
+      [/^Limit leer = kein Limit/,'Limit leer heißt kein Limit.'],
+      [/^„Grenze“ = ab wann/,'Ab der Grenze gibt es die Medaille.'],
+      [/^Alles, was Mitglieder in der App melden/,'Entferne den Inhalt oder ignoriere die Meldung.',1],
+      [/^Wer wen in der App blockiert hat/,'Wer wen blockiert hat.'],
+      [/^Der Rang richtet sich nach der Erfahrung/,'Der Rang steigt automatisch mit den Nachweisen.'],
+      [/^Alle Anfragen von Membern und Auftraggebern/,'Anfragen von Mitgliedern und Auftraggebern.'],
+      [/^Alle registrierten Auftraggeber/,'Umsätze, Gebühren und Jobs.'],
+      [/^Schreib Rechnungen, markiere/,'Rechnungen schreiben, Zahlungen markieren, exportieren.',1],
+      [/^Jeder auf der Warteliste bekommt/,'Ein persönlicher Link pro Person, nur einmal gültig.'],
+      [/^Ein Mitglied hat 3 geworbene/,'Auszahlen oder 6 Monate Premium zuordnen.'],
+      [/^Solange die Sperre an ist/,'Die App öffnet sich dann nur mit Passwort.'],
+      [/^Gespeichert wird nur ein Prüfwert/,'Ein neues Passwort meldet alle Geräte ab.'],
+      [/^Aktiv heißt: in den letzten 30 Tagen/,'Die Stufe steigt nur.'],
+      [/^Formatierung: Zeile mit/,'Leeres Feld heißt: Standardtext oder ausgeblendet.'],
+      [/^Im Forum als Salesplace Fragen/,'Fragen als Salesplace stellen.',1],
+      [/^Zum Start stellst du die ersten/,'']
+    ];
+    const info=(key,html)=>`<details class="zp-i" data-i="${key}" ${Z.info[key]?'open':''}><summary>ⓘ So funktioniert’s</summary><div>${html}</div></details>`;
+    function kuerzen(root,r){
+      root.querySelectorAll('p.sub,p.muted,.demo').forEach(p=>{
+        const t=norm(p.textContent), k=KURZ.findIndex(x=>x[0].test(t)); if(k<0) return;
+        const s=typeof KURZ[k][1]==='function'?KURZ[k][1](t):KURZ[k][1];
+        p.replaceWith(el('div','zp-ex'+(p.classList.contains('sub')?' s':''),(s?`<span>${esc(s)}</span>`:'')+(KURZ[k][2]?'':info(r+k,p.innerHTML))));
+      });
+    }
+
+    /* 3) Selten genutzte Karten: zu, bis man auf die Kopfzeile klickt. Der Zustand bleibt gespeichert. */
+    const ZU=['Kommentar-Prüfung über Make','So richtest du den Stream ein','Beendete Partnerschaften','Gebühren','Verbindung','Rechtstexte','Streak & Flammen-Ring','Push-Mitteilungen','Feed-Kategorien','Punkte pro Aktion','Medaillen'];
+    const titel=c=>{ const h=c.querySelector('h3'); return h&&(h.parentElement===c||(h.closest('.card')===c&&c.firstElementChild.contains(h)))?norm(h.textContent):''; };
+    const karte=(root,t)=>[...root.querySelectorAll('.card')].find(c=>titel(c)===t);
+    function klappen(root){
+      root.querySelectorAll('.card').forEach(c=>{ const t=titel(c); if(!ZU.includes(t)) return;
+        const h=c.querySelector('h3'), kopf=h.parentElement===c?h:c.firstElementChild, offen=!!auf()[t];
+        h.append(el('span','zp-pf')); kopf.classList.add('zp-hd'); kopf.dataset.k=t; kopf.setAttribute('role','button'); kopf.setAttribute('tabindex','0'); kopf.setAttribute('aria-expanded',offen);
+        c.classList.toggle('zp-zu',!offen); });
+    }
+    const klapp=(kopf,an)=>{ const c=kopf.closest('.card'), offen=an===undefined?c.classList.contains('zp-zu'):an; c.classList.toggle('zp-zu',!offen); kopf.setAttribute('aria-expanded',offen); const a=auf(); a[kopf.dataset.k]=offen; LS.set('zp67_auf',a); };
+    document.addEventListener('click',e=>{ const k=e.target.closest&&e.target.closest('.zp-hd'); if(!k) return; const b=e.target.closest('button,a,input,select,label'); if(b&&k.contains(b)) return; klapp(k); });
+    document.addEventListener('keydown',e=>{ if((e.key==='Enter'||e.key===' ')&&e.target.classList&&e.target.classList.contains('zp-hd')){ e.preventDefault(); klapp(e.target); } });
+    document.addEventListener('toggle',e=>{ const d=e.target; if(d.classList&&d.classList.contains('zp-i')&&d.isConnected) Z.info[d.dataset.i]=d.open; },true);
+    window.addEventListener('hashchange',()=>{ Z.info={}; Z.mehr={}; Z.neu=false; });
+
+    /* 4) Lange Listen: erst 5 Einträge */
+    function liste(key,zeilen,nach){
+      const rest=zeilen.slice(5); if(!rest.length) return;
+      rest.forEach(z=>{ z.dataset.l=key; if(!Z.mehr[key]) z.classList.add('zp-rest'); });
+      const b=el('button','zp-mehr',Z.mehr[key]?'Weniger anzeigen':`Alle ${zeilen.length} anzeigen`); b.type='button'; b.dataset.m=key; b.dataset.n=zeilen.length; b.setAttribute('onclick','ZP.mehr67(this)');
+      (nach||zeilen[zeilen.length-1]).after(b);
+    }
+    ZP.mehr67=b=>{ const k=b.dataset.m, an=Z.mehr[k]=!Z.mehr[k]; document.querySelectorAll(`#main [data-l="${k}"]`).forEach(z=>z.classList.toggle('zp-rest',!an)); b.textContent=an?'Weniger anzeigen':`Alle ${b.dataset.n} anzeigen`; };
+
+    /* 5 + 6) Tabs innerhalb einer Seite */
+    function tabs(root,r,def,vor){
+      let an=tabVon(r,def[0][0]); if(!def.some(d=>d[0]===an)) an=def[0][0];
+      const leiste=el('div','tabs',def.map(([k,n])=>`<button type="button" class="${k===an?'on':''}" data-z="${k}" onclick="ZP.tab67('${r}','${k}')">${n}</button>`).join(''));
+      const teile=def.map(([k,,karten])=>{ const d=el('div'); d.dataset.zt=k; if(k!==an) d.hidden=true; karten.filter(Boolean).forEach(x=>d.append(x)); return d; });
+      vor.after(leiste,...teile);
+    }
+    ZP.tab67=(r,k)=>{ const a=LS.get('zp67_tab',{}); a[r]=k; LS.set('zp67_tab',a); document.querySelectorAll('#main [data-zt]').forEach(d=>d.hidden=d.dataset.zt!==k); document.querySelectorAll('#main .tabs [data-z]').forEach(b=>b.classList.toggle('on',b.dataset.z===k)); };
+
+    /* Suchtreffer in eingeklappten Karten, Listen oder anderen Tabs sichtbar machen */
+    ZP.zeig67=e=>{ const t=e.closest('[data-zt]'); if(t&&t.hidden) ZP.tab67(route(),t.dataset.zt); const c=e.closest('.zp-zu'); if(c) klapp(c.querySelector('.zp-hd'),true); if(e.dataset.l&&!Z.mehr[e.dataset.l]) ZP.mehr67(document.querySelector(`#main [data-m="${e.dataset.l}"]`)); };
+
+    const luft=(...k)=>k.filter(Boolean).forEach(c=>{ c.style.marginTop='0'; c.style.marginBottom='10px'; });
+    const kopfEnde=root=>{ const h=root.querySelector('.h1'); let x=h; while(x.parentElement&&x.parentElement!==root) x=x.parentElement; const n=x.nextElementSibling; return x===h&&n&&n.matches('.sub,.zp-ex')?n:x; };
+
+    const SEITE={
+      dashboard(root){
+        const w=karte(root,'Plan-Wahl auf der Warteliste'), a=karte(root,'Letzte Aktivitäten');
+        if(w) w.classList.add('zp-wahl'); if(a){ a.classList.add('zp-akt'); liste('akt',[...a.querySelectorAll('.item')]); }
+        if(w) w.parentElement.classList.add('zp-top');
+      },
+      einstellungen(root){
+        const f=root.querySelector('[data-k="maxPerCountry"]'); if(f) f.closest('label').remove();   // Limit abgeschafft, der gespeicherte Wert bleibt unverändert
+        root.querySelectorAll('.grid.g2').forEach(g=>{ if(g.querySelector(':scope>.card')) g.classList.add('zp-top'); });
+      },
+      member(root){
+        const su=root.querySelector('input[placeholder^="Member suchen"]'); if(su){ const k=su.parentElement; k.style.flexWrap='nowrap'; k.querySelectorAll('button').forEach(b=>b.style.whiteSpace='nowrap'); k.closest('.row.between').style.marginBottom='10px'; }
+        const c=[...root.querySelectorAll('.card')].find(x=>/^Plan-Preise/.test(titel(x))), p=D.pr61; if(!c||!p||!p.ok) return;
+        const s=(p.stufen||[]).find(x=>x.stufe===p.stufe)||{};
+        c.replaceWith(el('p','muted',`Stufe ${p.stufe} · Plus ${eur(s.plus)} · Premium ${eur(s.premium)}`)); root.querySelectorAll('p.muted').forEach(x=>{ if(/^Stufe \d/.test(x.textContent)) x.style.cssText='font-size:13px;margin:0 0 8px'; });
+      },
+      live(root){ const c=karte(root,'Nächste Termine'); if(c){ const t=c.querySelector('table'); if(t) liste('live',[...t.querySelectorAll('tbody tr')],t.parentElement); } },
+      punktex(root){
+        const k=t=>karte(root,t), geben=k('Punkte vergeben'), gut=k('Partner-Call-Gutscheine'), top=k('Top 10 diesen Monat'), letzte=k('Letzte Punkte'), regeln=k('Punkte pro Aktion'), med=k('Medaillen');
+        if(!geben||!gut||!top||!letzte||!regeln||!med) return;
+        const zeilen=c=>[...c.querySelectorAll(':scope>.row.between')]; liste('top',zeilen(top)); liste('letzte',zeilen(letzte)); liste('gut',[...gut.querySelectorAll('.item')]);
+        regeln.innerHTML=regeln.innerHTML.replaceAll('vergibst du oben per Hand','vergibst du unter „Punkte vergeben“');
+        const g1=geben.parentElement, g2=top.parentElement; g2.classList.add('zp-top'); geben.style.maxWidth='640px';
+        const chal=[k('Start-Challenge: Belohnungen'),k('Start-Challenge')], hinweis=[...root.children].filter(x=>x.matches('.card')&&!titel(x));
+        g2.style.marginBottom='10px';
+        tabs(root,'punktex',[['uebersicht','Übersicht',[...hinweis,g2,gut,chal[1]]],['vergeben','Punkte vergeben',[geben]],['regeln','Regeln',[regeln,med,k('🔑 Abzeichen „Inner Circle“'),k('💡 Abzeichen „Helping Hand“'),chal[0]]]],kopfEnde(root));
+        luft(gut,chal[1]); if(!g1.children.length) g1.remove();
+      },
+      feedx(root){
+        const k=t=>karte(root,t), bat=k('Einwand-Battle'), str=k('Streak & Flammen-Ring'), push=k('Push-Mitteilungen'), sp=k('Salesplace-Beiträge'), fp=k('Beiträge der Mitglieder · Kategorien'), kz=k('Feed-Kategorien')||k('Feed-Kategorien bearbeiten');
+        const sich=root.querySelector('button[onclick^="fxSave"]'); if(!bat||!str||!push||!sich) return;
+        const save=sich.parentElement, note=[...root.children].find(x=>x.matches('.demo,.zp-ex')&&/Push/.test(x.textContent)), g=str.parentElement;
+        /* Warteschleife: ab heute 5 Einwände, Gelaufene stecken in „Alle anzeigen“ */
+        const q=[...bat.querySelectorAll('input[id^="bx-q"]')].map(i=>i.parentElement), alt=q.filter(z=>/^gelaufen/.test(norm(z.textContent)));
+        liste('battle',[...q.filter(z=>!alt.includes(z)).slice(0,5),...q.filter(z=>!alt.includes(z)).slice(5),...alt],q[q.length-1]);
+        if(q.length-alt.length<5) alt.forEach(z=>{ if(!z.dataset.l){ z.dataset.l='battle'; if(!Z.mehr.battle&&q.length>5) z.classList.add('zp-rest'); } });
+        if(fp) liste('fposts',[...fp.querySelectorAll('.item')]);
+        const s2=save.cloneNode(true), s3=save.cloneNode(true); [save,s2,s3].forEach(s=>s.style.marginTop='10px'); str.append(s2); push.append(s3);
+        tabs(root,'feedx',[['battle','Einwand-Battle',[bat,save]],['feed','Feed',[sp,fp,str,kz]],['push','Push',[push,note]]],kopfEnde(root));
+        luft(bat,sp,fp,str,kz,push); if(!g.children.length) g.remove();
+      },
+      mitmachx(root){
+        const rc=karte(root,'So funktioniert „Rate die Community“'); if(rc){ const p=rc.querySelector('p'); rc.replaceWith(el('div','zp-ex',info('rc',p.innerHTML))); return; }
+        const c=karte(root,'Live & Warteschlange'); if(!c) return; const form=[...c.parentElement.children].find(x=>x!==c&&x.matches('.card')); if(!form) return;
+        const wq=[...c.querySelectorAll('.item')].filter(z=>[...z.querySelectorAll('.muted')].some(m=>/^Kommt (als Nächstes|in )/.test(norm(m.textContent)))); liste('mk',wq);
+        const an=!!(D.mkEdit||Z.neu); form.dataset.f='1'; form.hidden=!an; c.parentElement.classList.toggle('zp-eins',!an); c.parentElement.classList.add('zp-top');
+        if(!D.mkEdit){ const h=c.querySelector('h3'), z=el('div','row between'); h.replaceWith(z); h.style.margin='0'; z.style.marginBottom='8px'; z.append(h,el('button','btn sm'+(an?'':' gold-b'),an?'Formular schließen':'+ Neue Karte')); z.lastChild.type='button'; z.lastChild.setAttribute('onclick','ZP.neu67(this)'); }
+      },
+      gewinnspiel(root){
+        const box=root.firstElementChild, k=t=>karte(root,t), launch=k('Launch'), make=k('Kommentar-Prüfung über Make'), tn=k('Teilnehmer'), aus=k('Auslosung'); if(!launch||!tn||!aus) return;
+        const lr=launch.querySelector('#ln-start'); if(lr){ const r=lr.closest('.row'); r.classList.add('zp-2sp'); r.querySelectorAll('br').forEach(b=>b.remove()); }
+        const n=tn.querySelector('.row[style*="gap:28px"]'), teile=n?[...n.children].map(d=>`<span><b>${d.querySelector('b').innerHTML}</b><span class="muted">${esc({'Lose gesamt':'Lose','Gewinner gezogen':'gezogen'}[norm(d.querySelector('.muted').textContent)]||norm(d.querySelector('.muted').textContent))}</span></span>`):[];
+        const A=D.gwA, st=[...aus.children].find(x=>/border-bottom/.test(x.getAttribute('style')||'')&&x.querySelector('b')), okA=A&&A.text_stand==='ok';
+        if(A&&A.gewinner&&teile[3]) teile[3]=`<span><b>${A.gewinner.filter(w=>w.status!=='ungueltig').length}</b><span class="muted">gezogen</span></span>`;   // gleiche Zahl wie in der Auslosung
+        const stand=st?`<span class="pill ${okA?'p-ok':'p-warn'}">${okA?'Teilnahmebedingungen: bereit':esc(norm(st.querySelector('b').textContent))}</span>${okA?'':`<span class="muted" style="font-size:12.5px;flex-basis:100%">${st.querySelector('.muted').innerHTML}</span>`}`:'';
+        const lage=el('div','card zp-lage',[teile[0],teile[2],teile[3],teile[1]].filter(Boolean).join('')+stand);
+        if(n) n.remove();
+        if(st){
+          const ps=[...aus.children].filter(x=>x.tagName==='P'), regel=ps.find(p=>/^Alle Pakete liegen/.test(norm(p.textContent))), frist=ps.find(p=>/^(Teilnahmeschluss|Lose festgehalten)/.test(norm(p.textContent))), pruef=ps.find(p=>/^Prüf bei jedem/.test(norm(p.textContent)));
+          let mehr=''; if(frist){ const m=frist.innerHTML.match(/^\s*([\s\S]*?Uhr\.)\s([\s\S]+)$/); if(m){ frist.innerHTML=m[1]; mehr=`<p>${m[2]}</p>`; } frist.style.margin='0 0 4px'; }
+          const texte=(okA?`<p>${st.querySelector('.muted').innerHTML}</p>`:'')+(regel?`<p>${regel.innerHTML}</p>`:'')+mehr+(pruef?`<p>${pruef.innerHTML}</p>`:'');
+          const i=el('div','zp-ex',info('gw',texte)); (frist||st).after(i); st.remove(); if(regel) regel.remove(); if(pruef) pruef.remove();
+          const ta=aus.querySelector('#gw-preise'), topf=[...aus.children].find(x=>/auto-fit/.test(x.getAttribute('style')||'')); 
+          if(ta&&topf){ const pr=ta.parentElement, g=el('div','grid g2 zp-top'); topf.before(g); g.append(topf,pr); pr.style.marginTop='0'; topf.style.gridTemplateColumns='1fr'; ta.rows=5; }
+        }
+        box.append(aus,tn,launch); if(make) box.append(make); box.querySelector('.h1').parentElement===box&&aus.before(lage); luft(lage,aus,tn,launch,make);
+      }
+    };
+    ZP.neu67=b=>{ const f=document.querySelector('#main [data-f]'); if(!f) return; Z.neu=!Z.neu; f.hidden=!Z.neu; f.parentElement.classList.toggle('zp-eins',!Z.neu); b.classList.toggle('gold-b',!Z.neu); b.textContent=Z.neu?'Formular schließen':'+ Neue Karte'; if(Z.neu){ const i=f.querySelector('input,textarea'); if(i) i.focus(); } };
+
+    let tief=0;
+    Object.keys(PAGES).forEach(r=>{ const alt=PAGES[r]; PAGES[r]=function(){
+      tief++; let h; try{ h=alt.apply(this,arguments); } finally{ tief--; }
+      if(tief||typeof h!=='string') return h;
+      try{ const t=document.createElement('div'); const v=document.createElement('template'); v.innerHTML=h; t.append(v.content); if(SEITE[r]) SEITE[r](t); kuerzen(t,r); klappen(t); return t.innerHTML; }
+      catch(e){ console.warn('r67 '+r,e); return h; } }; });
+    if(LOADED) setTimeout(()=>render(),0);
+  }catch(e){ console.warn('r67',e); }
 
   /* ---------- Start ---------- */
   drawNav(); liveDraw();
