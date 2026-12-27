@@ -243,7 +243,7 @@
   }
 
   /* ---------- KI-Mitteilungen ---------- */
-  const KI_ZIEL = { support_offen:'support', anfragen_neu:'anfragen', jobs_anfrage:'auftraggeber', nachweise_offen:'member', meldungen_offen:'moderation', forum_offen:'marktx', markt_antraege:'marktx', mitmach_leer:'mitmachx', warteliste_rueckgang:'anfragen', warteliste_schub:'anfragen', launch_vorbereitung:'gewinnspiel', gewinnspiel_fast:'gewinnspiel', rechnungen_alt:'rechnungen', basic_upgrade:'member', feed_still:'feedx', affiliate_still:'affiliate', partner_freigabe:'partner', partner_auszahlung:'partner' };
+  const KI_ZIEL = { support_offen:'support', anfragen_neu:'anfragen', jobs_anfrage:'auftraggeber', nachweise_offen:'member', meldungen_offen:'moderation', forum_offen:'marktx', markt_antraege:'marktx', mitmach_leer:'mitmachx', warteliste_rueckgang:'anfragen', warteliste_schub:'anfragen', launch_vorbereitung:'gewinnspiel', gewinnspiel_fast:'gewinnspiel', rechnungen_alt:'rechnungen', basic_upgrade:'member', feed_still:'feedx', affiliate_still:'affiliate', partner_freigabe:'partner', partner_auszahlung:'partner', partner_code:'partner' };
   ZP.kiJetzt = async b => { b.disabled=true; b.textContent='Analysiere …'; try{ const r=await RPC('ki_analyse'); ZP.kiErr=false; ZP.kiAt=Date.now(); await poll(true); render(); toast(r&&r.neu?r.neu+' neue Mitteilung'+(r.neu===1?'':'en'):'Analyse fertig – nichts Neues'); }catch(e){ ZP.kiErr=true; render(); toast('Analyse noch nicht eingerichtet: closinghub-zentrale-plus.sql ausführen'); } };
   PAGES.mitteilungen = function(){
     const F=['neu','später','übernommen','abgelehnt','erledigt','alle'];
@@ -1613,4 +1613,39 @@
   drawNav(); liveDraw();
   if(LOADED){ if(['affiliate','mitteilungen','live','mitmachx','punktex','bonuslauf','moderation','auftraggeber','stellen','support','member'].includes(route())) render(); }
   setTimeout(()=>poll(true), 300);
+})();
+
+/* ===== r69 · Warteliste: noch nicht bestätigte Einträge und abgewehrte Versuche ===== */
+(function(){
+  if(typeof PAGES!=='object'||typeof PAGES.anfragen!=='function') return;
+  let info=null, at=0; const alt=PAGES.anfragen;
+  async function laden(){ at=Date.now(); try{ info=await api('rpc/waitlist_schutz_info',{method:'POST',body:{}}); }catch(e){ info=null; } if(route()==='anfragen'&&reqTab==='warteliste'){ const e=document.getElementById('wl69'); if(e) e.outerHTML=karte(); } }
+  function karte(){ if(!info||!info.ok) return '<div id="wl69"></div>'; const o=info.offen||[];
+    return `<div class="card" id="wl69" style="margin-bottom:12px"><h3 style="margin:0 0 6px">Schutz der Warteliste</h3>
+      ${info.direkt_offen?'<p style="color:#C0392B;margin:0 0 6px"><b>Der alte Weg ist noch offen.</b> Führ Teil 2 der SQL aus.</p>':''}
+      <p class="muted" style="margin:0">${o.length} warten auf ihre Bestätigung per Mail · ${+info.abgewehrt||0} Versuche in 24 Stunden abgewehrt${+info.mail_fehler?` · <b style="color:#C0392B">${+info.mail_fehler} Mails gingen nicht raus</b>`:''}</p>
+      ${o.length?`<details style="margin-top:8px"><summary style="cursor:pointer">Noch nicht bestätigt</summary>${o.slice(0,100).map(x=>`<div class="row between" style="padding:6px 0;border-top:1px solid var(--line,#eee)"><span><b>${esc(x.name)}</b> <span class="muted">${esc(x.email)}${x.partner?`, über ${esc(x.partner)}`:''}</span></span><span class="muted">${fmtAt(x.at)}</span></div>`).join('')}</details>`:''}</div>`; }
+  PAGES.anfragen=function(){ let h=alt.apply(this,arguments); if(reqTab!=='warteliste') return h; if(Date.now()-at>30000) setTimeout(laden,0);
+    const k='<div class="card tw"><table><thead><tr><th>Name</th><th>E-Mail</th><th>Plan</th>'; return h.includes(k)?h.replace(k,()=>karte()+k):h; };
+  if(typeof LOADED!=='undefined'&&LOADED&&route()==='anfragen') render();
+})();
+
+/* ===== r70 · Partner-Codes: Code je Partner, Nutzung, neuer Code bei Missbrauch ===== */
+(function(){
+  if(typeof PAGES!=='object'||typeof PAGES.partner!=='function') return;
+  const PC=window.PC70={d:null,at:0,alle:false}, RPC=(f,b={})=>api('rpc/'+f,{method:'POST',body:b}), ABO={basic:'Basic',plus:'Plus',premium:'Premium',dayone:'Day One'};
+  async function laden(){ PC.at=Date.now(); try{ const r=await RPC('partner_codes_admin'); PC.d=r&&r.ok?r:null; }catch(e){ PC.d=null; } neu(); }
+  const neu=()=>{ const e=document.getElementById('pc70'); if(route()==='partner'&&e) e.outerHTML=karte(); };
+  function karte(){ const d=PC.d; if(!d||!d.partner.length) return '<div id="pc70"></div>';
+    return `<div class="card" id="pc70"><h3 style="margin:0">Partner-Codes</h3><p class="muted" style="font-size:12.5px;margin:4px 0 10px">Wer einen Code eingibt, wird dem Partner sofort zugeordnet. Taucht ein Code öffentlich auf, erstell einen neuen. Der alte gilt dann nicht mehr.</p>
+      ${d.partner.map(p=>`<div class="row between" style="border-top:1px solid var(--line);padding:10px 0;gap:8px;flex-wrap:wrap"><div style="min-width:0"><b>${esc(p.name)}</b> <span style="font-weight:700;letter-spacing:.04em;margin-left:6px">${esc(p.code||'')}</span><div class="muted" style="font-size:12.5px;margin-top:2px">${+p.per_link} über den Link, ${+p.per_code} über den Code${+p.tag?`, davon ${+p.tag} in 24 Stunden`:''}</div>${+p.tag>=15?'<div style="font-size:12.5px;color:#8A5A00">Ungewöhnlich viele an einem Tag. Prüf, ob der Code öffentlich steht.</div>':''}</div>
+        <div class="row" style="gap:8px"><button class="btn sm" data-c="${esc(p.code||'')}" onclick="PC70.copy(this)">Kopieren</button><button class="btn sm" onclick="PC70.neu(${+p.id},this)">Neuer Code</button></div></div>`).join('')}
+      ${d.liste.length?`<button class="btn sm" style="margin-top:6px" onclick="PC70.mehr()">${PC.alle?'Liste ausblenden':'Wer hat einen Code benutzt? ('+d.liste.length+')'}</button>${PC.alle?d.liste.map(x=>`<div class="row between" style="border-top:1px solid var(--line);padding:8px 0;margin-top:8px;gap:8px;flex-wrap:wrap"><div style="min-width:0"><b>${esc(x.name)}</b> <span class="muted">${esc(x.email||'')}</span><div class="muted" style="font-size:12.5px">${esc(x.partner||'')}, ${ABO[x.abo]||''}, ${fmtAt(x.at)}</div></div>${x.provision?'<span class="pill p-ok">zahlt</span>':`<button class="btn sm red" onclick="PC70.weg(${+x.id},this)">Zuordnung entfernen</button>`}</div>`).join(''):''}`:''}</div>`; }
+  const tun=async(b,f,body,ok)=>{ b.disabled=true; try{ const r=await RPC(f,body); if(!r||!r.ok) throw new Error(r&&r.grund==='provision'?'Es gibt schon Provision, das geht nicht mehr':'Das hat nicht geklappt'); toast(ok); await laden(); }catch(e){ b.disabled=false; toast(e.message||'Das hat nicht geklappt'); } };
+  PC.copy=async b=>{ try{ await navigator.clipboard.writeText(b.dataset.c); toast('Kopiert'); }catch(e){ prompt('Zum Kopieren:',b.dataset.c); } };
+  PC.mehr=()=>{ PC.alle=!PC.alle; neu(); };
+  PC.neu=(id,b)=>{ const p=PC.d.partner.find(x=>x.id===id); if(confirm(`Neuen Code für ${p.name} erstellen? ${p.code} gilt dann sofort nicht mehr. Schon zugeordnete Mitglieder bleiben. Der Partner sieht den neuen Code im Partnerportal.`)) tun(b,'partner_code_neu',{p_partner:id},'Neuer Code erstellt'); };
+  PC.weg=(id,b)=>{ const x=PC.d.liste.find(y=>y.id===id); if(confirm(`${x.name} nicht mehr ${x.partner} zuordnen? Rabatt und Abzeichen fallen weg, und das Mitglied kann keinen neuen Code eingeben.`)) tun(b,'partner_code_entfernen',{p_member:id},'Zuordnung entfernt'); };
+  const alt=PAGES.partner; PAGES.partner=function(){ const h=alt.apply(this,arguments); if(Date.now()-PC.at>30000) setTimeout(laden,0); const m='<div class="card"><div class="row between"><div><h3>Partner ·', i=h.indexOf(m); return i<0?h:h.slice(0,i)+karte()+h.slice(i); };
+  if(typeof LOADED!=='undefined'&&LOADED&&route()==='partner') render();
 })();

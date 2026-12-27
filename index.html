@@ -1927,7 +1927,7 @@ form.addEventListener('submit',async e=>{
   if(!$('#ok').checked){$('#ok').focus();return showErr('Setz den Haken, damit wir dir schreiben dürfen.')}
   btn.disabled=true;btn.textContent='Wird eingetragen …';
   const name=d.name.trim(), email=d.email.trim().toLowerCase(), abo=d.abo||'dayone';
-  const QUELLE=(()=>{try{const pt=localStorage.getItem('ch_partner'),at=+localStorage.getItem('ch_partner_at');if(pt&&/^\d{1,6}$/.test(pt)&&at&&Date.now()-at<=30*864e5)return 'partner:'+pt+'@'+at;const c=localStorage.getItem('ch_ref');return c?'einladung:'+c:'landingpage'}catch(e){return 'landingpage'}})();
+  const QUELLE=(()=>{const lk=new URLSearchParams(location.search).get('partner');if(lk&&/^\d{1,6}$/.test(lk))return 'partner:'+lk+'@'+Date.now();try{const pt=localStorage.getItem('ch_partner'),at=+localStorage.getItem('ch_partner_at');if(pt&&/^\d{1,6}$/.test(pt)&&at&&Date.now()-at<=30*864e5)return 'partner:'+pt+'@'+at;const c=localStorage.getItem('ch_ref');return c?'einladung:'+c:'landingpage'}catch(e){return 'landingpage'}})();
   try{
     const {aufgabe,loesung}=await wlLoesen();
     const j=await wl({aktion:'eintragen',aufgabe,loesung,name,email,abo,quelle:QUELLE,website:d.website||'',zustimmung:true});
