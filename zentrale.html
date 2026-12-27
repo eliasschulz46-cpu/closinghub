@@ -1425,9 +1425,15 @@ const FEEDX_Z = {
 const PUSH_KAT=[['folgen','Neue Beiträge','Jemand, dem man folgt, postet etwas'],['antwort','Antworten','Antwort auf eigenen Beitrag oder Kommentar'],['viral','Beitrag geht viral','Eigener Beitrag startet richtig durch'],['battle','Einwand-Battle','Neuer Einwand ist live, Abstimmung startet'],['streak','Streak','Erinnerung, bevor die 🔥 abläuft'],['rang','Rangliste','Aufstieg in der Rangliste']];
 function fxLoad(S){
   const c=k=>JSON.parse(JSON.stringify({...FEEDX_Z[k],...(S[k]||{})}));
-  D.battle=c('battle'); D.streak=c('streak'); D.push=c('push');
+  D.battle=c('battle'); D.streak=c('streak'); D.push=c('push'); D.fxOffen=false;
   D.battle.queue=(D.battle.queue||[]).map(x=>typeof x==='string'?x:(x&&x.t)||'').filter(Boolean);
 }
+/* Eingaben auf dieser Seite sofort merken: sonst gehen Startdatum & Co. verloren, wenn sich die Seite neu zeichnet, bevor gespeichert ist */
+document.addEventListener('input',e=>{ const id=e.target&&e.target.id||''; if(!D.battle||!/^[bs]x-/.test(id)||id==='bx-new') return; D.fxOffen=true;
+  if(id==='bx-start') D.battle.start=e.target.value; else if(id==='bx-hour'){ if(e.target.value!=='') D.battle.hour=+e.target.value; } else if(/^bx-q\d+$/.test(id)) D.battle.queue[+id.slice(4)]=e.target.value; else if($('sx-min')) sxSync(); });
+const bxHeute=()=>{ const n=new Date(), z=new Date(n.getTime()-n.getTimezoneOffset()*6e4).toISOString().slice(0,10); return z>'2027-01-03'?z:'2027-01-03'; };   // frühestens zum Start der Plattform
+async function bxNeu(b){ bxSync(); D.battle.start=bxHeute(); D.battle.on=true; D.fxOffen=true; b.disabled=true; try{ await setKey('battle',D.battle); D.fxOffen=false; render(); toast(bxStand()); }catch(e){ b.disabled=false; } }
+function bxStand(){ const b=D.battle, i=bxInfo(); return !b.on?'Gespeichert. Das Battle ist ausgeschaltet.':!b.start?'Gespeichert, aber ohne Startdatum läuft das Battle nicht.':i.i<0?`Gespeichert. Das Battle startet am ${i.st.toLocaleDateString('de-DE')} um ${i.h} Uhr.`:i.i<b.queue.length?`Gespeichert. Das Battle läuft, heute Nr. ${i.i+1}.`:'Gespeichert, aber das Battle läuft nicht: Alle Einwände sind nach dem Startdatum schon vorbei. Setz ein neues Startdatum.'; }
 function bxInfo(){
   const b=D.battle, h=Number.isFinite(+b.hour)&&b.hour!==''?+b.hour:12;
   if(!b.start) return {i:-1,h,dates:b.queue.map(()=>null)};
@@ -1440,31 +1446,34 @@ function bxSync(){
   const b=D.battle; if(!$('bx-hour')) return;
   b.start=$('bx-start').value; b.hour=+$('bx-hour').value;
   b.queue=b.queue.map((t,k)=>{ const el=$('bx-q'+k); return el?el.value.trim():t; }).filter(Boolean);
+  sxSync();
+}
+function sxSync(){
   const s=D.streak; s.min=+$('sx-min').value||5; s.text=$('sx-text').value.trim();
   s.stufen=s.stufen.map((x,k)=>[+$('sx-d'+k).value||x[0],$('sx-n'+k).value.trim()||x[1]]);
   s.warn=[$('sx-w0').value,$('sx-w1').value].filter(Boolean);
 }
-function bxMove(k,d){ bxSync(); const q=D.battle.queue, j=k+d; if(j<0||j>=q.length) return; [q[k],q[j]]=[q[j],q[k]]; render(); }
-function bxDel(k){ bxSync(); D.battle.queue.splice(k,1); render(); }
-function bxAdd(){ bxSync(); const v=$('bx-new').value.split('\n').map(x=>x.trim()).filter(Boolean); if(!v.length) return; D.battle.queue.push(...v); render(); toast(v.length+' Einwand'+(v.length>1?'e':'')+' hinzugefügt – Speichern nicht vergessen'); }
-function bxToggle(){ bxSync(); D.battle.on=!D.battle.on; render(); }
-function pxToggle(k){ bxSync(); D.push[k]=!D.push[k]; render(); }
+function bxMove(k,d){ bxSync(); D.fxOffen=true; const q=D.battle.queue, j=k+d; if(j<0||j>=q.length) return; [q[k],q[j]]=[q[j],q[k]]; render(); }
+function bxDel(k){ bxSync(); D.fxOffen=true; D.battle.queue.splice(k,1); render(); }
+function bxAdd(){ bxSync(); const v=$('bx-new').value.split('\n').map(x=>x.trim()).filter(Boolean); if(!v.length) return; D.fxOffen=true; D.battle.queue.push(...v); render(); toast(v.length+' Einwand'+(v.length>1?'e':'')+' hinzugefügt – Speichern nicht vergessen'); }
+function bxToggle(){ bxSync(); D.fxOffen=true; D.battle.on=!D.battle.on; render(); }
+function pxToggle(k){ bxSync(); D.fxOffen=true; D.push[k]=!D.push[k]; render(); }
 async function fxSave(b){
   bxSync(); b.disabled=true;
-  try{ await setKey('battle',D.battle); await setKey('streak',D.streak); await setKey('push',D.push); toast('Gespeichert – ist live in der App'); }
+  try{ await setKey('battle',D.battle); await setKey('streak',D.streak); await setKey('push',D.push); D.fxOffen=false; render(); toast(bxStand()); }
   finally{ b.disabled=false; }
 }
 function feedx(){
   const b=D.battle, s=D.streak, p=D.push, inf=bxInfo();
   const left = inf.i<0 ? b.queue.length : Math.max(0,b.queue.length-inf.i-1);
   const fmt=d=>d?d.toLocaleDateString('de-DE',{weekday:'short',day:'2-digit',month:'2-digit'}):'–';
-  const status = !b.on ? `<span class="pill">Aus</span>` : !b.start ? `<span class="pill">Kein Startdatum</span>` : inf.i<0 ? `<span class="pill p-ok">Startet ${fmt(inf.st)} um ${inf.h} Uhr</span>` : inf.i<b.queue.length ? `<span class="pill p-ok">Läuft · heute Nr. ${inf.i+1}</span>` : `<span class="pill" style="color:#e5484d">Warteschleife leer</span>`;
+  const status = !b.on ? `<span class="pill">Aus</span>` : !b.start ? `<span class="pill">Kein Startdatum</span>` : inf.i<0 ? `<span class="pill p-ok">Startet ${fmt(inf.st)} um ${inf.h} Uhr</span>` : inf.i<b.queue.length ? `<span class="pill p-ok">Läuft · heute Nr. ${inf.i+1}</span>` : `<span class="pill" style="color:#e5484d">Läuft nicht · Startdatum zu alt</span>`;
   const sw=on=>`<span style="display:inline-block;width:38px;height:22px;border-radius:99px;position:relative;background:${on?'#087A4B':'#3a3a40'};vertical-align:middle"><span style="position:absolute;top:2px;left:${on?'18px':'2px'};width:18px;height:18px;border-radius:50%;background:#fff;transition:left .2s"></span></span>`;
   return `<h1 class="h1">Feed & Battle</h1><p class="sub">Einwand-Battle, Streak und Push-Mitteilungen steuern. Alles wird mit „Speichern“ sofort in der App übernommen.</p>
   <div class="card"><div class="row between"><h3 style="margin:0">Einwand-Battle</h3><div class="row">${status}<button class="btn sm" onclick="bxToggle()">${sw(b.on)} ${b.on?'An':'Aus'}</button></div></div>
     <p class="muted" style="font-size:12.5px;margin:6px 0 14px">Ablauf: Um ${inf.h} Uhr geht der nächste Einwand live → Antworten & Likes bis 0 Uhr → die 2 Antworten mit den meisten Likes kommen ins Finale → Abstimmung bis ${inf.h} Uhr → Sieger 24 Std. im Spotlight, gleichzeitig startet der nächste Einwand.</p>
     <div class="grid g2" style="gap:12px;max-width:520px"><label class="f">Startdatum (erster Einwand)<input class="in" type="date" id="bx-start" value="${esc(b.start||'')}"></label><label class="f">Wechsel jeden Tag um<div class="row" style="flex-wrap:nowrap"><input class="in" type="number" min="0" max="23" id="bx-hour" value="${inf.h}"><span class="muted">Uhr</span></div></label></div>
-    ${b.on&&left<=7?`<div class="demo" style="margin-top:12px">⚠️ Nur noch ${left} Einwand${left===1?'':'e'} in der Warteschleife. Füll nach, damit kein Tag leer bleibt.</div>`:''}
+    ${b.on&&b.start&&inf.i>=b.queue.length&&b.queue.length?`<div class="demo" style="margin-top:12px"><b>Das Battle läuft gerade nicht.</b> Es zählt ab dem Startdatum jeden Tag einen Einwand weiter und ist mit allen ${b.queue.length} durch. Neue Einwände allein reichen dann nicht, es braucht ein neues Startdatum.<div style="margin-top:10px"><button class="btn sm gold-b" onclick="bxNeu(this)">Am ${new Date(bxHeute()+'T12:00:00').toLocaleDateString('de-DE')} neu starten</button></div></div>`:b.on&&left<=7?`<div class="demo" style="margin-top:12px">⚠️ Nur noch ${left} Einwand${left===1?'':'e'} in der Warteschleife. Füll nach, damit kein Tag leer bleibt.</div>`:''}
     <h4 style="margin:18px 0 8px">Warteschleife (${b.queue.length})</h4>
     <div style="display:grid;gap:6px">${b.queue.map((t,k)=>{ const past=inf.i>=0&&k<inf.i, now=k===inf.i;
       return `<div class="row" style="flex-wrap:nowrap;gap:8px;${past?'opacity:.45':''}"><span class="muted" style="width:96px;flex:none;font-size:12px">${now?'<b style="color:#3FBF86">● Heute</b>':past?'gelaufen':fmt(inf.dates[k])}</span><span class="muted" style="width:26px;flex:none;font-size:12px">${k+1}.</span><input class="in" id="bx-q${k}" value="${esc(t)}" style="flex:1"><button class="btn sm" title="Nach oben" onclick="bxMove(${k},-1)">${ic('up')}</button><button class="btn sm" title="Nach unten" onclick="bxMove(${k},1)">${ic('down')}</button><button class="btn sm" title="Entfernen" onclick="bxDel(${k})">${ic('trash')}</button></div>`; }).join('')}</div>
@@ -1972,7 +1981,7 @@ async function render(){
   drawNav(); $('main').innerHTML=(PAGES[route()]||dashboard)();
 }
 window.addEventListener('hashchange',()=>{ render(); window.scrollTo(0,0); });
-setInterval(()=>{ if(SESSION && LOADED && document.visibilityState==='visible' && !document.querySelector('.modal.open') && !['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName)){ loadAll().then(()=>{ if(!document.querySelector('.modal.open')){ drawNav(); $('main').innerHTML=(PAGES[route()]||dashboard)(); } }).catch(()=>{}); } }, 60000);
+setInterval(()=>{ if(SESSION && LOADED && !(D.fxOffen&&route()==='feedx') && document.visibilityState==='visible' && !document.querySelector('.modal.open') && !['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName)){ loadAll().then(()=>{ if(!document.querySelector('.modal.open')){ drawNav(); $('main').innerHTML=(PAGES[route()]||dashboard)(); } }).catch(()=>{}); } }, 60000);
 render();
 
 

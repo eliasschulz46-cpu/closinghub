@@ -1442,7 +1442,8 @@
     function pkCal(){
       if(S.pk.d===null){ pkLoad(); return '<p class="text-sm text-muted mt-8">Live-Calls laden …</p>'; }
       if(Date.now()-S.pk.at>60000) setTimeout(pkLoad,0);
-      return `<div class="mt-8"><h2 class="font-serif text-2xl">Live-Calls</h2><p class="text-muted text-sm">15 Minuten vor Beginn erscheint oben in der App der Live-Hinweis – ein Tipp, und du bist dabei.</p></div>
+      return `<div class="mt-8"><h2 class="font-serif text-2xl">Live-Calls</h2><p class="text-muted text-sm">15 Minuten vor Beginn erscheint oben in der App der Live-Hinweis – ein Tipp, und du bist dabei.</p>
+        <div class="card p-4 mt-4" style="max-width:640px"><p class="font-semibold">Motivations-Call mit Paul</p><p class="text-sm mt-1">Montag bis Freitag von 7:30 bis 7:40 Uhr, außer an deutschen Feiertagen.</p>${ymd(berlin())<'2027-01-04'?'<p class="text-sm text-muted mt-1">Der erste Call ist am Montag, 4. Januar.</p>':''}</div></div>
         ${pkWeek(0)}${pkWeek(1)}
         <div class="pk-legend"><span><i style="background:rgba(217,180,90,.55)"></i>Vortrag mit Partner · ab Plus, Fragen mit Premium</span><span><i style="background:rgba(8,122,75,.45)"></i>Motivations-Call · ab Plus</span><span><i style="background:rgba(64,98,168,.45)"></i>Gastbeitrag · ab Plus</span></div>
         ${pkGastCard()}`;
@@ -1691,7 +1692,7 @@
       document.body.appendChild(d); if(sc&&d.firstElementChild) d.firstElementChild.scrollTop=sc; };
     if(typeof basicBanner==='function'){ basicBanner=function(){ if(!isBasic()||S.bbOff||AB().phase==='angebot'||AB().hinweis) return '';
       return `<div class="card p-3 flex items-center gap-3" style="border-color:rgba(8,122,75,.45);background:rgba(8,122,75,.06)"><span style="font-size:20px"><svg class="ci"><use href="#i-entsperrt"/></svg></span><p class="text-sm flex-1">Du nutzt <b>Basic</b>. Mit Premium genießt du Motivations-Calls, Partner-Vorträge, Offline-Event, Bewerbungen uvm.</p><button class="btn-gold text-xs whitespace-nowrap" style="padding:6px 12px" onclick="APLUS_abOffer()">Ansehen</button><button class="text-muted" onclick="S.bbOff=1;render()" aria-label="Ausblenden"><svg class="ci"><use href="#i-schliessen"/></svg></button></div>`; }; }
-    try{ if(Array.isArray(PLUS_LIST)) PLUS_LIST.splice(0,PLUS_LIST.length,'5 statt 1 Bewerbung pro Monat und Nachweise hochladen','Punkte, Medaillen und Abzeichen im Profil zeigen','Partner-Vorträge, Motivations-Calls und Gastbeiträge live','Punkte-Boost aus der Start-Challenge','Member-Rabatte unserer Partner'); }catch(e){}
+    try{ if(Array.isArray(PLUS_LIST)) PLUS_LIST.splice(0,PLUS_LIST.length,'5 statt 1 Bewerbung pro Monat und Nachweise hochladen','Punkte, Medaillen und Abzeichen im Profil zeigen','Motivations-Call Mo–Fr um 7:30 Uhr, Partner-Vorträge und Gastbeiträge live','Punkte-Boost aus der Start-Challenge','Member-Rabatte unserer Partner'); }catch(e){}
 
     /* Abo-Stand vom Server (Test, Angebot, eingefroren, Glücksrad-Tag) */
     window.APLUS_abLoad=async force=>{ if(!S.member||S.abBusy) return; if(!force&&S.abAt&&Date.now()-S.abAt<300000) return; S.abBusy=1;
@@ -3452,7 +3453,8 @@ html,body{-webkit-tap-highlight-color:transparent}
   if(window.CH_DEMO&&typeof rpc==='function'){ const _rp68=rpc; rpc=function(fn,body){
     if(fn!=='live_kalender') return _rp68.apply(this,arguments);
     return new Promise((ok,no)=>{ const x=new XMLHttpRequest(); x.open('POST',SB_URL+'/rest/v1/rpc/live_kalender'); x.setRequestHeader('apikey',SB_KEY); x.setRequestHeader('Content-Type','application/json');
-      x.onload=()=>{ try{ x.status===200?ok(JSON.parse(x.responseText)):no(new Error('live_kalender '+x.status)); }catch(e){ no(e); } }; x.onerror=()=>no(new Error('live_kalender')); x.send(JSON.stringify(body||{})); }); }; }
+      x.onload=()=>{ try{ x.status===200?ok(JSON.parse(x.responseText)):no(new Error('live_kalender '+x.status)); }catch(e){ no(e); } }; x.onerror=()=>no(new Error('live_kalender')); x.send(JSON.stringify(body||{})); }); };
+    setTimeout(()=>{ if(S.pk&&!(S.pk.d||[]).length){ S.pk.d=null; S.pk.at=0; if(route()==='partner') render(); } },300); }   // Partner-Seite direkt geöffnet: der erste Abruf lief vor dieser Zeile ins Leere
   // 6) Beispiel-Beitrag ohne Aussage zu Geld oder Besitz
   try{ const p=POSTS.find(x=>x.id===201); if(p){ delete p.foto; delete p.img; p.tg=['Dranbleiben','Team'];
     p.t='Vor zwei Jahren hatte ich vor jedem Call Herzklopfen. Heute habe ich zum ersten Mal einen neuen Kollegen eingearbeitet, und er hat seinen ersten Termin gesetzt. 🙌';
@@ -3469,7 +3471,7 @@ html,body{-webkit-tap-highlight-color:transparent}
   const BONUS=()=>nat()?'das Abzeichen deines Partners fürs Profil':'10 % Rabatt auf dein erstes bezahltes Jahr und das Abzeichen deines Partners fürs Profil', WO='Noch keinen? Melde dich bei der Person, durch die du von Salesplace gehört hast. Ist sie Partner, gibt sie dir ihren Code.';
   const da=()=>{ try{ return route()==='einstellungen'&&S.setSub==='mitgliedschaft'; }catch(e){ return false; } };
   async function laden(){ if(busy) return; busy=1; let j=null; try{ j=await rpc('partner_code_stand',{}); }catch(e){} busy=0; at=Date.now(); ST=j&&j.ok?j:{}; if(da()&&!($('pcI')&&$('pcI').value)) render(); }
-  async function einloesen(c){ let j=null; try{ j=await rpc('partner_code_einloesen',{p_code:c}); }catch(e){} if(j&&j.ok){ ST=null; at=0; try{ const m=await rpc('member_ich'); if(m&&m.id&&S.member) Object.assign(S.member,m); }catch(e){} } return j; }
+  async function einloesen(c){ let j=null; try{ j=await rpc('partner_code_einloesen',{p_code:c}); }catch(e){} if(j&&j.ok){ ST=null; at=0; try{ const m=await rpc('member_ich'); if(m&&m.id&&S.member) Object.assign(S.member,m); }catch(e){} try{ ptLoad(); }catch(e){} } return j; }
   function karte(){ if(!S.member||S.member.partner) return ''; if(!ST||Date.now()-at>60000) setTimeout(laden,0); const s=ST||{};
     if(s.partner) return `<div class="card p-4"><p class="font-semibold">Partner-Code von ${E(s.partner)}</p><p class="text-sm text-muted mt-1">Dein Code ist aktiv. Das Abzeichen siehst du in deinem Profil.${nat()?'':' Der Rabatt wird bei der Buchung automatisch abgezogen.'}</p></div>`;
     if(!s.moeglich) return '';
@@ -3489,4 +3491,39 @@ html,body{-webkit-tap-highlight-color:transparent}
     await new Promise(r=>setTimeout(r,3000)); const j=await einloesen(o.c); if(!j) return; try{ localStorage.removeItem(KEY); }catch(e){}
     if(j.ok) msg(`Dein Partner-Code von ${j.partner||'deinem Partner'} ist aktiv.`); else if(j.grund==='falsch') msg('Dein Partner-Code hat nicht gestimmt. Du kannst ihn unter Einstellungen, Mitgliedschaft noch einmal eingeben.'); else if(j.grund==='mitglied') msg(GR.mitglied); }
   try{ const _r=render; render=function(){ const x=_r.apply(this,arguments); if(!lief&&S.member) setTimeout(offen,0); return x; }; }catch(e){}
+})();
+
+/* ===== r75 · Geschenk-Call: Wer über einen Partner kommt, darf einmal 10 Minuten mit ihm sprechen. Hinweis einmal beim Login, danach Karte im Profil ===== */
+(function(){
+  const E=s=>esc(String(s??'')), vor=n=>String(n||'').trim().split(/\s+/)[0]||'deinem Partner'; let G=null, wartet=0;
+  const bild=(n,px,rand)=>`<span style="width:${px}px;height:${px}px;border-radius:50%;overflow:hidden;flex:none;display:block${rand?';border:2px solid #D9B45A':''}">${avatar(n)}</span>`;
+  const akt=()=>!!(G&&G.id&&S.member&&!S.member.partner);
+  async function laden(){ let j=null; try{ j=await rpc('mein_geschenk_call',{}); }catch(e){} G=j&&j.ok&&j.id?j:(j&&j.ok?null:G); if(akt()&&G.status==='offen'&&!G.gesehen&&!G.frei) zeigen(); }
+  try{ const _pl=ptLoad; ptLoad=async function(){ if(S.member&&!window.CH_DEMO) await laden(); return _pl.apply(this,arguments); }; }catch(e){}
+  /* Punkte-Gutscheine: das Geschenk hat eine eigene Karte */
+  try{ const _gl=gsList; gsList=function(l){ return _gl.call(this,G&&G.id?(l||[]).filter(v=>v.id!==G.id):l); }; }catch(e){}
+  const bis=()=>G.gueltig_bis?GS_D(G.gueltig_bis):'';
+  /* Hinweis erst zeigen, wenn kein anderes Fenster offen ist und niemand tippt */
+  function ruhig(){ try{ if(document.hidden||document.getElementById('chsplash')||document.getElementById('pcMsg')||document.getElementById('psheet')||S.player) return false; const m=document.getElementById('modal'); if(!m||m.innerHTML) return false;
+    if(!['feed','profile','forum','jobs','markt','live'].includes(route())) return false; if(document.activeElement&&/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) return false;
+    const e=document.elementFromPoint(innerWidth/2,innerHeight/2); return !!e&&(e===document.body||e===document.documentElement||!!e.closest('#app')); }catch(e){ return false; } }
+  function zeigen(){ if(wartet) return; wartet=1; const t=setInterval(()=>{ if(!akt()||G.status!=='offen'||G.gesehen||G.frei){ clearInterval(t); wartet=0; return; } if(!ruhig()) return; clearInterval(t); wartet=0; G.gesehen=true; rpc('geschenk_call_gesehen',{}).catch(()=>{});
+    const n=G.partner, v=E(vor(n));
+    ptModal(`<div id="gcHin" style="text-align:center" class="space-y-3"><div style="display:flex;justify-content:center">${bild(n,84,1)}</div><h3 class="font-serif" style="font-size:24px;line-height:1.2">Dein Geschenk von ${v}</h3>
+      <p class="text-sm">Du bist über <b>${E(n)}</b> beigetreten und darfst einen <b>Partner-Call</b> einlösen: 10 Minuten persönlich mit ${v}, kostenlos.</p>
+      <button class="btn-gold w-full" onclick="APLUS_gc()">Termin aussuchen</button><button class="btn-ghost w-full" onclick="closeModal()">Später</button>
+      <p class="text-xs text-muted">Du findest das Geschenk auch in deinem Profil.${bis()?` Gültig bis ${bis()}.`:''}</p></div>`); },1500); }
+  const leer=n=>ptModal(`<h3 class="font-serif text-xl">Noch keine Termine</h3><p class="text-sm text-muted">${E(n||'Dein Partner')} hat noch keine Zeiten eingetragen. Dein Geschenk bleibt gespeichert${bis()?` und ist bis ${bis()} gültig`:''}. Schau bald noch einmal in dein Profil.</p><button class="btn-gold w-full" onclick="closeModal()">Alles klar</button>`);
+  /* Das Geschenk wird nur über feste Termine eingelöst, nie „per Nachricht“ */
+  try{ const _ps=ptSlots; ptSlots=async function(id,pid){ const r=await _ps.apply(this,arguments); if(G&&G.id===id){ const m=document.getElementById('modal'); if(m&&/ptRedeemGo\(/.test(m.innerHTML)) leer((PARTNERS.find(p=>p.pid===pid)||{}).n||G.partner); } return r; }; }catch(e){}
+  window.APLUS_gc=()=>{ if(!akt()) return; if(!G.frei) return ptSlots(G.id,G.pid);
+    const ps=PARTNERS.filter(p=>p.real&&p.pid&&p.calls); if(!ps.length) return leer('Zurzeit');
+    ptModal(`<h3 class="font-serif text-xl">Geschenk-Call einlösen</h3><p class="text-sm text-muted">Wähl einen Partner für deinen 10-Minuten-Call.</p>${ps.map(p=>`<button class="w-full flex items-center gap-3 p-3 rounded-xl border border-line text-left hover:border-gold" onclick="ptSlots(${G.id},${p.pid})">${bild(p.n,40)}<span><b class="block text-sm">${E(p.n)}</b><span class="text-xs text-muted">${E(p.bereich||p.s)}</span></span></button>`).join('')}`); };
+  function karte(){ if(!akt()) return ''; const n=G.partner||G.wahl, t=G.termin, w=(titel,text,knopf)=>`<div id="gcKarte" class="card p-4 mt-5" style="background:linear-gradient(135deg,rgba(217,180,90,.18),rgba(8,122,75,.10));border-color:rgba(217,180,90,.6)"><div class="flex items-center gap-3">${t||n?bild((t&&t.partner)||n,52):''}<div class="min-w-0"><p class="font-semibold">${titel}</p><p class="text-xs text-muted">${text}</p></div></div>${knopf}</div>`,
+      kn=x=>`<button class="btn-gold w-full text-sm mt-3" onclick="APLUS_gc()">${x}</button>`, g=bis()?`<br>gültig bis ${bis()}`:'';
+    if(G.status==='offen') return G.frei?w('Dein Geschenk-Call','10 Minuten mit einem Partner deiner Wahl'+g,kn('Partner aussuchen')):w(`Dein Geschenk von ${E(vor(n))}`,`10-Minuten-Call mit ${E(n)}${g}`,kn('Termin aussuchen'));
+    if(G.status==='warteschlange') return w(`Warteliste bei ${E(G.wahl||n||'deinem Partner')}`,'Sobald ein Termin frei ist, kannst du ihn hier buchen.'+g,kn(G.frei?'Partner aussuchen':'Termine ansehen'));
+    if(G.status==='gebucht'&&t&&new Date(t.start).getTime()>Date.now()-36e5) return w(`Call mit ${E(t.partner)}`,GS_DT(t.start),`<div class="flex gap-2 mt-3">${t.link?`<a class="btn-gold text-sm text-center" style="flex:1" href="${E(t.link)}" target="_blank" rel="noopener">Link zum Call</a>`:''}${new Date(t.start)-Date.now()>24*3600e3?`<button class="btn-ghost text-sm" style="flex:1" onclick="ptCancel(${+t.id},this)">Absagen</button>`:''}</div>${t.link?'':'<p class="text-xs text-muted mt-2">Den Link schickt dir dein Partner im Chat.</p>'}`);
+    return ''; }
+  try{ const _pp=PAGES.profile; PAGES.profile=function(){ const h=_pp.apply(this,arguments); try{ const k=karte(); if(!k) return h; const i=h.indexOf('<div class="card p-4 mt-5" id="skcard">'); return i<0?h.replace('<div class="mt-7">',()=>k+'<div class="mt-7">'):h.slice(0,i)+k+h.slice(i); }catch(e){ return h; } }; }catch(e){}
 })();

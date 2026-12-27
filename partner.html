@@ -115,7 +115,7 @@ let SESSION=null; try{ SESSION=JSON.parse(store.get(SKEY)); }catch(e){}
 const keep=s=>{ SESSION=s; store.set(SKEY, s?JSON.stringify(s):null); };
 let ME=null, GUESTS=[], authMode='login', MSG='';
 let TAB='profil', KONTAKT, MSGS, THREAD=null;   // KONTAKT/MSGS bleiben undefined, solange die Datenbank dafür noch nicht eingerichtet ist
-let PCODE=null;
+let PCODE=null, GCALLS=null;
 let PROV, CALLS, FREI, MELD, STAT, LIVE, LVA={};
 let VOR, VED=null, CAL;   // Runde 48: eigene Vorträge (VED: null = kein Formular, 0 = neu, Zahl = bearbeiten), Buchungslink   // LIVE: eigene Live-Calls (Runde 45), LVA: Ausfalltage in Bearbeitung                     // Runde 17: undefined = Datenbank noch nicht eingerichtet
 
@@ -256,7 +256,7 @@ async function load(){
   if(ME&&ME.status==='aktiv'){
     try{ const k=await api(`partners?select=kontakt&id=eq.${ME.id}`); KONTAKT=(k&&k[0]&&k[0].kontakt)||{}; }catch(e){}
     try{ MSGS=(await api('partner_messages?select=*&order=created_at.asc'))||[]; }catch(e){}
-    CALLS=undefined; FREI=undefined; MELD=undefined; STAT=undefined; PROV=undefined; PCODE=null;
+    CALLS=undefined; FREI=undefined; MELD=undefined; STAT=undefined; PROV=undefined; PCODE=null; GCALLS=null;
     try{ const c=await api('rpc/partner_calls',{method:'POST',body:{}}); if(c&&c.ok) CALLS=c; }catch(e){}
     LIVE=undefined; LVA={}; try{ const l=await api('rpc/partner_live_liste',{method:'POST',body:{}}); if(l&&l.ok) LIVE=l.events||[]; }catch(e){}
     VOR=undefined; VED=null; try{ const v=await api('rpc/partner_vortraege',{method:'POST',body:{}}); if(v&&v.ok) VOR=v.events||[]; }catch(e){}
@@ -266,6 +266,7 @@ async function load(){
     try{ STAT=await api('rpc/partner_statistik',{method:'POST',body:{}}); }catch(e){}
     try{ const v=await api('rpc/partner_provision',{method:'POST',body:{}}); if(v&&v.ok) PROV=v; }catch(e){}
     try{ const v=await api('rpc/partner_mein_code',{method:'POST',body:{}}); if(v&&v.ok) PCODE=v; }catch(e){}
+    await gcLaden();
   }
 }
 
@@ -588,8 +589,9 @@ function callsHtml(){
     <div class="row" style="margin-top:10px"><button type="button" class="btn sm" onclick="SLOTS.push({d:2,t:'18:00'});$('slotlist').innerHTML=slotRows()">+ Zeitfenster</button></div>
     <div class="row" style="margin-top:16px"><button class="btn go" onclick="saveCalls(this)">Einstellungen speichern</button></div>
     <h2 style="font-size:17px;margin-top:22px">Gebuchte Calls</h2>
-    ${kommend.length?kommend.map(b=>`<div class="lst"><span><b>${dt(b.start)}</b> · ${esc(b.name||'Mitglied')} <span class="muted">· ${esc(b.nr)}</span></span><button class="btn sm" onclick="callSet(${b.id},'abgesagt',this)">Absagen</button></div>`).join(''):'<p class="muted">Keine anstehenden Calls.</p>'}
-    ${offen.length?`<p class="muted" style="margin-top:10px">Bitte kurz eintragen, wie diese Calls gelaufen sind:</p>`+offen.map(b=>`<div class="lst"><span><b>${dt(b.start)}</b> · ${esc(b.name||'Mitglied')}</span><span class="row"><button class="btn sm go" onclick="callSet(${b.id},'erledigt',this)">Hat stattgefunden</button><button class="btn sm" onclick="callSet(${b.id},'nicht_erschienen',this)">Nicht erschienen</button></span></div>`).join(''):''}
+    ${GCALLS?'<p class="muted" style="margin:4px 0 8px">Wer über deinen Link oder Code kommt, bekommt einen 10-Minuten-Call mit dir geschenkt.</p>':''}
+    ${kommend.length?kommend.map(b=>`<div class="lst"><span><b>${dt(b.start)}</b> · ${esc(b.name||'Mitglied')} <span class="muted">· ${esc(b.nr)}</span>${gcArt(b)}</span><button class="btn sm" onclick="callSet(${b.id},'abgesagt',this)">Absagen</button></div>`).join(''):'<p class="muted">Keine anstehenden Calls.</p>'}
+    ${offen.length?`<p class="muted" style="margin-top:10px">Bitte kurz eintragen, wie diese Calls gelaufen sind:</p>`+offen.map(b=>`<div class="lst"><span><b>${dt(b.start)}</b> · ${esc(b.name||'Mitglied')}${gcArt(b)}</span><span class="row"><button class="btn sm go" onclick="callSet(${b.id},'erledigt',this)">Hat stattgefunden</button><button class="btn sm" onclick="callSet(${b.id},'nicht_erschienen',this)">Nicht erschienen</button></span></div>`).join(''):''}
     ${alt.length?`<details style="margin-top:10px"><summary class="muted" style="cursor:pointer">Letzte Calls</summary>${alt.map(b=>`<div class="lst"><span>${dt(b.start)} · ${esc(b.name||'Mitglied')}</span><span class="pill">${ST[b.status]||b.status}</span></div>`).join('')}</details>`:''}
     <p class="muted" style="margin-top:12px;font-size:12px">Musst du einen Call absagen, dann bitte mindestens 24 Stunden vorher. Der Gutschein des Mitglieds bleibt gültig, und es wird bevorzugt neu eingeplant. Erscheint ein Mitglied nicht, verfällt sein Gutschein. Calls zeichnest du nicht auf.</p>`;
 }
@@ -602,16 +604,18 @@ async function saveCalls(b){
   b.disabled=true;
   try{ const j=await api('rpc/partner_call_einstellungen',{method:'POST',body:{p_limit:lim,p_slots:sl,p_link:link||null}});
     if(!j||!j.ok) throw new Error(j&&j.grund==='link'?'Link ungültig':'Speichern nicht möglich');
-    const c=await api('rpc/partner_calls',{method:'POST',body:{}}); if(c&&c.ok) CALLS=c; SLOTS=null; $('calls').innerHTML=callsHtml(); $('nav').innerHTML=navHtml();
+    const c=await api('rpc/partner_calls',{method:'POST',body:{}}); if(c&&c.ok) CALLS=c; await gcLaden(); SLOTS=null; $('calls').innerHTML=callsHtml(); $('nav').innerHTML=navHtml();
     toast(j.ab?'Gespeichert. Das neue Wochenlimit gilt ab '+deDate(j.ab)+'.':'Gespeichert'); }
   catch(e){ toast('Das hat nicht geklappt: '+e.message); b.disabled=false; }
 }
+async function gcLaden(){ try{ const g=await api('rpc/partner_geschenk_calls',{method:'POST',body:{}}); if(Array.isArray(g)) GCALLS=g; }catch(e){} }
+const gcArt=b=>GCALLS?(GCALLS.includes(b.id)?' <span class="pill ok">Geschenk-Call</span>':' <span class="pill">Punkte-Gutschein</span>'):'';
 async function callSet(id,st,b){
   if(st==='abgesagt'){ const x=(CALLS.buchungen||[]).find(z=>z.id===id); const kurz=x&&new Date(x.start)-new Date()<24*3600e3;
     if(!confirm(kurz?'Der Call ist in weniger als 24 Stunden. Laut Vertrag sagst du mindestens 24 Stunden vorher ab. Trotzdem absagen?':'Diesen Call absagen? Das Mitglied wird benachrichtigt und bevorzugt neu eingeplant.')) return; }
   b.disabled=true;
   try{ const j=await api('rpc/partner_call_status',{method:'POST',body:{p_buchung:id,p_status:st}}); if(!j||!j.ok) throw new Error('nicht möglich');
-    const c=await api('rpc/partner_calls',{method:'POST',body:{}}); if(c&&c.ok) CALLS=c; $('calls').innerHTML=callsHtml(); $('nav').innerHTML=navHtml(); toast('Gespeichert'); }
+    const c=await api('rpc/partner_calls',{method:'POST',body:{}}); if(c&&c.ok) CALLS=c; await gcLaden(); $('calls').innerHTML=callsHtml(); $('nav').innerHTML=navHtml(); toast('Gespeichert'); }
   catch(e){ toast('Das hat nicht geklappt'); b.disabled=false; }
 }
 
