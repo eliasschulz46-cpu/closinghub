@@ -407,7 +407,7 @@ html.vlock{overflow:hidden}
 .stamp{display:none;position:absolute;right:-4px;bottom:34px;z-index:3;transform:rotate(-9deg);color:var(--deal);border:3px solid currentColor;border-radius:8px;padding:8px 14px 6px;text-align:center;font-weight:900;font-variation-settings:"wdth" 75;mix-blend-mode:multiply;pointer-events:none;background:rgba(255,255,255,.35)}
 .stamp b{display:block;font-size:30px;line-height:1;letter-spacing:.02em}
 .stamp span{display:block;font-size:13px;font-weight:700;margin-top:4px}
-.contract.done .stamp{display:block;animation:stamp .5s var(--ease) forwards}
+.contract.done:not(.wartet) .stamp{display:block;animation:stamp .5s var(--ease) forwards}
 @keyframes stamp{0%{opacity:0;transform:rotate(-9deg) scale(1.6);filter:blur(2px)}60%{opacity:1;transform:rotate(-9deg) scale(.96);filter:blur(0)}100%{opacity:.92;transform:rotate(-9deg) scale(1)}}
 .contract.done .consent,.contract.done .c-foot,.contract.done .pad-tools,.contract.done .pad .hint{display:none}
 .contract.done .blank input{border-bottom-color:transparent}
@@ -1257,7 +1257,8 @@ footer button:hover,footer a:hover{color:var(--ink);text-decoration:underline}
 .hv-vid:hover{border-color:var(--ink)}
 .vbox{position:fixed;inset:0;z-index:95;background:rgba(8,14,24,.82);display:grid;place-items:center;padding:20px}
 .vbox[hidden]{display:none}
-.vbox-in{position:relative;width:min(420px,100%);aspect-ratio:9/16;max-height:88vh}
+.vbox-in{position:relative;width:min(1280px,100%,calc((100vh - 104px) * 16 / 9));aspect-ratio:16/9}
+@media (max-width:760px) and (orientation:portrait){.vbox-in{width:min(420px,100%,calc((100vh - 104px) * 9 / 16));aspect-ratio:9/16}}
 .vbox video{width:100%;height:100%;border-radius:16px;background:#000;object-fit:contain}
 .vbox-x{position:absolute;right:-6px;top:-44px;width:36px;height:36px;border-radius:50%;border:0;background:#fff;color:var(--ink);font-size:16px;cursor:pointer}
 /* Partner v3 */
@@ -1364,7 +1365,7 @@ footer button:hover,footer a:hover{color:var(--ink);text-decoration:underline}
         <p class="hv-pv">10&nbsp;% Provision pro Abschluss</p>
         <span class="hv-go">Bewerben</span>
       </article>
-      <button class="hv-vid" type="button" id="hvVid"><i><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg></i><span><b>Vorstellungsvideo</b><small>2 Min. ansehen</small></span></button>
+      <button class="hv-vid" type="button" id="hvVid"><i><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg></i><span><b>Vorstellungsvideo</b><small>50 Sek. ansehen</small></span></button>
     </div>
   </div>
 </section>
@@ -1441,7 +1442,7 @@ footer button:hover,footer a:hover{color:var(--ink);text-decoration:underline}
         <ol class="df-steps"><li>Ausfüllen</li><li>Unterschreiben</li><li>Zugang am 3.&nbsp;Januar per Mail</li></ol>
         <form class="contract" id="wl" novalidate aria-labelledby="c-title">
       <div class="c-head">
-        <div><h3 id="c-title">Day-One-Vereinbarung</h3><p>Dein Eintrag in die Warteliste. Kostenlos, keine Zahlungsdaten.</p></div>
+        <div><h3 id="c-title">Day-One-Vereinbarung</h3><p>Dein Eintrag in die Warteliste. Kostenlos, keine Zahlungsdaten. Du bestätigst ihn mit einem Klick in deiner Mail.</p></div>
         <span class="seal" data-seal="Day One" style="display:block"></span>
       </div>
       <div class="pkg" id="pkg"><span id="pkg-t">Gewähltes Paket: Plus</span><button type="button" class="link" id="pkg-reset">Zurück zu Day One</button></div>
@@ -1485,7 +1486,7 @@ footer button:hover,footer a:hover{color:var(--ink);text-decoration:underline}
       </div>
 
       <div class="thanks" aria-live="polite">
-        <p id="t-text">Du stehst auf der Warteliste. Am 3.&nbsp;Januar bekommst du eine Mail mit deinem Zugang.</p>
+        <p id="t-text">Fast geschafft. Bestätige jetzt deine E-Mail-Adresse.</p>
         <p style="font-size:15px;color:var(--ink-2);margin-top:8px">Tipp: Hol deine Closer- und Setter-Kontakte dazu, solange es noch Day-One-Plätze gibt.</p>
         <div class="share">
           <a class="btn btn-s" href="#" id="t-wa" target="_blank" rel="noopener">Kollegen per WhatsApp einladen</a>
@@ -1601,7 +1602,7 @@ footer button:hover,footer a:hover{color:var(--ink);text-decoration:underline}
   </div>
 </section>
 </main>
-<div class="vbox" id="vbox" role="dialog" aria-modal="true" aria-label="Vorstellungsvideo" hidden><div class="vbox-in"><button type="button" class="vbox-x" aria-label="Video schließen">✕</button><video id="vboxV" controls playsinline preload="none" poster="assets/video/vorstellung.jpg" src="assets/video/vorstellung.mp4"></video></div></div>
+<div class="vbox" id="vbox" role="dialog" aria-modal="true" aria-label="Vorstellungsvideo" hidden><div class="vbox-in"><button type="button" class="vbox-x" aria-label="Video schließen">✕</button><video id="vboxV" controls playsinline preload="none" data-quer="assets/video/app-vorschau-quer" data-hoch="assets/video/app-vorschau-hoch"></video></div></div>
 
 <footer>
   <div class="wrap">
@@ -1636,6 +1637,11 @@ footer button:hover,footer a:hover{color:var(--ink);text-decoration:underline}
 </div>
 
 <!-- ===================== MODALS ===================== -->
+<div class="modal" id="m-best" role="dialog" aria-modal="true" aria-labelledby="mb-t"><div class="box"><button class="x" type="button" data-close aria-label="Schließen">×</button>
+  <h3 id="mb-t">E-Mail bestätigen</h3>
+  <p id="mb-p" aria-live="polite">Ein Klick fehlt noch, dann stehst du auf der Warteliste.</p>
+  <button class="btn btn-l" type="button" id="mb-btn" style="margin-top:16px">Jetzt bestätigen</button>
+</div></div>
 <div class="modal" id="m-kontakt" role="dialog" aria-modal="true" aria-labelledby="mk-t"><div class="box"><button class="x" type="button" data-close aria-label="Schließen">×</button>
   <h3 id="mk-t">Stellenangebot einreichen</h3>
   <p style="margin-bottom:12px">Du suchst Closer oder Setter? Beschreib kurz deinen Job, wir melden uns bei dir.</p>
@@ -1673,7 +1679,7 @@ footer button:hover,footer a:hover{color:var(--ink);text-decoration:underline}
   <p>Stand: 22.11.2026</p>
   <h4>Wer ist verantwortlich?</h4><p>New Wave Social LLC (Salesplace), 30 N Gould St, Ste N, Sheridan, WY 82801, USA, info@salesplace.de</p>
   <h4>Welche Daten erheben wir?</h4>
-  <p><b>Warteliste:</b> Vorname, E-Mail-Adresse und dein gewähltes Paket. Deine Unterschrift bleibt in deinem Browser und wird nicht gespeichert.</p>
+  <p><b>Warteliste:</b> Vorname, E-Mail-Adresse und dein gewähltes Paket sowie der Zeitpunkt deiner Bestätigung. Ohne Bestätigung löschen wir die Angaben nach 72&nbsp;Stunden, spätestens bei der nächsten Anmeldung danach. Zum Schutz vor Missbrauch speichern wir einen verschlüsselten Prüfwert deiner IP-Adresse für etwa 48&nbsp;Stunden. Deine Unterschrift bleibt in deinem Browser und wird nicht gespeichert.</p>
   <p><b>Mitglieder:</b> E-Mail-Adresse, Zugangsdaten, die Angaben in deinem Profil und alles, was du in der App einstellst, zum Beispiel Beiträge, Kommentare, Forumsfragen und Bewerbungen.</p>
   <p><b>Auftraggeber:</b> Firma, Name, E-Mail-Adresse, Telefonnummer und deine Jobbeschreibung. Wenn du das Auftraggeber-Portal nutzt, zusätzlich deine Zugangsdaten und die Angaben zu deinem Unternehmen.</p>
   <p><b>Partner:</b> E-Mail-Adresse, Zugangsdaten und die Angaben in deinem Partnerprofil, zum Beispiel Name, Foto, Vorstellung und Angebote. Lädst du Gäste ein, speichern wir deren Namen und E-Mail-Adresse. Bitte lade nur Personen ein, die damit einverstanden sind.</p>
@@ -1867,11 +1873,54 @@ $$('[data-abo]').forEach(a=>a.addEventListener('click',()=>setAbo(a.dataset.abo)
 $('#pkg-reset').addEventListener('click',()=>setAbo('dayone'));
 $$('[data-rolle]').forEach(a=>a.addEventListener('click',()=>{$('#f-rolle').value=a.dataset.rolle;setAbo('dayone')}));
 
+/* ---------- Schutz vor Bots (Runde 69): kleine Rechenaufgabe im Hintergrund, Eintrag zählt erst nach Bestätigung per Mail ---------- */
+const wl=async b=>{const r=await fetch(`${SB_URL}/functions/v1/warteliste`,{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:JSON.stringify(b)});return r.json()};
+const WL_TEXT={email:'Diese E-Mail-Adresse sieht nicht richtig aus. Prüf sie bitte.',wegwerf:'Mit Wegwerf-Adressen geht es leider nicht. Nimm bitte deine normale E-Mail-Adresse.',domain:'Zu dieser E-Mail-Adresse gibt es kein Postfach. Prüf sie bitte auf Tippfehler.',
+  name:'Trag bitte nur deinen Vornamen ein, ohne Zahlen oder Sonderzeichen.',voll:'Alle Day-One-Plätze sind vergeben.',zu:'Die Warteliste ist gerade geschlossen. Schau bald wieder vorbei.',
+  domain_oft:'Mit dieser E-Mail-Domain gab es heute schon viele Anmeldungen. Versuch es morgen nochmal oder nimm eine andere Adresse.',
+  zu_oft:'Von deinem Anschluss kamen gerade viele Anmeldungen. Versuch es in einer Stunde nochmal.',viel_los:'Gerade tragen sich sehr viele ein. Versuch es in einer Stunde nochmal.',
+  mail:'Die Bestätigungs-Mail ging nicht raus. Versuch es bitte gleich nochmal.',aufgabe:'Das hat zu lange gedauert. Klick bitte nochmal auf den Knopf.',technik:'Das hat nicht geklappt. Prüf deine Verbindung und versuch es gleich nochmal.'};
+function wlRechner(){
+  const K=[],H0=[];const teil=x=>(x-Math.floor(x))*4294967296|0;for(let n=2,i=0;i<64;n++){let p=1;for(let k=2;k*k<=n;k++)if(n%k===0){p=0;break}if(p){if(i<8)H0[i]=teil(Math.sqrt(n));K[i++]=teil(Math.cbrt(n))}}
+  const W=new Int32Array(64);
+  const kopf=t=>{const l=t.length,N=((l+8)>>6)+1,M=new Int32Array(N*16);for(let i=0;i<l;i++)M[i>>2]|=t.charCodeAt(i)<<(24-(i%4)*8);M[l>>2]|=128<<(24-(l%4)*8);M[N*16-1]=l*8;
+    let h=H0.slice();for(let o=0;o<M.length;o+=16){let [a,b,c,d,e,f,g,z]=h;for(let i=0;i<64;i++){if(i<16)W[i]=M[o+i];else{const x=W[i-15],y=W[i-2];W[i]=(W[i-16]+((x>>>7|x<<25)^(x>>>18|x<<14)^x>>>3)+W[i-7]+((y>>>17|y<<15)^(y>>>19|y<<13)^y>>>10))|0}
+      const t1=(z+((e>>>6|e<<26)^(e>>>11|e<<21)^(e>>>25|e<<7))+(e&f^~e&g)+K[i]+W[i])|0,t2=(((a>>>2|a<<30)^(a>>>13|a<<19)^(a>>>22|a<<10))+(a&b^a&c^b&c))|0;z=g;g=f;f=e;e=(d+t1)|0;d=c;c=b;b=a;a=(t1+t2)|0}
+      h=[h[0]+a|0,h[1]+b|0,h[2]+c|0,h[3]+d|0,h[4]+e|0,h[5]+f|0,h[6]+g|0,h[7]+z|0]}return h[0]>>>0};
+  return (t,s,von,bis)=>{for(let n=von;n<bis;n++)if(Math.clz32(kopf(t+':'+n))>=s)return n;return -1};
+}
+let wlAuf=null;
+function wlVor(){return wlAuf={seit:Date.now(),p:(async()=>{
+  const j=await wl({aktion:'aufgabe'});if(!j.ok)throw new Error('aufgabe');
+  const fertig=n=>({aufgabe:j.aufgabe,loesung:String(n),at:Date.now()});
+  try{return await new Promise((ok,no)=>{const u=URL.createObjectURL(new Blob([`const f=(${wlRechner})();onmessage=e=>postMessage(f(e.data[0],e.data[1],0,1e9))`],{type:'text/javascript'})),w=new Worker(u);
+    w.onmessage=e=>{w.terminate();URL.revokeObjectURL(u);ok(fertig(e.data))};w.onerror=e=>{w.terminate();no(e)};w.postMessage([j.aufgabe,j.schwere])})}
+  catch(x){const f=wlRechner();for(let v=0;;v+=4000){const n=f(j.aufgabe,j.schwere,v,v+4000);if(n>=0)return fertig(n);await new Promise(r=>setTimeout(r))}}
+})().catch(e=>{wlAuf=null;throw e})}}
+async function wlLoesen(){
+  if(!wlAuf||Date.now()-wlAuf.seit>12*60e3)wlVor();
+  const a=wlAuf,r=await a.p,rest=3200-(Date.now()-a.seit);if(rest>0)await new Promise(ok=>setTimeout(ok,rest));wlAuf=null;return r;
+}
+form.addEventListener('focusin',()=>{if(!wlAuf)wlVor().p.catch(()=>{})});
+form.addEventListener('pointerdown',()=>{if(!wlAuf)wlVor().p.catch(()=>{})});
+/* Klick aus der Mail: Der Link öffnet nur dieses Fenster, bestätigt wird erst per Knopf (Mail-Programme rufen Links oft selbst auf) */
+function wlBest(){
+  const m=/^#bestaetigen=([a-f0-9]{64})$/.exec(location.hash);if(!m)return;const token=m[1];history.replaceState(null,'',location.pathname+location.search);
+  const box=$('#m-best'),p=$('#mb-p'),h=$('#mb-t'),b=$('#mb-btn');b.style.display='';b.disabled=false;b.textContent='Jetzt bestätigen';box.classList.add('open');b.focus();
+  b.onclick=async()=>{b.disabled=true;b.textContent='Wird bestätigt …';
+    try{const j=await wl({aktion:'bestaetigen',token});
+      if(j.ok){h.textContent=j.abo==='dayone'?'Du bist Day One':'Du stehst auf der Warteliste';p.textContent=`Alles bestätigt, ${j.name}. Am 3. Januar bekommst du eine Mail mit deinem Zugang.`;b.style.display='none';pollCount();return}
+      if(j.grund==='voll'){h.textContent='Alle Plätze vergeben';p.textContent='Die Day-One-Plätze waren leider schneller weg. Du kannst Salesplace ab dem 3. Januar kostenlos mit Basic nutzen.';b.style.display='none';return}
+      if(j.grund==='abgelaufen'){h.textContent='Der Link gilt nicht mehr';p.textContent='Trag dich einfach nochmal ein, dann bekommst du eine neue Mail.';b.disabled=false;b.textContent='Neu eintragen';b.onclick=()=>{box.classList.remove('open');form.scrollIntoView({block:'center'})};return}
+      throw 0}
+    catch(x){b.disabled=false;b.textContent='Nochmal versuchen';p.textContent='Das hat nicht geklappt. Prüf deine Verbindung und versuch es nochmal.'}};
+}
+wlBest();addEventListener('hashchange',wlBest);
+
 form.addEventListener('submit',async e=>{
   e.preventDefault();showErr('');
   [nameIn,mailIn].forEach(i=>i.removeAttribute('aria-invalid'));
   const d=Object.fromEntries(new FormData(form));
-  if(d.website)return;
   if(!d.name||!d.name.trim()){nameIn.setAttribute('aria-invalid','true');nameIn.focus();return showErr('Trag deinen Vornamen ein.')}
   if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test((d.email||'').trim())){mailIn.setAttribute('aria-invalid','true');mailIn.focus();return showErr('Diese E-Mail-Adresse sieht unvollständig aus. Prüf sie bitte.')}
   if(ink<40){pad.classList.add('bad');pad.scrollIntoView({block:'center',behavior:reduce?'auto':'smooth'});return showErr('Es fehlt noch deine Unterschrift. Unterschreib im Feld oder tipp auf „Mit meinem Namen unterschreiben“.')}
@@ -1880,17 +1929,14 @@ form.addEventListener('submit',async e=>{
   const name=d.name.trim(), email=d.email.trim().toLowerCase(), abo=d.abo||'dayone';
   const QUELLE=(()=>{try{const pt=localStorage.getItem('ch_partner'),at=+localStorage.getItem('ch_partner_at');if(pt&&/^\d{1,6}$/.test(pt)&&at&&Date.now()-at<=30*864e5)return 'partner:'+pt+'@'+at;const c=localStorage.getItem('ch_ref');return c?'einladung:'+c:'landingpage'}catch(e){return 'landingpage'}})();
   try{
-    let r=await sb('waitlist',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({name,email,abo,quelle:QUELLE})});
-    if(!r.ok&&r.status!==409&&QUELLE!=='landingpage'){r=await sb('waitlist',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({name,email,abo,quelle:'landingpage'})})}
-    if(!r.ok&&r.status!==409)throw new Error('save');
-    if(WEBHOOK){fetch(WEBHOOK,{method:'POST',mode:'no-cors',body:new URLSearchParams({name,email,abo,rolle:d.rolle,quelle:QUELLE,zeit:new Date().toISOString()})}).catch(()=>{})}
-    await pollCount();
-    $('#t-nr').textContent=abo==='dayone'&&TAKEN?`Day One Nr. ${TAKEN}`:(abo==='dayone'?'Day One':PKG[abo]);
-    $('#t-text').textContent=`Du stehst auf der Warteliste, ${name}. Am 3. Januar bekommst du eine Mail an ${email}.`;
+    const {aufgabe,loesung}=await wlLoesen();
+    const j=await wl({aktion:'eintragen',aufgabe,loesung,name,email,abo,quelle:QUELLE,website:d.website||'',zustimmung:true});
+    if(!j.ok){ wlVor(); btn.disabled=false; btn.textContent=btnLabel(); if(j.grund==='email'||j.grund==='wegwerf'||j.grund==='domain')mailIn.setAttribute('aria-invalid','true'); if(j.grund==='name')nameIn.setAttribute('aria-invalid','true'); return showErr(WL_TEXT[j.grund]||WL_TEXT.technik); }
+    $('#t-text').textContent=`Fast geschafft, ${name}. Wir haben eine Mail an ${email} geschickt. Klick darin auf „E-Mail bestätigen“, erst dann ist dein Platz sicher. Nichts da? Schau auch im Spam-Ordner nach.`;
     $('#t-wa').href='https://wa.me/?text='+encodeURIComponent('Schau dir Salesplace an, die Plattform für Closer, Setter und Vertriebler. Die ersten 250 sind das erste Jahr gratis dabei: https://salesplace.de');
     form.querySelectorAll('.blank input').forEach(i=>i.style.width=(i.value.length+1)+'ch');
     form.querySelectorAll('input').forEach(i=>{i.readOnly=true});$('#f-rolle').disabled=true;
-    form.classList.add('done');updDock();
+    form.classList.add('done','wartet');updDock();
   }catch(x){btn.disabled=false;btn.textContent=btnLabel();showErr('Das hat nicht geklappt. Prüf deine Verbindung und versuch es gleich nochmal.')}
 });
 $('#shareBtn').addEventListener('click',async function(){
@@ -2172,7 +2218,8 @@ document.fonts&&document.fonts.ready.then(sizePad);
 /* ===== v3: Vorstellungsvideo ===== */
 (function(){ const b=document.getElementById('hvVid'), m=document.getElementById('vbox'), v=document.getElementById('vboxV'); if(!b||!m||!v) return;
   const close=()=>{ v.pause(); m.hidden=true; document.documentElement.classList.remove('vlock'); b.focus(); };
-  b.addEventListener('click',()=>{ m.hidden=false; document.documentElement.classList.add('vlock'); const p=v.play(); if(p&&p.catch) p.catch(()=>{}); m.querySelector('.vbox-x').focus(); });
+  const quelle=()=>{ const d=matchMedia('(max-width:760px) and (orientation:portrait)').matches?v.dataset.hoch:v.dataset.quer; if(v.dataset.an!==d){ v.dataset.an=d; v.poster=d+'.jpg'; v.src=d+'.mp4'; } };   /* Hochformat fürs Handy, Querformat für den Rest */
+  b.addEventListener('click',()=>{ quelle(); m.hidden=false; document.documentElement.classList.add('vlock'); const p=v.play(); if(p&&p.catch) p.catch(()=>{}); m.querySelector('.vbox-x').focus(); });
   m.addEventListener('click',e=>{ if(e.target===m||e.target.closest('.vbox-x')) close(); });
   document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&!m.hidden) close(); });
 })();

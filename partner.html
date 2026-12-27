@@ -115,6 +115,7 @@ let SESSION=null; try{ SESSION=JSON.parse(store.get(SKEY)); }catch(e){}
 const keep=s=>{ SESSION=s; store.set(SKEY, s?JSON.stringify(s):null); };
 let ME=null, GUESTS=[], authMode='login', MSG='';
 let TAB='profil', KONTAKT, MSGS, THREAD=null;   // KONTAKT/MSGS bleiben undefined, solange die Datenbank dafür noch nicht eingerichtet ist
+let PCODE=null;
 let PROV, CALLS, FREI, MELD, STAT, LIVE, LVA={};
 let VOR, VED=null, CAL;   // Runde 48: eigene Vorträge (VED: null = kein Formular, 0 = neu, Zahl = bearbeiten), Buchungslink   // LIVE: eigene Live-Calls (Runde 45), LVA: Ausfalltage in Bearbeitung                     // Runde 17: undefined = Datenbank noch nicht eingerichtet
 
@@ -255,7 +256,7 @@ async function load(){
   if(ME&&ME.status==='aktiv'){
     try{ const k=await api(`partners?select=kontakt&id=eq.${ME.id}`); KONTAKT=(k&&k[0]&&k[0].kontakt)||{}; }catch(e){}
     try{ MSGS=(await api('partner_messages?select=*&order=created_at.asc'))||[]; }catch(e){}
-    CALLS=undefined; FREI=undefined; MELD=undefined; STAT=undefined; PROV=undefined;
+    CALLS=undefined; FREI=undefined; MELD=undefined; STAT=undefined; PROV=undefined; PCODE=null;
     try{ const c=await api('rpc/partner_calls',{method:'POST',body:{}}); if(c&&c.ok) CALLS=c; }catch(e){}
     LIVE=undefined; LVA={}; try{ const l=await api('rpc/partner_live_liste',{method:'POST',body:{}}); if(l&&l.ok) LIVE=l.events||[]; }catch(e){}
     VOR=undefined; VED=null; try{ const v=await api('rpc/partner_vortraege',{method:'POST',body:{}}); if(v&&v.ok) VOR=v.events||[]; }catch(e){}
@@ -264,6 +265,7 @@ async function load(){
     try{ MELD=(await api('partner_meldungen?select=*&order=id.desc'))||[]; }catch(e){}
     try{ STAT=await api('rpc/partner_statistik',{method:'POST',body:{}}); }catch(e){}
     try{ const v=await api('rpc/partner_provision',{method:'POST',body:{}}); if(v&&v.ok) PROV=v; }catch(e){}
+    try{ const v=await api('rpc/partner_mein_code',{method:'POST',body:{}}); if(v&&v.ok) PCODE=v; }catch(e){}
   }
 }
 
@@ -280,6 +282,8 @@ function portal(){
   <div class="nav" id="nav">${navHtml()}</div>
   ${sec('empfehlung',`<div class="card"><div class="row" style="justify-content:space-between"><div style="min-width:0;flex:1"><b>Dein Empfehlungslink</b><p class="muted" style="overflow-wrap:anywhere">${myLink()}</p></div><button class="btn sm go" onclick="copyMyLink()">Link kopieren</button></div>
     <p class="muted" style="margin-top:6px">Wer sich innerhalb von 30 Tagen nach dem Klick auf deinen Link bei Salesplace anmeldet, wird dir zugeordnet. Hat jemand die Links mehrerer Partner angeklickt, zählt der zuletzt angeklickte. Neue Mitglieder sparen über deinen Link 10&nbsp;% auf ihr erstes Jahr (den ersten Jahresbeitrag oder die ersten 12 Monatsbeiträge), danach gilt der normale Preis. Der Rabatt ist nicht mit anderen Rabatten oder Aktionen kombinierbar. Teile den Link in Storys, Reels oder Nachrichten und kennzeichne solche Beiträge als Werbung (zum Beispiel mit „Anzeige“).</p>
+    ${PCODE&&PCODE.code?`<div class="row" style="justify-content:space-between;margin-top:14px;border-top:1px solid var(--line,#D5DAD3);padding-top:14px"><div style="min-width:0;flex:1"><b>Dein Partner-Code</b><p style="font-size:22px;font-weight:700;letter-spacing:.04em;margin:2px 0 0">${esc(PCODE.code)}</p></div><button class="btn sm go" onclick="copyMyCode()">Code kopieren</button></div>
+    <p class="muted" style="margin-top:6px">Für Leute, die du persönlich ansprichst, zum Beispiel im Call oder bei einem Event. Sie geben den Code bei der Anmeldung oder in den ersten 30 Tagen unter „Mitgliedschaft“ ein, bevor sie einen Plan buchen. Der Vorteil ist derselbe wie beim Link, und das Mitglied wird dir zugeordnet. Bitte poste den Code nicht öffentlich, dafür ist dein Link da. ${+PCODE.n===1?'1 Mitglied hat':(+PCODE.n||0)+' Mitglieder haben'} ihn bisher benutzt.</p>`:''}
     <div class="grid" style="margin-top:12px;gap:10px">
       <div class="note ok" style="margin:0"><b>25&nbsp;% Provision</b><br>auf die Zahlungen für die ersten 12 Monate einer Mitgliedschaft</div>
       <div class="note ok" style="margin:0"><b>10&nbsp;% Provision</b><br>auf alle weiteren Zahlungen, solange das Mitglied bleibt</div>
@@ -324,6 +328,7 @@ async function partnerApp(b){
     location.href='/app?partnerlogin='+encodeURIComponent(mail)+'#login';
   }catch(e){ b.disabled=false; b.textContent='Zur App →'; toast('Das hat nicht geklappt. Versuch es gleich nochmal.'); }
 }
+async function copyMyCode(){ try{ await navigator.clipboard.writeText(PCODE.code); toast('Code kopiert'); }catch(e){ prompt('Dein Partner-Code:',PCODE.code); } }
 const myLink=()=>'https://www.salesplace.de/?partner='+ME.id;
 async function copyMyLink(){ try{ await navigator.clipboard.writeText(myLink()); toast('Empfehlungslink kopiert'); }catch(e){ prompt('Dein Empfehlungslink:',myLink()); } }
 /* ===== Reiter ===== */

@@ -3459,3 +3459,34 @@ html,body{-webkit-tap-highlight-color:transparent}
     p.cm=[['Jonas','Performer','Stark! Womit habt ihr angefangen?'],['Lena','Dealmaker','Ich weiß noch, wie du angefangen hast 👏'],['Kevin','Rising','Das Herzklopfen kenne ich. Gut zu wissen, dass es besser wird.']]; } }catch(e){}
   try{ render(); }catch(e){}
 })();
+
+/* ===== r70 · Freiwilliger Partner-Code: bei der Anmeldung und unter „Mitgliedschaft“. Bonus wie beim Partner-Link ===== */
+(function(){
+  const E=s=>esc(String(s??'')), $=id=>document.getElementById(id), KEY='sp_pcode'; let ST=null, at=0, busy=0, lief=0;
+  { const st=document.createElement('style'); st.textContent='.pc-in:not(:placeholder-shown){text-transform:uppercase}'; document.head.appendChild(st); }
+  const nat=()=>!!window.CH_NATIVE_IOS, msg=t=>{ const v=$('pcMsg'); if(v) v.remove(); const d=document.createElement('div'); d.id='pcMsg'; d.setAttribute('role','status'); d.style.cssText='position:fixed;left:16px;right:16px;bottom:100px;z-index:80;max-width:420px;margin:0 auto;background:#0E1A2B;color:#fff;padding:13px 16px;border-radius:12px;font-size:14px;line-height:1.45;text-align:center'; d.textContent=t; document.body.appendChild(d); setTimeout(()=>d.remove(),6000); }, norm=v=>String(v||'').toUpperCase().replace(/[^A-Z0-9-]/g,'').slice(0,24);
+  const GR={leer:'Gib bitte deinen Code ein.',falsch:'Diesen Code gibt es nicht. Prüf ihn bitte noch einmal.',zu_oft:'Das waren zu viele falsche Versuche. Morgen geht es wieder.',zugeordnet:'Du bist schon einem Partner zugeordnet.',mitglied:'Du bist über den Link eines Mitglieds gekommen. Dann gilt kein Partner-Code.',schon:'Du hast schon einen Code benutzt.',zu_spaet:'Ein Partner-Code gilt nur in den ersten 30 Tagen.',gebucht:'Ein Partner-Code gilt nur, bevor du einen Plan buchst.',eigen:'Diesen Code kannst du nicht benutzen.',partner:'Als Partner kannst du keinen Code benutzen.'};
+  const BONUS=()=>nat()?'das Abzeichen deines Partners fürs Profil':'10 % Rabatt im ersten Jahr und das Abzeichen deines Partners fürs Profil';
+  const da=()=>{ try{ return route()==='einstellungen'&&S.setSub==='mitgliedschaft'; }catch(e){ return false; } };
+  async function laden(){ if(busy) return; busy=1; let j=null; try{ j=await rpc('partner_code_stand',{}); }catch(e){} busy=0; at=Date.now(); ST=j&&j.ok?j:{}; if(da()&&!($('pcI')&&$('pcI').value)) render(); }
+  async function einloesen(c){ let j=null; try{ j=await rpc('partner_code_einloesen',{p_code:c}); }catch(e){} if(j&&j.ok){ ST=null; at=0; try{ const m=await rpc('member_ich'); if(m&&m.id&&S.member) Object.assign(S.member,m); }catch(e){} } return j; }
+  function karte(){ if(!S.member||S.member.partner) return ''; if(!ST||Date.now()-at>60000) setTimeout(laden,0); const s=ST||{};
+    if(s.partner) return `<div class="card p-4"><p class="font-semibold">Partner-Code von ${E(s.partner)}</p><p class="text-sm text-muted mt-1">Dein Code ist aktiv. Das Abzeichen siehst du in deinem Profil.${nat()?'':' Der Rabatt wird bei der Buchung automatisch abgezogen.'}</p></div>`;
+    if(!s.moeglich) return '';
+    return `<div class="card p-4"><label class="font-semibold block" for="pcI">Partner-Code</label><p class="text-sm text-muted mt-1">Hast du von einem unserer Partner einen Code bekommen? Damit gibt es ${BONUS()}. Der Code gilt bis ${new Date(s.bis).toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric'})}${nat()?'.':' und nur vor deiner ersten Buchung.'}</p>
+      <div class="flex gap-2 mt-3"><input id="pcI" class="input text-sm pc-in" style="flex:1;min-width:0" maxlength="24" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Zum Beispiel NAME-AB12" onkeydown="if(event.key==='Enter')APLUS_pcGo($('pcB'))"><button id="pcB" class="btn-gold text-sm" onclick="APLUS_pcGo(this)">Einlösen</button></div>
+      <p id="pcE" class="bz-err" role="alert" style="margin:8px 0 0"></p>${nat()?'':'<p class="text-xs text-muted mt-1">Der Rabatt ist nicht mit anderen Aktionen kombinierbar.</p>'}</div>`.replace("APLUS_pcGo($('pcB'))","APLUS_pcGo(document.getElementById('pcB'))"); }
+  try{ const _mg=APLUS_mgCard; window.APLUS_mgCard=function(){ const h=_mg.apply(this,arguments); try{ return h+karte(); }catch(e){ return h; } }; }catch(e){}
+  window.APLUS_pcGo=async b=>{ const c=norm($('pcI').value), er=x=>{ const e=$('pcE'); if(e) e.textContent=x; }; if(!c) return er(GR.leer); if(b.disabled) return; b.disabled=true; er('');
+    const j=await einloesen(c); if(j&&j.ok){ msg('Dein Code ist aktiv.'); $('pcI').value=''; await laden(); return; } b.disabled=false; er(GR[j&&j.grund]||'Das hat nicht geklappt. Versuch es bitte noch einmal.'); };
+  /* Feld bei der Anmeldung: wird gemerkt und nach dem ersten Login eingelöst */
+  const feld=id=>`<label class="text-sm block" for="${id}">Partner-Code <span class="text-muted">(freiwillig)</span></label><input class="input pc-in" id="${id}" style="margin-top:6px" maxlength="24" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Falls du einen hast"><p class="text-xs text-muted" style="margin-top:6px">Damit gibt es ${BONUS()}.</p>`;
+  const merken=id=>{ const e=$(id), c=e?norm(e.value):''; try{ if(c) localStorage.setItem(KEY,JSON.stringify({c,at:Date.now()})); else localStorage.removeItem(KEY); }catch(x){} };
+  try{ const _sv=signupView; signupView=function(){ return _sv.apply(this,arguments).replace('<label class="bz-c sp-an">',m=>`<div>${feld('suC')}</div>${m}`); }; const _sg=signupGo; signupGo=async function(){ merken('suC'); return _sg.apply(this,arguments); };
+    const _iv=inviteView; inviteView=function(){ return _iv.apply(this,arguments).replace('<label class="bz-c sp-an">',m=>`<div>${feld('ivC')}</div>${m}`); }; const _ig=inviteGo; inviteGo=async function(){ merken('ivC'); return _ig.apply(this,arguments); }; }catch(e){}
+  async function offen(){ if(lief||!S.member||S.member.partner) return; let o=null; try{ o=JSON.parse(localStorage.getItem(KEY)||'null'); }catch(e){} if(!o||!o.c) return; lief=1;
+    if(Date.now()-o.at>30*864e5){ try{ localStorage.removeItem(KEY); }catch(e){} return; }
+    await new Promise(r=>setTimeout(r,3000)); const j=await einloesen(o.c); if(!j) return; try{ localStorage.removeItem(KEY); }catch(e){}
+    if(j.ok) msg(`Dein Partner-Code von ${j.partner||'deinem Partner'} ist aktiv.`); else if(j.grund==='falsch') msg('Dein Partner-Code hat nicht gestimmt. Du kannst ihn unter Einstellungen, Mitgliedschaft noch einmal eingeben.'); else if(j.grund==='mitglied') msg(GR.mitglied); }
+  try{ const _r=render; render=function(){ const x=_r.apply(this,arguments); if(!lief&&S.member) setTimeout(offen,0); return x; }; }catch(e){}
+})();
