@@ -439,6 +439,16 @@ function topMeldungen(){ const T=t=>new Date(t).getTime(), auf=INVS.filter(i=>i.
 async function hinwOk(id,b){ b.disabled=true; try{ await api('rpc/client_hinweis_ok',{method:'POST',body:{p_id:id}}); HINW=HINW.filter(h=>h.id!==id); render(); }catch(e){ b.disabled=false; toast('⚠️ '+e.message); } }
 async function jobAktuell(id,b){ b.disabled=true; try{ await api('rpc/client_job_aktuell',{method:'POST',body:{p_id:id}}); await neuLaden(); toast('Danke, deine Anzeige bleibt online'); }catch(e){ b.disabled=false; toast('⚠️ '+e.message); } }
 async function jobWeiter(id,b){ b.disabled=true; try{ await api('rpc/client_job_fortsetzen',{method:'POST',body:{p_id:id}}); await neuLaden(); toast('Deine Anzeige ist wieder online'); }catch(e){ b.disabled=false; toast('⚠️ '+e.message); } }
+/* USt-ID Pflicht (28.12.): nur Firmen aus der EU, gültiges Format */
+const UST_RE=/^(ATU\d{8}|BE[01]\d{9}|BG\d{9,10}|CY\d{8}[A-Z]|CZ\d{8,10}|DE\d{9}|DK\d{8}|EE\d{9}|EL\d{9}|ES[A-Z0-9]\d{7}[A-Z0-9]|FI\d{8}|FR[A-Z0-9]{2}\d{9}|HR\d{11}|HU\d{8}|IE\d[A-Z0-9+*]\d{5}[A-Z]{1,2}|IT\d{11}|LT(\d{9}|\d{12})|LU\d{8}|LV\d{11}|MT\d{8}|NL\d{9}B\d{2}|PL\d{10}|PT\d{9}|RO\d{2,10}|SE\d{12}|SI\d{8}|SK\d{10})$/;
+const ustNorm=v=>String(v||'').toUpperCase().replace(/[\s.\-\/]/g,'');
+const ustOk=v=>UST_RE.test(ustNorm(v));
+const UST_MSG='Bitte trag die USt-ID deiner Firma ein (z. B. DE123456789). Wir brauchen sie für die Rechnung (Reverse Charge).';
+function ustFehlt(){ if(ustOk(ME&&ME.ust_id)) return false;
+  openModal(`<h3 style="font-size:18px">USt-ID fehlt</h3><p class="muted" style="font-size:13.5px;margin-top:8px">${UST_MSG}</p><label class="f" style="margin-top:12px">USt-ID<input class="in" id="ustIn" value="${esc(ME&&ME.ust_id||'')}" placeholder="z. B. DE123456789"></label><p id="ustE" class="down" style="display:none;font-size:13px;margin-top:8px"></p><div class="row" style="justify-content:flex-end;margin-top:14px"><button class="btn" onclick="closeModal()">Abbrechen</button><button class="btn gold-b" onclick="ustSave(this)">Speichern</button></div>`);
+  return true; }
+async function ustSave(b){ const v=ustNorm($('ustIn').value), e=$('ustE'); if(!UST_RE.test(v)){ e.textContent='Diese USt-ID hat kein gültiges Format. Salesplace arbeitet nur mit Firmen aus der EU.'; e.style.display='block'; return; }
+  b.disabled=true; try{ await api(`clients?id=eq.${ME.id}`,{method:'PATCH',body:{ust_id:v}}); ME.ust_id=v; closeModal(); toast('Gespeichert, du kannst jetzt buchen'); }catch(x){ b.disabled=false; e.textContent=x.message; e.style.display='block'; } }
 /* Buchung: Preis, Plätze und Regeln direkt über dem Knopf */
 async function topBuchen(id,pub){ const j=JOBS.find(x=>x.id===id); if(!j) return; openModal('<p class="muted">Lade freie Plätze …</p>');
   const i=await api('rpc/client_top_info',{method:'POST',body:{p_id:id}}).catch(()=>null);
@@ -452,7 +462,7 @@ async function topBuchen(id,pub){ const j=JOBS.find(x=>x.id===id); if(!j) return
   <div id="tbW" style="display:none;margin-top:10px;padding:10px 14px;border-radius:12px;background:#FFF6E8;border:1px solid #F1D6AE;font-size:13.5px"></div>
   <div style="margin-top:14px;font-size:14px">${z('Erste Woche (Mindestlaufzeit)',p)}${z('Ab Tag 8, pro Tag',t)}${z('Beispiel: 4 Wochen',p+21*t)}</div>
   <ul class="muted" style="font-size:12.5px;margin:10px 0 0 18px;line-height:1.6"><li>Läuft, bis du den Top-Platz beendest oder die Anzeige pausierst oder löschst. Das geht jederzeit hier im Portal. Endet er in der ersten Woche, bleibt es bei ${eur(p)}.</li><li>Rechnung alle 4 Wochen und am Ende, zahlbar innerhalb von 14 Tagen.</li><li>Nach einer Pause buchst du einen neuen Top-Platz. Dann beginnt wieder eine erste Woche.</li><li>${steuerTxt()}</li></ul>
-  <div class="grid g2" style="gap:12px;margin-top:14px"><label class="f" style="grid-column:1/-1">Rechnungsadresse<textarea class="in" id="tbA" rows="3" placeholder="Straße und Hausnummer, PLZ, Ort">${esc(ME.rechnungsadresse||'')}</textarea></label><label class="f">Land<input class="in" id="tbL" value="${esc(ME.land||'')}" placeholder="z. B. Deutschland"></label><label class="f">USt-ID<input class="in" id="tbU" value="${esc(ME.ust_id||'')}" placeholder="z. B. DE123456789"></label></div>
+  <div class="grid g2" style="gap:12px;margin-top:14px"><label class="f" style="grid-column:1/-1">Rechnungsadresse<textarea class="in" id="tbA" rows="3" placeholder="Straße und Hausnummer, PLZ, Ort">${esc(ME.rechnungsadresse||'')}</textarea></label><label class="f">Land<input class="in" id="tbL" value="${esc(ME.land||'')}" placeholder="z. B. Deutschland"></label><label class="f">USt-ID (Pflicht)<input class="in" id="tbU" value="${esc(ME.ust_id||'')}" placeholder="z. B. DE123456789"></label></div>
   <label class="row" style="gap:10px;margin-top:14px;cursor:pointer;flex-wrap:nowrap;align-items:flex-start"><input type="checkbox" id="tbOk" style="width:18px;height:18px;margin-top:2px;flex:none;accent-color:#087A4B"><span style="font-size:13.5px">Ich buche als Unternehmer und akzeptiere die <a href="#" class="lglink" onclick="event.preventDefault();event.stopPropagation();rechtOpen('agb')">AGB</a>.</span></label>
   <p id="tbE" class="down" style="display:none;font-size:13px;margin-top:8px"></p>
   <div class="row" style="justify-content:flex-end;margin-top:14px"><button class="btn" onclick="${pub?`reviewJob(${id})`:'closeModal()'}">${pub?'Zurück':'Abbrechen'}</button><button class="btn gold-b" onclick="topLos(this)">${pub?'Kostenpflichtig buchen & veröffentlichen':'Kostenpflichtig buchen'}</button></div>`);
@@ -460,8 +470,8 @@ async function topBuchen(id,pub){ const j=JOBS.find(x=>x.id===id); if(!j) return
 function topWahl(){ const r=document.querySelector('input[name=tbk]:checked'), w=$('tbW'); if(!r||!w) return; const k=_tb.K.find(x=>x.k===r.value), voll=k.belegt+k.warten>=_tb.n; w.style.display=voll?'':'none';
   w.innerHTML=voll?`<b>Warteliste, Platz ${k.warten+1}.</b> Deine Anzeige ist bis dahin normal online und kostet nichts. Sobald ein Platz frei wird, rückt sie automatisch nach und die erste Woche beginnt. Du siehst das hier im Portal und kannst die Warteliste jederzeit verlassen.`:''; }
 async function topLos(b){ const e=$('tbE'), fail=m=>{ e.textContent=m; e.style.display='block'; }, r=document.querySelector('input[name=tbk]:checked'), A=$('tbA').value.trim(), L=$('tbL').value.trim();
-  if(!r) return fail('Bitte wähle die Kategorie.'); if(A.length<10) return fail('Bitte trag deine vollständige Rechnungsadresse ein.'); if(!L) return fail('Bitte trag dein Land ein.'); if(!$('tbOk').checked) return fail('Bitte bestätige, dass du als Unternehmer buchst und die AGB akzeptierst.');
-  b.disabled=true; try{ const v={rechnungsadresse:A,land:L,ust_id:$('tbU').value.trim()||null}; if(v.rechnungsadresse!==(ME.rechnungsadresse||'')||v.land!==(ME.land||'')||v.ust_id!==(ME.ust_id||null)){ await api(`clients?id=eq.${ME.id}`,{method:'PATCH',body:v}); Object.assign(ME,v); }
+  if(!r) return fail('Bitte wähle die Kategorie.'); if(A.length<10) return fail('Bitte trag deine vollständige Rechnungsadresse ein.'); if(!L) return fail('Bitte trag dein Land ein.'); if(!ustOk($('tbU').value)) return fail(UST_MSG); if(!$('tbOk').checked) return fail('Bitte bestätige, dass du als Unternehmer buchst und die AGB akzeptierst.');
+  b.disabled=true; try{ const v={rechnungsadresse:A,land:L,ust_id:ustNorm($('tbU').value)}; if(v.rechnungsadresse!==(ME.rechnungsadresse||'')||v.land!==(ME.land||'')||v.ust_id!==(ME.ust_id||null)){ await api(`clients?id=eq.${ME.id}`,{method:'PATCH',body:v}); Object.assign(ME,v); }
     const x=await api('rpc/'+(_tb.pub?'client_publish_top':'client_top_buchen'),{method:'POST',body:{p_id:_tb.id,p_kat:r.value,p_preis:_tb.preis}}); closeModal(); location.hash='jobs'; await neuLaden(); toast(x&&x.stand==='wartet'?'Gebucht, du stehst auf der Warteliste':'Gebucht, deine Anzeige steht jetzt oben'); }
   catch(x){ b.disabled=false; fail(x.message); } }
 function topEnde(id){ const j=JOBS.find(x=>x.id===id)||{}, l=LAUF[id]; if(!l) return; const p=+l.preis, t=l.start_at?topTage(l):0, off=topSumme(p,t)-topSumme(p,l.abgerechnet);
@@ -635,7 +645,7 @@ function printInvoice(){
 }
 
 /* ===== Firmenprofil ===== */
-const PF=[['firma','Firma'],['kontakt_name','Ansprechpartner'],['telefon','Telefon'],['website','Website'],['land','Land'],['branche','Branche'],['ust_id','USt-ID / Steuernummer']];
+const PF=[['firma','Firma'],['kontakt_name','Ansprechpartner'],['telefon','Telefon'],['website','Website'],['land','Land'],['branche','Branche'],['ust_id','USt-ID (Pflicht)']];
 function profil(){
   return `<h1 class="h1">Firmenprofil</h1><p class="sub">Diese Angaben nutzen wir für Rechnungen und Rückfragen. Bewerber sehen sie nicht.</p>${closedNote()}
   <div class="card" style="max-width:720px"><div class="grid g2" style="gap:12px">
@@ -646,7 +656,7 @@ function profil(){
 }
 async function saveProfil(b){
   const v={}; document.querySelectorAll('[data-p]').forEach(el=>{ const x=el.value.trim(); v[el.dataset.p]= x===''?null:x; });
-  if(!v.firma) return toast('Bitte den Firmennamen angeben');
+  if(!v.firma) return toast('Bitte den Firmennamen angeben'); if(!ustOk(v.ust_id)) return toast(UST_MSG); v.ust_id=ustNorm(v.ust_id);
   b.disabled=true; try{ await q(`clients?id=eq.${ME.id}`,{method:'PATCH',body:v}); Object.assign(ME,v); toast('Gespeichert'); render(); }catch(e){} finally{ b.disabled=false; }
 }
 
@@ -687,7 +697,7 @@ async function openBewerbungen(jobId){
           ${frei?`<button class="btn sm" onclick="pfOpen(${b.id})">${ic('chat',14)} Nachricht schreiben</button>`:''}</div></div>`;
     }).join(''):'<div class="card empty">Noch keine Bewerbungen. Sobald sich jemand bewirbt, siehst du ihn hier.</div>'}</div>`);
 }
-async function bFreischalten(id,jobId,btn){ if(!unlockAsk()) return; btn.disabled=true;
+async function bFreischalten(id,jobId,btn){ if(ustFehlt()) return; if(!unlockAsk()) return; btn.disabled=true;
   try{ const j=await api('rpc/client_freischalten',{method:'POST',body:{p_id:id}}); if(j&&j.grund==='vergeben') throw new Error('Diese Person wurde schon über einen anderen Job eingestellt'); if(!j||!j.ok) throw new Error('Freischalten nicht möglich'); if(j.gratis) GH.guthaben=Math.max(0,GH.guthaben-1); toast('Freigeschaltet – Kontakt ist jetzt sichtbar'); await loadBewerbungsZahlen(); openBewerbungen(jobId); }catch(e){ toast('⚠️ '+e.message); btn.disabled=false; } }
 async function bAblehnen(id,jobId,btn){ if(!confirm('Diese Bewerbung ablehnen? Der Bewerber bekommt eine freundliche Absage.')) return; btn.disabled=true;
   try{ await api('rpc/client_ablehnen',{method:'POST',body:{p_id:id}}); await loadBewerbungsZahlen(); openBewerbungen(jobId); }catch(e){ toast('⚠️ '+e.message); btn.disabled=false; } }
@@ -772,7 +782,7 @@ function docView(i){ const l=(window._docs||[]), d=l[i]; if(!d) return; let o=$(
   o.innerHTML=`<div style="max-width:980px;margin:0 auto"><div class="row between" style="position:sticky;top:0;z-index:2;background:#fff;border-radius:12px;padding:10px 14px;margin-bottom:12px;box-shadow:0 6px 20px rgba(0,0,0,.25)"><div><b>${esc(d.t)}</b> <span class="muted" style="font-size:12.5px">· ${i+1} von ${l.length} · geschwärzt, geprüft von Salesplace</span></div><div class="row" style="gap:6px">${l.length>1?`<button class="btn sm" ${i?'':'disabled'} onclick="docView(${i-1})">‹</button><button class="btn sm" ${i<l.length-1?'':'disabled'} onclick="docView(${i+1})">›</button>`:''}<button class="btn sm gold-b" onclick="$('docov').remove()">Schließen</button></div></div>
     <img src="${esc(d.u)}" alt="${esc(d.t)}" style="width:100%;display:block;border-radius:8px;background:#fff"></div>`; o.scrollTop=0; }
 document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&$('docov')) $('docov').remove(); });
-async function kFrei(bid,jobId,nr,btn){ if(!unlockAsk()) return; btn.disabled=true;
+async function kFrei(bid,jobId,nr,btn){ if(ustFehlt()) return; if(!unlockAsk()) return; btn.disabled=true;
   try{ const j=await api('rpc/client_freischalten',{method:'POST',body:{p_id:bid}}); if(j&&j.grund==='vergeben') throw new Error('Diese Person wurde schon über einen anderen Job eingestellt'); if(!j||!j.ok) throw new Error('Freischalten nicht möglich'); if(j.gratis) GH.guthaben=Math.max(0,GH.guthaben-1); toast('Freigeschaltet – das komplette Profil ist jetzt sichtbar'); await loadBewerbungsZahlen(); openKandidat(bid,jobId,nr); }catch(e){ toast('⚠️ '+e.message); btn.disabled=false; } }
 
 /* ===== Postfach: Nachrichten mit freigeschalteten Kandidaten ===== */
