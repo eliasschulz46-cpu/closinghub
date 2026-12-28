@@ -152,7 +152,7 @@
   let fixQ=0; const fixSoon=()=>{ if(fixQ) return; fixQ=requestAnimationFrame(()=>{ fixQ=0; fixAll(); }); };
   const lvOwn=m=>{ const t=m.target.nodeType===1?m.target:m.target.parentElement; return !!(t&&t.closest&&t.closest('.chlv,#chlvo')); };
   new MutationObserver(ms=>{ if(ms.every(lvOwn)) return; fixSoon(); }).observe(document.body,{childList:true,subtree:true});
-  function fixAll(){ try{ fixJobs(); }catch(e){}  try{ fixSeen(); }catch(e){} try{ fixOrt(); }catch(e){}  try{ fixTop(); }catch(e){}  try{ fixNav(); }catch(e){} try{ fixProfil(); }catch(e){} try{ fixPartners(); }catch(e){} try{ fixSpot(); }catch(e){} try{ fixProfilStory(); }catch(e){} try{ fixPlayerRk(); }catch(e){} try{ fixNwThumbs(); }catch(e){} }
+  function fixAll(){ try{ fixJobs(); }catch(e){}  try{ fixSeen(); }catch(e){} try{ fixOrt(); }catch(e){}   try{ fixNav(); }catch(e){} try{ fixProfil(); }catch(e){} try{ fixPartners(); }catch(e){} try{ fixSpot(); }catch(e){} try{ fixProfilStory(); }catch(e){} try{ fixPlayerRk(); }catch(e){} try{ fixNwThumbs(); }catch(e){} }
 
   /* ---------- Handy: Plus-Knopf unten, Profil aufgeräumt, Einstellungen im Profil ---------- */
   function fixNav(){
@@ -675,12 +675,19 @@
         return {ok:false,grund:'filter',text:f}; } }
     return _rpcFi.apply(this,arguments); };
 
-  /* ---------- Top-Job-Preis aus den Einstellungen (statt fest 19 €) ---------- */
+  /* ---------- Top-Job-Preis aus den Einstellungen, Kategorie der Top-Plätze (6 je Kategorie) ---------- */
   let TOPP=null;
   (async()=>{ try{ const r=await fetch(SB_URL+'/rest/v1/settings?select=value&key=eq.preise',{headers:{apikey:SB_KEY}}); const j=await r.json();
-    const v=j&&j[0]&&j[0].value&&j[0].value.topJob; if(v!=null){ TOPP=String(v).replace('.',',')+' €'; fixTop(); } }catch(e){} })();
-  function fixTop(){ if(!TOPP) return; document.querySelectorAll('.border-dashed .text-gold').forEach(s=>{
-    if(s.parentElement && s.parentElement.textContent.includes('Freier Top-Platz') && /€/.test(s.textContent) && s.textContent!==TOPP) s.textContent=TOPP; }); }
+    const v=j&&j[0]&&j[0].value&&j[0].value.topJob; if(v!=null){ TOPP=(+v).toLocaleString('de-DE',{maximumFractionDigits:2})+' €'; if(route()==='jobs') render(); } }catch(e){} })();
+  const TKAT={}; (async()=>{ try{ const r=await fetch(SB_URL+'/rest/v1/jobs_public?select=id,top_kategorie&top=is.true',{headers:{apikey:SB_KEY}}); if(!r.ok) return; for(const x of await r.json()) TKAT[100000+x.id]=x.top_kategorie; if(route()==='jobs') render(); }catch(e){} })();
+  const topKat=x=>TKAT[x.id]||(s=>/closer/i.test(s)?'Closer':/setter/i.test(s)?'Setter':/vertrieb/i.test(s)?'Vertrieb':'Sonstiges')(x.roles||''), topHier=x=>x.top&&(!S.jrole||topKat(x)===S.jrole);
+  const topFrei=()=>{ const n=S.jrole?6-JOBS.filter(x=>x.top&&topKat(x)===S.jrole).length:0; if(S.jrole&&n<=0) return ''; const p=TOPP&&!window.CH_NATIVE_IOS?` · <span class="text-gold">${TOPP} pro Woche</span>`:'';
+    return `<div class="card p-4 text-sm text-muted" data-topfrei style="border-style:dashed">${S.jrole?`Noch ${n} von 6 Top-Plätzen frei`:'6 Top-Plätze je Kategorie'}${p}<br><span class="text-xs">Für Auftraggeber. Top-Jobs sind bezahlte Anzeigen.</span></div>`; };
+  window.topHier=topHier; window.topFrei=topFrei;
+  /* Handy: Top-Jobs nur in ihrer Kategorie oben, eine Zeile statt einzelner freier Plätze */
+  try{ const _pj78=PAGES.jobs; PAGES.jobs=function(){ const weg=JOBS.filter(x=>x.top&&!topHier(x)); weg.forEach(x=>x.top=0); let h; try{ h=_pj78.apply(this,arguments); }finally{ weg.forEach(x=>x.top=1); }
+    return h.replace(/<div class="card p-4 text-sm text-muted border-dashed" style="border-style:dashed">Freier Top-Platz[\s\S]*?<\/div>/g,()=>'').replace('<p class="text-xs uppercase tracking-wider text-muted pt-2">Alle Jobs</p>',m=>topFrei()+m); }; }catch(e){}
+  try{ const _jd78=jobDetail; jobDetail=function(j){ const h=_jd78.apply(this,arguments).replace(/ · noch \d+ Tage? online/,''); return j&&j.top?h.replace('</svg> Top-Job</span>','</svg> Top-Job · Anzeige</span>'):h; }; }catch(e){}
 
   /* ---------- Like in Feed und Player ohne Neuzeichnen (kein Flackern bei Videos) ---------- */
   const _tl=toggleLike;
@@ -1980,17 +1987,16 @@ try{ if(typeof MB_ST!=='undefined' && !MB_ST.vergeben) MB_ST.vergeben=['Geschlos
   try{ const _pj=PAGES.jobs; PAGES.jobs=function(){
       if(!wide()||(S.member&&!JOBS.some(x=>x.live))){ if($('jwov')&&!wide()) { const o=$('jwov'); o.remove(); document.documentElement.style.overflow=''; } return _pj.apply(this,arguments); }
       const card=x=>`<button type="button" onclick="APLUS_jOpen(${x.id})" class="jw-card ${x.top?'jw-top':''}">
-          <span class="flex items-center justify-between gap-2">${x.top?'<span class="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full" style="background:#087A4B;color:#fff"><svg class="ci"><use href="#i-stern_voll"/></svg> Top-Job</span>':'<span></span>'}<span class="text-[11px] text-muted">${x.d===0?'Heute':x.d===1?'Gestern':'vor '+x.d+' Tagen'}</span></span>
+          <span class="flex items-center justify-between gap-2">${x.top?'<span class="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full" style="background:#087A4B;color:#fff"><svg class="ci"><use href="#i-stern_voll"/></svg> Top-Job</span>':'<span></span>'}<span class="text-[11px] text-muted">${x.top?'Anzeige · ':''}${x.d===0?'Heute':x.d===1?'Gestern':'vor '+x.d+' Tagen'}</span></span>
           <span class="block font-semibold text-[15px] leading-snug mt-1">${x.t}</span><span class="block text-sm text-muted">${[x.ind,x.reg].filter(Boolean).join(' · ')}</span>
           <span class="flex items-center justify-between mt-auto pt-2"><span class="text-sm font-semibold text-gold">${x.pay||''}</span><span class="text-xs text-gold">Ansehen →</span></span></button>`;
-      const top=JOBS.filter(x=>x.top).filter(jobFits), rest=JOBS.filter(x=>!x.top).filter(jobFits);
-      const free=Math.max(0,3-JOBS.filter(x=>x.top).length);
+      const top=JOBS.filter(topHier), rest=JOBS.filter(x=>!topHier(x)).filter(jobFits);
       let h=`<div class="px-6 py-6 max-w-7xl mx-auto">
         <div class="flex gap-2 mb-5 hubtabs"><span class="btn-gold">Jobs</span><a href="#forum" class="btn-ghost">Forum</a><a href="#partner" class="btn-ghost">Partner &amp; Live</a></div>
         <div class="flex flex-wrap items-center gap-2 mb-3">${[null,...JROLES].map(r=>{ const a=(S.jrole||null)===r; return `<button onclick="S.jrole=${r?`'${r}'`:'null'};render()" class="px-3.5 py-1.5 rounded-full border text-sm ${a?'font-semibold':'text-muted'}" style="${a?'background:#087A4B;border-color:#087A4B;color:#fff':'border-color:rgb(var(--line))'}">${r||'Alles'}</button>`; }).join('')}</div>
         <div class="grid gap-4 mb-6 jw-top2" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:stretch"><div>${typeof jobSubBar==='function'?jobSubBar():''}</div><div>${S.member&&typeof myAppsCard==='function'?myAppsCard():''}</div></div>
         <p class="text-xs uppercase tracking-wider text-gold font-semibold mb-3"><svg class="ci"><use href="#i-stern_voll"/></svg> Top-Jobs</p>
-        <div class="jw-grid mb-8">${top.map(card).join('')}${Array.from({length:free}).map(()=>`<div class="jw-card border-dashed text-sm text-muted" style="border-style:dashed;justify-content:center;align-items:center;text-align:center">Freier Top-Platz · <span class="text-gold">19 €</span><br><span class="text-xs">für Auftraggeber</span></div>`).join('')}</div>
+        <div class="jw-grid mb-8">${top.map(card).join('')}${topFrei()}</div>
         <p class="text-xs uppercase tracking-wider text-muted mb-3">Alle Jobs</p>
         <div class="jw-grid">${rest.map(card).join('')||'<p class="text-sm text-muted">Gerade keine Jobs in dieser Kategorie.</p>'}</div></div>`;
       setTimeout(()=>jDraw(false),0);

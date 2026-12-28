@@ -281,8 +281,15 @@ const days = j => j.expires_at ? Math.max(0, Math.ceil((new Date(j.expires_at)-D
 let GH={guthaben:0};
 const unlockLbl=()=>GH.guthaben>0?'gratis':eur(fee('fee_unlock'));
 const unlockAsk=()=>confirm(GH.guthaben>0?`Kandidat kostenlos freischalten? Du nutzt 1 Freischaltung aus deinem Guthaben (Antwort-Garantie).`:`Kandidat für ${eur(fee('fee_unlock'))} netto freischalten? Die Rechnung wird automatisch erstellt.`);
-let ME=null, JOBS=[], INVS=[], PRICES={unlock:25,hire:0,topJob:19,jobFee:0,vat:21}, LOADED=false;
+let ME=null, JOBS=[], INVS=[], PRICES={unlock:25,hire:0,topJob:29,jobFee:0,vat:21}, LOADED=false;
 const fee = k => { const m={fee_job:'jobFee',fee_top:'topJob',fee_unlock:'unlock'}; return (ME && ME[k]!==null && ME[k]!==undefined) ? +ME[k] : +PRICES[m[k]]||0; };
+/* Top-Job: 1 Woche Mindestlaufzeit, danach pro Tag; Beträge rechnet die Datenbank, hier nur die Anzeige */
+let TOP=null, LAUF={}, HINW=[];
+const topPreis=()=>TOP&&TOP.preis!=null?+TOP.preis:fee('fee_top'), topTag=p=>Math.round((p/7+1e-9)*100)/100, topSumme=(p,t)=>t<=0?0:p+Math.max(0,t-7)*topTag(p);
+const topTage=l=>Math.max(1,Math.ceil((Date.now()-new Date(l.start_at))/864e5)), plusT=(d,t)=>dt(new Date(new Date(d).getTime()+t*864e5));
+const topKats=r=>({'Closer':['Closer'],'Setter':['Setter'],'Closer & Setter':['Closer','Setter'],'Vertrieb':['Vertrieb']}[r]||['Sonstiges']);
+const steuerTxt=()=>+PRICES.vat>0?`Alle Preise netto zzgl. ${PRICES.vat} % IVA.`:'Alle Preise netto. Die Umsatzsteuer meldest du selbst an (Reverse Charge).';
+async function neuLaden(){ try{ await loadAll(); }catch(e){} render(); }
 async function loadAll(){
   { const kt=await api('rpc/konto_typ',{method:'POST',body:{}}).catch(()=>null); if(kt&&!kt.admin&&(kt.mitglied||(kt.partner&&!kt.auftraggeber))){ keep(null); ME=null; LOADED=false; S_DENY=kt.mitglied?'mitglied':'partner'; render(); throw new Error('Kein Zugang'); } }
   let rows = await q(`clients?select=*&user_id=eq.${SESSION.uid}`);
@@ -297,7 +304,10 @@ async function loadAll(){
     api('settings?select=key,value&key=eq.preise').catch(()=>[])
   ]);
   GH=(await api('rpc/client_garantie_info',{method:'POST',body:{}}).catch(()=>null))||{guthaben:0};
-  JOBS=jobs; INVS=invs; await loadBewerbungsZahlen(); if(st[0]) PRICES={...PRICES,...st[0].value};
+  { const [t,l,h]=await Promise.all([ api('rpc/client_top_info',{method:'POST',body:{}}).catch(()=>null), api('top_laeufe?select=*&ende_at=is.null').catch(()=>[]), api('client_hinweise?select=*&gelesen_at=is.null&order=created_at.desc&limit=10').catch(()=>[]) ]);
+    TOP=t&&t.ok?t:null; LAUF={}; for(const x of l||[]) if(+x.client_id===+ME.id) LAUF[x.job_id]=x; HINW=(h||[]).filter(x=>+x.client_id===+ME.id);
+    await Promise.all(Object.values(LAUF).filter(x=>!x.start_at).map(async x=>{ const i=await api('rpc/client_top_info',{method:'POST',body:{p_id:x.job_id}}).catch(()=>null); if(i&&i.lauf) x.platz=i.lauf.platz; })); }
+  JOBS=jobs.filter(j=>j.pausiert_von!=='geloescht'); INVS=invs; await loadBewerbungsZahlen(); if(st[0]) PRICES={...PRICES,...st[0].value};
   LOADED=true;
 }
 
@@ -361,15 +371,16 @@ function dashboard(){
   const live=JOBS.filter(j=>j.status==='live'), pend=JOBS.filter(j=>j.status==='anfrage'||j.status==='entwurf'||j.status==='freigabe');
   const open=INVS.filter(i=>i.status==='offen'||i.status==='überfällig'), paid=INVS.filter(i=>i.status==='bezahlt');
   const kpi=(l,v,s='',c='')=>`<div class="card kpi"><div class="l">${l}</div><div class="v">${v}</div><div class="s ${c}">${s}</div></div>`;
-  const soon=live.filter(j=>days(j)!==null&&days(j)<=7);
+  const soon=live.filter(j=>j.frage_seit);
   const h=new Date().getHours(), greet=h<11?'Guten Morgen':h<18?'Hallo':'Guten Abend';
   return `<div class="row between"><div><h1 class="h1">${greet}${ME.kontakt_name?', '+esc(ME.kontakt_name.split(' ')[0]):''}</h1><p class="sub">${esc(ME.firma)} · Kunde seit ${dt(ME.created_at)}</p></div>
     ${ME.status==='aktiv'?`<button class="btn gold-b" onclick="jobForm()">${ic('plus',15)} Stellenangebot einreichen</button>`:''}</div>
   ${closedNote()}
+  ${topMeldungen()}
   ${bNeu()?`<div class="card" style="border-color:#087A4B;background:#E6F4EC;margin-bottom:14px"><div class="row between"><div><b style="color:#087A4B">${bNeu()} neue Bewerbung${bNeu()>1?'en':''}</b><div style="font-size:12.5px;color:#2E5A44">Schau sie dir an und schalte die besten Kandidaten frei.</div></div><a class="btn sm" style="background:#087A4B;border-color:#087A4B;color:#fff" href="#jobs">Ansehen</a></div></div>`:''}
   ${ME.status==='aktiv'?JOBS.filter(j=>j.status==='freigabe').map(j=>`<div class="card" style="border-color:var(--gold);margin-bottom:14px"><div class="row between"><div><b class="gold">Deine Anzeige ist bereit</b><div style="margin-top:2px">${esc(j.titel||'Stellenangebot')}</div><div class="muted" style="font-size:12.5px">Bitte kurz prüfen. Danach kannst du sie mit einem Klick veröffentlichen.</div></div><button class="btn gold-b" onclick="reviewJob(${j.id})">Anzeige prüfen & veröffentlichen</button></div></div>`).join(''):''}
   <div class="grid g4">
-    ${kpi('Jobs online', live.length, soon.length?soon.length+' laufen bald aus':'alles im grünen Bereich', soon.length?'down':'')}
+    ${kpi('Jobs online', live.length, soon.length?soon.length+(soon.length===1?' wartet':' warten')+' auf deine Antwort':'alles im grünen Bereich', soon.length?'down':'')}
     ${kpi('In Prüfung', pend.length, JOBS.some(j=>j.status==='freigabe')?JOBS.filter(j=>j.status==='freigabe').length+' warten auf deine Freigabe':'wir melden uns per E-Mail', JOBS.some(j=>j.status==='freigabe')?'gold':'')}
     ${kpi('Offene Rechnungen', eur(open.reduce((a,i)=>a+gross(i),0)), open.length+' offen', open.length?'down':'')}
     ${kpi('Bisher bezahlt', eur(paid.reduce((a,i)=>a+gross(i),0)), paid.length+' Rechnungen')}
@@ -377,10 +388,10 @@ function dashboard(){
   <div class="grid g2" style="margin-top:14px">
     <div class="card"><div class="row between"><h3>Deine Stellenangebote</h3><a href="#jobs" class="gold" style="font-size:13px">Alle ansehen →</a></div>
       ${JOBS.slice(0,5).map(j=>`<div class="item" style="padding:10px 0"><div style="flex:1"><b>${esc(j.titel||'Neue Anfrage')}</b><div class="muted" style="font-size:12px">${esc([j.rolle,j.provision,j.region].filter(Boolean).join(' · ')||'eingereicht am '+dt(j.created_at))}</div></div>
-        <div style="text-align:right">${pill(...ST[j.status])}${j.status==='live'&&days(j)!==null?`<div class="muted" style="font-size:11px;margin-top:3px">noch ${days(j)} Tage</div>`:''}</div></div>`).join('')||`<p class="muted">Du hast noch kein Stellenangebot eingereicht. Leg direkt los – wir prüfen es und veröffentlichen es anonym für geprüfte Closer und Setter.</p>`}</div>
+        <div style="text-align:right">${j.status==='beendet'&&darfWeiter(j)?pill('Pausiert','p-warn'):pill(...ST[j.status])}${LAUF[j.id]?`<div class="muted" style="font-size:11px;margin-top:3px">${LAUF[j.id].start_at?'★ Top-Job':'★ Warteliste'}</div>`:''}</div></div>`).join('')||`<p class="muted">Du hast noch kein Stellenangebot eingereicht. Leg direkt los – wir prüfen es und veröffentlichen es anonym für geprüfte Closer und Setter.</p>`}</div>
     <div class="card"><h3>Deine Konditionen</h3>
-      ${[['Veröffentlichung pro Job',fee('fee_job')],['Aufpreis Top-Job (oben, gold markiert)',fee('fee_top')],['Freischaltung pro Kandidat',fee('fee_unlock')],...(+PRICES.hire>0?[['Einstellung eines Kandidaten (einmalig)',+PRICES.hire]]:[])].map(([l,v])=>`<div class="row between" style="padding:9px 0;border-top:1px solid var(--line)"><span>${l}</span><b class="gold">${v>0?eur(v):'kostenlos'}</b></div>`).join('')}
-      <p class="muted" style="font-size:12px;margin-top:10px">Alle Preise netto zzgl. ${PRICES.vat} % IVA. Kein Plan nötig, keine Grundgebühr.</p>
+      ${[['Veröffentlichung pro Job',fee('fee_job')],['Top-Job, erste Woche (Mindestlaufzeit)',topPreis()],['Top-Job, ab Tag 8 pro Tag',topTag(topPreis())],['Freischaltung pro Kandidat',fee('fee_unlock')],...(+PRICES.hire>0?[['Einstellung eines Kandidaten (einmalig)',+PRICES.hire]]:[])].map(([l,v])=>`<div class="row between" style="padding:9px 0;border-top:1px solid var(--line)"><span>${l}</span><b class="gold">${v>0?eur(v):'kostenlos'}</b></div>`).join('')}
+      <p class="muted" style="font-size:12px;margin-top:10px">${steuerTxt()} Kein Plan nötig, keine Grundgebühr.</p>
       <div style="margin-top:12px;padding:10px 12px;border-radius:10px;background:rgba(8,122,75,.07);font-size:13px"><b>Antwort-Garantie:</b> Meldet sich ein freigeschalteter Kandidat 7 Tage nach deiner ersten Nachricht nicht, ist deine nächste Freischaltung gratis.${GH.guthaben>0?`<br><b class="gold">Du hast ${GH.guthaben} kostenlose Freischaltung${GH.guthaben>1?'en':''}.</b>`:''}</div>
       <h3 style="margin-top:18px">So läuft's ab</h3>
       ${['Du reichst dein Stellenangebot ein.','Wir prüfen es und bereiten es auf (meist innerhalb von 24 Stunden).','Dein Job geht anonym online, Bewerbungen kommen über Salesplace.','Du schaltest nur die Kandidaten frei, die dich überzeugen.'].map((t,i)=>`<div class="row" style="padding:5px 0;align-items:flex-start;flex-wrap:nowrap"><span class="pill p-gold">${i+1}</span><span style="font-size:13px">${t}</span></div>`).join('')}</div>
@@ -405,54 +416,105 @@ const FIELDS=[
 function jobsPage(){
   return `<div class="row between"><div><h1 class="h1">Stellenangebote</h1><p class="sub">Reiche Jobs ein und verfolge ihren Status. Wir bereiten jede Anzeige auf, du prüfst sie und veröffentlichst sie selbst.</p></div>
     ${ME.status==='aktiv'?`<button class="btn gold-b" onclick="jobForm()">${ic('plus',15)} Neues Stellenangebot</button>`:''}</div>${closedNote()}
-  <div class="grid">${JOBS.map(j=>`<div class="card"><div class="row between"><div class="row"><b style="font-size:16px">${esc(j.titel||'Neue Anfrage')}</b>${j.top?pill('★ Top-Job','p-gold'):j.top_wunsch?pill('★ Top-Job gebucht','p-gold'):''}${j.status==='live'&&j.aenderung_status==='pruefung'?pill('Änderung in Prüfung','p-gold'):''}</div>${pill(...ST[j.status])}</div>
+  <div class="grid">${JOBS.map(j=>`<div class="card"><div class="row between"><div class="row"><b style="font-size:16px">${esc(j.titel||'Neue Anfrage')}</b>${topPill(j)}${j.status==='live'&&j.aenderung_status==='pruefung'?pill('Änderung in Prüfung','p-gold'):''}</div>${j.status==='beendet'&&darfWeiter(j)?pill('Pausiert','p-warn'):pill(...ST[j.status])}</div>
     <div class="row" style="margin-top:8px;gap:6px">${[j.rolle,j.provision,j.region,j.modell,j.umfang].filter(Boolean).map(x=>pill(x)).join('')}</div>
     ${j.beschreibung||j.anfrage_text?`<p class="muted" style="margin-top:10px;white-space:pre-wrap;max-height:90px;overflow:hidden">${esc(j.beschreibung||j.anfrage_text)}</p>`:''}
-    <div class="row between" style="margin-top:12px"><span class="muted" style="font-size:12px">Eingereicht am ${dt(j.created_at)}${j.status==='live'?` · online seit ${dt(j.published_at)}${days(j)!==null?` · noch ${days(j)} Tage`:''}`:''}${j.status==='abgelehnt'?' · Bei Fragen melde dich gern bei uns.':''}${j.status==='live'&&j.aenderung_status==='pruefung'?' · Deine Änderung wird geprüft, bis dahin bleibt der alte Text online.':''}${j.status==='live'&&j.aenderung_status==='abgelehnt'?' · Deine letzte Änderung wurde nicht übernommen. Bei Fragen melde dich gern bei uns.':''}</span>
+    ${topZeile(j)}
+    <div class="row between" style="margin-top:12px"><span class="muted" style="font-size:12px">Eingereicht am ${dt(j.created_at)}${j.status==='live'?` · online seit ${dt(j.published_at)}`:''}${j.status==='beendet'&&j.pausiert_von==='zentrale'?' · von Salesplace beendet, bei Fragen melde dich gern bei uns.':''}${j.status==='abgelehnt'?' · Bei Fragen melde dich gern bei uns.':''}${j.status==='live'&&j.aenderung_status==='pruefung'?' · Deine Änderung wird geprüft, bis dahin bleibt der alte Text online.':''}${j.status==='live'&&j.aenderung_status==='abgelehnt'?' · Deine letzte Änderung wurde nicht übernommen. Bei Fragen melde dich gern bei uns.':''}</span>
       <div class="row" style="gap:6px;flex-wrap:wrap;justify-content:flex-end">${jobBtns(j)}</div></div></div>`).join('')
     ||`<div class="card empty">Noch keine Stellenangebote. Klick oben rechts auf „Neues Stellenangebot“.</div>`}</div>`;
 }
+const darfWeiter=j=>j.status==='beendet'&&['auftraggeber','nachfrage'].includes(j.pausiert_von);
+const topPill=j=>{ const l=LAUF[j.id]; return l?pill(l.start_at?'★ Top-Job':'★ Warteliste','p-gold'):j.top_wunsch&&['anfrage','entwurf','freigabe'].includes(j.status)?pill('★ Top-Job gewünscht','p-gold'):''; };
+function topZeile(j){ const l=LAUF[j.id]; if(!l||j.status!=='live') return ''; const p=+l.preis, a=ME.status==='aktiv';
+  const box=(t,b)=>`<div style="margin-top:12px;padding:12px 14px;border-radius:12px;background:#E6F4EC;border:1px solid #BFE0CD"><div class="row between"><div style="font-size:13.5px;flex:1;min-width:210px">${t}</div>${a?b:''}</div></div>`;
+  if(!l.start_at) return box(`<b style="color:#087A4B">Warteliste für einen Top-Platz (${esc(l.kategorie)})</b><br>${l.platz?`Du bist auf Platz ${l.platz}. `:''}Deine Anzeige ist normal online. Bis ein Platz frei wird, zahlst du nichts.`,`<button class="btn sm" onclick="topEnde(${j.id})">Warteliste verlassen</button>`);
+  const t=topTage(l), w=t<=7;
+  return box(`<b style="color:#087A4B">Top-Platz in ${esc(l.kategorie)} seit ${dt(l.start_at)}</b><br>${p>0?`Tag ${t} · bisher ${eur(topSumme(p,t))} netto. ${w?`Die erste Woche geht bis ${plusT(l.start_at,7)}, danach ${eur(topTag(p))} pro Tag.`:`Jeder weitere Tag kostet ${eur(topTag(p))}.`} Nächste Rechnung am ${plusT(l.start_at,(Math.floor(l.abgerechnet/28)+1)*28)}.`:'Für dich kostenlos.'}`,`<button class="btn sm" onclick="topEnde(${j.id})">Top-Platz beenden</button>`); }
+function topMeldungen(){ const T=t=>new Date(t).getTime(), auf=INVS.filter(i=>i.top_lauf&&i.gesendet_at&&(i.status==='offen'||i.status==='überfällig')&&Date.now()>T(i.gesendet_at)+14*864e5);
+  const box=(c,b,t,k)=>`<div class="card" style="border-color:${c};margin-bottom:14px"><div class="row between"><div style="flex:1;min-width:220px"><b style="color:${c}">${b}</b><div style="font-size:13px;margin-top:2px">${t}</div></div>${k}</div></div>`;
+  return auf.map(i=>{ const weg=Date.now()>T(i.gesendet_at)+21*864e5; return box('#B42318',`Rechnung ${esc(i.no)} ist überfällig`,`${eur(gross(i))}. ${weg?'Solange sie offen ist, kannst du keinen neuen Top-Platz buchen.':Object.values(LAUF).some(l=>l.start_at)?`Bitte bezahle bis ${plusT(i.gesendet_at,21)}, sonst endet dein Top-Platz. Die Anzeige bleibt normal online.`:`Bitte bezahle bis ${plusT(i.gesendet_at,21)}, danach kannst du keinen neuen Top-Platz buchen.`}`,`<button class="btn sm" onclick="showInvoice(${i.id})">Rechnung ansehen</button>`); }).join('')
+    +(ME.status==='aktiv'?JOBS.filter(j=>j.status==='live'&&j.frage_seit).map(j=>box('#A15C07',`Suchst du noch? „${esc(j.titel||'Stellenangebot')}“`,`Deine Anzeige ist seit über 30 Tagen online. Ohne Antwort pausieren wir sie am ${plusT(j.frage_seit,14)}.`,`<div class="row" style="gap:6px"><button class="btn gold-b sm" onclick="jobAktuell(${j.id},this)">Ja, ich suche noch</button><button class="btn sm" onclick="jobOff(${j.id})">Pausieren</button></div>`)).join(''):'')
+    +HINW.map(h=>box('#087A4B','Neuigkeit zu deiner Anzeige',esc(h.text),`<button class="btn sm" onclick="hinwOk(${h.id},this)">Verstanden</button>`)).join(''); }
+async function hinwOk(id,b){ b.disabled=true; try{ await api('rpc/client_hinweis_ok',{method:'POST',body:{p_id:id}}); HINW=HINW.filter(h=>h.id!==id); render(); }catch(e){ b.disabled=false; toast('⚠️ '+e.message); } }
+async function jobAktuell(id,b){ b.disabled=true; try{ await api('rpc/client_job_aktuell',{method:'POST',body:{p_id:id}}); await neuLaden(); toast('Danke, deine Anzeige bleibt online'); }catch(e){ b.disabled=false; toast('⚠️ '+e.message); } }
+async function jobWeiter(id,b){ b.disabled=true; try{ await api('rpc/client_job_fortsetzen',{method:'POST',body:{p_id:id}}); await neuLaden(); toast('Deine Anzeige ist wieder online'); }catch(e){ b.disabled=false; toast('⚠️ '+e.message); } }
+/* Buchung: Preis, Plätze und Regeln direkt über dem Knopf */
+async function topBuchen(id,pub){ const j=JOBS.find(x=>x.id===id); if(!j) return; openModal('<p class="muted">Lade freie Plätze …</p>');
+  const i=await api('rpc/client_top_info',{method:'POST',body:{p_id:id}}).catch(()=>null);
+  if(!i||!i.ok) return openModal('<p>Die Buchung kann gerade nicht geladen werden. Bitte lade die Seite neu und versuch es noch einmal.</p>');
+  if(i.sperre) return openModal('<h3 style="font-size:18px">Top-Job buchen</h3><p style="margin-top:8px">Eine Top-Job-Rechnung ist noch überfällig. Sobald sie bezahlt ist, kannst du wieder buchen.</p><div class="row" style="justify-content:flex-end;margin-top:14px"><a class="btn gold-b" href="#rechnungen" onclick="closeModal()">Zu den Rechnungen</a></div>');
+  const p=+i.preis, t=+i.tag, K=i.kategorien||[], frei=k=>i.plaetze-k.belegt-k.warten, z=(l,v)=>`<div class="row between" style="padding:7px 0;border-top:1px solid var(--line)"><span>${l}</span><b>${eur(v)}</b></div>`;
+  window._tb={id,pub:!!pub,preis:i.preis,K,n:i.plaetze};
+  openModal(`<h3 style="font-size:18px">Top-Job buchen</h3><p class="muted" style="font-size:13px;margin:4px 0 12px">„${esc(j.titel||'Stellenangebot')}“ steht dann oben in der Jobbörse, ist hervorgehoben und als Anzeige gekennzeichnet.</p>
+  <b style="font-size:13.5px">${K.length>1?'In welcher Kategorie soll sie oben stehen?':'Kategorie'}</b>
+  <div class="grid" style="gap:8px;margin-top:8px">${K.map((k,n)=>`<label class="card" style="display:flex;gap:10px;align-items:center;padding:11px 14px;cursor:pointer"><input type="radio" name="tbk" value="${k.k}" ${K.length===1?'checked':''} onchange="topWahl()" style="width:18px;height:18px;flex:none;accent-color:#087A4B"><span><b>${k.k}</b> <span class="muted" style="font-size:12.5px">${frei(k)>0?`${frei(k)} von ${i.plaetze} Plätzen frei`:'alle Plätze belegt, Warteliste möglich'}</span></span></label>`).join('')}</div>
+  <div id="tbW" style="display:none;margin-top:10px;padding:10px 14px;border-radius:12px;background:#FFF6E8;border:1px solid #F1D6AE;font-size:13.5px"></div>
+  <div style="margin-top:14px;font-size:14px">${z('Erste Woche (Mindestlaufzeit)',p)}${z('Ab Tag 8, pro Tag',t)}${z('Beispiel: 4 Wochen',p+21*t)}</div>
+  <ul class="muted" style="font-size:12.5px;margin:10px 0 0 18px;line-height:1.6"><li>Läuft, bis du den Top-Platz beendest oder die Anzeige pausierst oder löschst. Das geht jederzeit hier im Portal. Endet er in der ersten Woche, bleibt es bei ${eur(p)}.</li><li>Rechnung alle 4 Wochen und am Ende, zahlbar innerhalb von 14 Tagen.</li><li>Nach einer Pause buchst du einen neuen Top-Platz. Dann beginnt wieder eine erste Woche.</li><li>${steuerTxt()}</li></ul>
+  <div class="grid g2" style="gap:12px;margin-top:14px"><label class="f" style="grid-column:1/-1">Rechnungsadresse<textarea class="in" id="tbA" rows="3" placeholder="Straße und Hausnummer, PLZ, Ort">${esc(ME.rechnungsadresse||'')}</textarea></label><label class="f">Land<input class="in" id="tbL" value="${esc(ME.land||'')}" placeholder="z. B. Deutschland"></label><label class="f">USt-ID<input class="in" id="tbU" value="${esc(ME.ust_id||'')}" placeholder="z. B. DE123456789"></label></div>
+  <label class="row" style="gap:10px;margin-top:14px;cursor:pointer;flex-wrap:nowrap;align-items:flex-start"><input type="checkbox" id="tbOk" style="width:18px;height:18px;margin-top:2px;flex:none;accent-color:#087A4B"><span style="font-size:13.5px">Ich buche als Unternehmer und akzeptiere die <a href="#" class="lglink" onclick="event.preventDefault();event.stopPropagation();rechtOpen('agb')">AGB</a>.</span></label>
+  <p id="tbE" class="down" style="display:none;font-size:13px;margin-top:8px"></p>
+  <div class="row" style="justify-content:flex-end;margin-top:14px"><button class="btn" onclick="${pub?`reviewJob(${id})`:'closeModal()'}">${pub?'Zurück':'Abbrechen'}</button><button class="btn gold-b" onclick="topLos(this)">${pub?'Kostenpflichtig buchen & veröffentlichen':'Kostenpflichtig buchen'}</button></div>`);
+  topWahl(); }
+function topWahl(){ const r=document.querySelector('input[name=tbk]:checked'), w=$('tbW'); if(!r||!w) return; const k=_tb.K.find(x=>x.k===r.value), voll=k.belegt+k.warten>=_tb.n; w.style.display=voll?'':'none';
+  w.innerHTML=voll?`<b>Warteliste, Platz ${k.warten+1}.</b> Deine Anzeige ist bis dahin normal online und kostet nichts. Sobald ein Platz frei wird, rückt sie automatisch nach und die erste Woche beginnt. Du siehst das hier im Portal und kannst die Warteliste jederzeit verlassen.`:''; }
+async function topLos(b){ const e=$('tbE'), fail=m=>{ e.textContent=m; e.style.display='block'; }, r=document.querySelector('input[name=tbk]:checked'), A=$('tbA').value.trim(), L=$('tbL').value.trim();
+  if(!r) return fail('Bitte wähle die Kategorie.'); if(A.length<10) return fail('Bitte trag deine vollständige Rechnungsadresse ein.'); if(!L) return fail('Bitte trag dein Land ein.'); if(!$('tbOk').checked) return fail('Bitte bestätige, dass du als Unternehmer buchst und die AGB akzeptierst.');
+  b.disabled=true; try{ const v={rechnungsadresse:A,land:L,ust_id:$('tbU').value.trim()||null}; if(v.rechnungsadresse!==(ME.rechnungsadresse||'')||v.land!==(ME.land||'')||v.ust_id!==(ME.ust_id||null)){ await api(`clients?id=eq.${ME.id}`,{method:'PATCH',body:v}); Object.assign(ME,v); }
+    const x=await api('rpc/'+(_tb.pub?'client_publish_top':'client_top_buchen'),{method:'POST',body:{p_id:_tb.id,p_kat:r.value,p_preis:_tb.preis}}); closeModal(); location.hash='jobs'; await neuLaden(); toast(x&&x.stand==='wartet'?'Gebucht, du stehst auf der Warteliste':'Gebucht, deine Anzeige steht jetzt oben'); }
+  catch(x){ b.disabled=false; fail(x.message); } }
+function topEnde(id){ const j=JOBS.find(x=>x.id===id)||{}, l=LAUF[id]; if(!l) return; const p=+l.preis, t=l.start_at?topTage(l):0, off=topSumme(p,t)-topSumme(p,l.abgerechnet);
+  openModal(`<h3 style="font-size:18px">${l.start_at?'Top-Platz beenden?':'Warteliste verlassen?'}</h3><p class="muted" style="font-size:13.5px;margin-top:8px">${l.start_at?`„${esc(j.titel||'Stellenangebot')}“ bleibt normal online, steht aber nicht mehr oben. Der Platz geht sofort an die nächste Anzeige.${off>0?` Du bekommst eine Rechnung über <b>${eur(off)} netto</b>.`:''}${t<=7&&p>0?' Die erste Woche ist die Mindestlaufzeit und wird voll berechnet.':''}`:'Deine Anzeige bleibt normal online. Es entstehen keine Kosten.'}</p>
+  <div class="row" style="justify-content:flex-end;margin-top:14px"><button class="btn" onclick="closeModal()">Abbrechen</button><button class="btn red" onclick="topEndeDo(${id},this)">${l.start_at?'Top-Platz beenden':'Warteliste verlassen'}</button></div>`); }
+async function topEndeDo(id,b){ b.disabled=true; try{ await api('rpc/client_top_beenden',{method:'POST',body:{p_id:id}}); closeModal(); await neuLaden(); toast('Erledigt, deine Anzeige bleibt normal online'); }catch(e){ b.disabled=false; toast('⚠️ '+e.message); } }
 function jobBtns(j){
-  const a=ME.status==='aktiv', del=`<button class="btn sm red" onclick="jobOff(${j.id})">${j.status==='live'?'Offline nehmen':'Löschen'}</button>`;
+  const a=ME.status==='aktiv', del=`<button class="btn sm red" onclick="jobOff(${j.id})">${j.status==='live'?'Pausieren oder löschen':'Löschen'}</button>`;
   if(j.status==='freigabe') return a?`<button class="btn gold-b sm" onclick="reviewJob(${j.id})">Prüfen & veröffentlichen</button>${del}`:'';
   if(j.status==='anfrage') return a?`<button class="btn sm" onclick="jobForm(${j.id})">${ic('pen',13)} Bearbeiten</button>${del}`:'';
   if(j.status==='entwurf') return a?del:'';
-  if(j.status==='live') return `${bewBtn(j)}${a?` <button class="btn sm" onclick="jobForm(${j.id})">${ic('pen',13)} Bearbeiten</button>`:''} <button class="btn sm" onclick="jobForm(0,${j.id})">Als Vorlage nutzen</button>${a?del:''}`;
-  if(j.status==='beendet') return `${bewBtn(j)} <button class="btn sm" onclick="jobForm(0,${j.id})">Als Vorlage nutzen</button>`;
+  if(j.status==='live') return `${bewBtn(j)}${a&&!LAUF[j.id]?` <button class="btn sm" onclick="topBuchen(${j.id})">★ Als Top-Job buchen</button>`:''}${a?` <button class="btn sm" onclick="jobForm(${j.id})">${ic('pen',13)} Bearbeiten</button>`:''} <button class="btn sm" onclick="jobForm(0,${j.id})">Als Vorlage nutzen</button>${a?del:''}`;
+  if(j.status==='beendet') return `${bewBtn(j)}${a&&darfWeiter(j)?` <button class="btn gold-b sm" onclick="jobWeiter(${j.id},this)">Wieder online stellen</button>`:''} <button class="btn sm" onclick="jobForm(0,${j.id})">Als Vorlage nutzen</button>${a?` <button class="btn sm red" onclick="jobWeg(${j.id})">Löschen</button>`:''}`;
   return '';
 }
 function jobOff(id){
   const j=JOBS.find(x=>x.id===id)||{}, live=j.status==='live', n=(BCOUNT[id]||{}).gesamt||0;
-  openModal(`<h3 style="font-size:18px">${live?'Anzeige offline nehmen?':'Anfrage löschen?'}</h3>
+  const l=LAUF[id], off=live&&l&&l.start_at?topSumme(+l.preis,topTage(l))-topSumme(+l.preis,l.abgerechnet):0;
+  openModal(`<h3 style="font-size:18px">${live?'Anzeige pausieren oder löschen?':'Anfrage löschen?'}</h3>
   <p class="muted" style="font-size:13.5px;margin:8px 0 0">${live?`„${esc(j.titel||'Stellenangebot')}“ verschwindet sofort aus der Jobbörse. Neue Bewerbungen sind dann nicht mehr möglich.${n?` Deine ${n} Bewerbung${n>1?'en':''}, freigeschalteten Kandidaten und Nachrichten bleiben hier im Portal. Die Bewerber bekommen eine kurze Info.`:''}`:'Die Anfrage wird zurückgezogen und nicht veröffentlicht.'}</p>
-  <p class="muted" style="font-size:12.5px;margin-top:8px">Später wieder online? Nutze „Als Vorlage nutzen“ und reich die Anzeige neu ein.</p>
-  <div class="row" style="justify-content:flex-end;margin-top:14px"><button class="btn" onclick="closeModal()">Abbrechen</button><button class="btn red" onclick="jobOffDo(${id},this)">${live?'Offline nehmen':'Löschen'}</button></div>`);
+  ${off>0?`<p style="font-size:13.5px;margin-top:10px">Dein Top-Platz endet damit. Du bekommst eine Rechnung über <b>${eur(off)} netto</b>.${topTage(l)<=7?' Die erste Woche ist die Mindestlaufzeit und wird voll berechnet.':''}</p>`:''}
+  ${live?'<p class="muted" style="font-size:12.5px;margin-top:8px">Pausiert kannst du sie jederzeit mit einem Klick wieder online stellen. Gelöscht verschwindet sie aus deiner Liste, zusammen mit den Bewerbungen darauf. Deine Chats bleiben.</p>':''}
+  <div class="row" style="justify-content:flex-end;margin-top:14px"><button class="btn" onclick="closeModal()">Abbrechen</button>${live?`<button class="btn red" onclick="jobOffDo(${id},this,1)">Löschen</button><button class="btn gold-b" onclick="jobOffDo(${id},this)">Pausieren</button>`:`<button class="btn red" onclick="jobOffDo(${id},this)">Löschen</button>`}</div>`);
 }
-async function jobOffDo(id,b){ b.disabled=true;
-  try{ const r=await api('rpc/client_job_beenden',{method:'POST',body:{p_id:id}}); Object.assign(JOBS.find(x=>x.id===id), r||{status:'beendet'}); closeModal(); render(); toast('Erledigt – die Anzeige ist offline'); }
+function jobWeg(id){ const j=JOBS.find(x=>x.id===id)||{}; openModal(`<h3 style="font-size:18px">Anzeige löschen?</h3><p class="muted" style="font-size:13.5px;margin-top:8px">„${esc(j.titel||'Stellenangebot')}“ verschwindet aus deiner Liste, zusammen mit den Bewerbungen darauf. Deine Chats und Rechnungen bleiben.</p><div class="row" style="justify-content:flex-end;margin-top:14px"><button class="btn" onclick="closeModal()">Abbrechen</button><button class="btn red" onclick="jobOffDo(${id},this,1)">Löschen</button></div>`); }
+async function jobOffDo(id,b,weg){ b.disabled=true;
+  try{ await api('rpc/'+(weg?'client_job_loeschen':'client_job_beenden'),{method:'POST',body:{p_id:id}}); closeModal(); await neuLaden(); toast('Erledigt, die Anzeige ist offline'); }
   catch(e){ b.disabled=false; toast('⚠️ '+e.message); } }
 function reviewJob(id){
   const j=JOBS.find(x=>x.id===id); if(!j) return;
-  const cost=fee('fee_job') + (j.top ? (j.kosten_top!==null&&j.kosten_top!==undefined ? +j.kosten_top : fee('fee_top')) : 0);
+  const cost=fee('fee_job'), tw=j.top_woche!==null&&j.top_woche!==undefined?+j.top_woche:topPreis();
   const unl=(j.kosten_freischaltung!==null&&j.kosten_freischaltung!==undefined)?+j.kosten_freischaltung:fee('fee_unlock');
   const rows=[['Gesucht',j.rolle],['Branche',j.branche],['Produkt',j.produkt],['Preis des Produkts',j.ticket],['Provision',j.provision],['Fixum',j.fixum],['Arbeitsmodell',j.modell],['Region',j.region],['Umfang',j.umfang],['Start',j.start_text],['Dauer',j.auftragsdauer],['Angestrebter Monatsumsatz',j.umsatz_ziel]].filter(r=>r[1]);
   openModal(`<h3 style="font-size:18px">Anzeige prüfen</h3>
   <p class="muted" style="font-size:13px;margin:4px 0 14px">So erscheint dein Stellenangebot in der Jobbörse. Dein Firmenname bleibt für Bewerber anonym.</p>
   <div style="border:1px solid var(--line);border-radius:14px;padding:16px;background:var(--bg2)">
-    <div class="row" style="gap:8px">${j.top?pill('★ Top-Job','p-gold'):''}${pill(j.rolle||'Closer')}</div>
+    <div class="row" style="gap:8px">${pill(j.rolle||'Closer')}</div>
     <div style="font-size:18px;font-weight:700;margin-top:8px">${esc(j.titel||'Stellenangebot')}</div>
     <p style="margin-top:8px;white-space:pre-wrap">${esc(j.beschreibung||'')}</p>
     <div class="grid g2" style="gap:6px 16px;margin-top:12px;font-size:13.5px">${rows.map(([l,v])=>`<div><span class="muted">${l}:</span> ${esc(v)}</div>`).join('')}</div>
     ${j.anforderungen?`<div style="margin-top:12px"><b style="font-size:13px">Das solltest du mitbringen</b><p class="muted" style="white-space:pre-wrap;margin-top:4px;font-size:13.5px">${esc(j.anforderungen)}</p></div>`:''}
     ${(j.fragen||[]).length?`<div style="margin-top:12px"><b style="font-size:13px">Fragen an Bewerber</b><ol class="muted" style="margin:4px 0 0 18px;font-size:13.5px">${j.fragen.map(x=>`<li>${esc(x)}</li>`).join('')}</ol></div>`:''}
   </div>
-  <p class="muted" style="font-size:12.5px;margin-top:12px">Laufzeit: <b>${j.anzeige_tage||30} Tage</b> · Kosten bei Veröffentlichung: <b class="gold">${cost>0?eur(cost)+' netto':'kostenlos'}</b>${j.top?' (inkl. Top-Job)':''} · Freischaltung pro Kandidat: <b class="gold">${eur(unl)} netto</b></p>
+  <p class="muted" style="font-size:12.5px;margin-top:12px">Laufzeit: <b>bis du sie pausierst</b> · Anzeige: <b class="gold">${cost>0?eur(cost)+' netto':'kostenlos'}</b> · Freischaltung pro Kandidat: <b class="gold">${eur(unl)} netto</b></p>
+  <label class="card" style="display:flex;gap:12px;align-items:flex-start;margin-top:12px;padding:14px;cursor:pointer"><input type="checkbox" id="rvTop" ${j.top_wunsch?'checked':''} onchange="rvKnopf()" style="width:20px;height:20px;margin-top:2px;flex:none;accent-color:#087A4B"><span><b>★ Als Top-Job oben anzeigen</b><br><span class="muted" style="font-size:12.5px">${eur(tw)} netto für die erste Woche, danach ${eur(topTag(tw))} pro Tag. Im nächsten Schritt siehst du alles und buchst verbindlich.</span></span></label>
   <label class="row" style="gap:10px;margin-top:12px;cursor:pointer;flex-wrap:nowrap;align-items:flex-start"><input type="checkbox" id="rvOk" style="width:18px;height:18px;margin-top:2px;flex:none;accent-color:#087A4B"><span style="font-size:13.5px">Ich habe die Anzeige geprüft. Alle Angaben stimmen.</span></label>
   <div id="rvChg" style="display:none;margin-top:12px"><label class="f">Was soll geändert werden?<textarea class="in" id="rvNote" rows="3" maxlength="1000" placeholder="z. B. Provision ist 12 % statt 10 %"></textarea></label>
     <div class="row" style="justify-content:flex-end;margin-top:8px"><button class="btn" onclick="$('rvChg').style.display='none';$('rvBtns').style.display=''">Zurück</button><button class="btn gold-b" onclick="changeJob(${j.id},this)">Änderung senden</button></div></div>
   <p id="rvErr" class="down" style="display:none;font-size:13px;margin-top:8px"></p>
-  <div class="row" id="rvBtns" style="justify-content:flex-end;margin-top:14px"><button class="btn" onclick="closeModal()">Später</button><button class="btn" onclick="$('rvChg').style.display='';$('rvBtns').style.display='none';$('rvNote').focus()">Änderung anfragen</button><button class="btn gold-b" onclick="publishJob(${j.id},this)">Jetzt veröffentlichen</button></div>`);
+  <div class="row" id="rvBtns" style="justify-content:flex-end;margin-top:14px"><button class="btn" onclick="closeModal()">Später</button><button class="btn" onclick="$('rvChg').style.display='';$('rvBtns').style.display='none';$('rvNote').focus()">Änderung anfragen</button><button class="btn gold-b" id="rvGo" onclick="publishJob(${j.id},this)">Jetzt veröffentlichen</button></div>`);
+  rvKnopf();
 }
+function rvKnopf(){ if($('rvGo')&&$('rvTop')) $('rvGo').textContent=$('rvTop').checked?'Weiter zur Top-Job-Buchung':'Jetzt veröffentlichen'; }
 function reportHire(id){
   const j=JOBS.find(x=>x.id===id)||{};
   openModal(`<h3 style="font-size:18px">Einstellung melden</h3>
@@ -471,6 +533,7 @@ function sendHire(id){
 const rvFail = m => { const e=$('rvErr'); e.textContent=m; e.style.display='block'; };
 async function publishJob(id,b){
   if(!$('rvOk').checked) return rvFail('Bitte bestätige zuerst mit dem Häkchen, dass du die Anzeige geprüft hast.');
+  if($('rvTop')&&$('rvTop').checked) return topBuchen(id,1);
   b.disabled=true;
   try{ const r=await api('rpc/client_publish_job',{method:'POST',body:{p_id:id}}); Object.assign(JOBS.find(x=>x.id===id), r||{status:'live',published_at:new Date().toISOString()}); closeModal(); location.hash='jobs'; render(); toast('Veröffentlicht – dein Job ist jetzt online'); }
   catch(e){ b.disabled=false; rvFail('Fehler: '+e.message); }
@@ -484,8 +547,8 @@ async function changeJob(id,b){
 function jobForm(id, copyId){
   let src = JOBS.find(x=>x.id===(id||copyId)) || { rolle:'Closer', modell:'Remote' };
   const live = !!id && src.status==='live'; if(live) src={...src,...(src.aenderung||{})};
-  const fld=([k,l,t,o])=>`<label class="f">${l}${t==='select'?`<select class="in" data-j="${k}">${o.map(x=>`<option ${x===src[k]?'selected':''}>${x}</option>`).join('')}</select>`:`<input class="in" data-j="${k}" value="${esc(src[k]||'')}" placeholder="${o}">`}</label>`;
-  const f=fee('fee_job'), ft=fee('fee_top');
+  const lt=live&&LAUF[id], fld=([k,l,t,o])=>`<label class="f">${l}${t==='select'?`<select class="in" data-j="${k}">${(k==='rolle'&&lt?o.filter(x=>topKats(x).includes(lt.kategorie)):o).map(x=>`<option ${x===src[k]?'selected':''}>${x}</option>`).join('')}</select>`:`<input class="in" data-j="${k}" value="${esc(src[k]||'')}" placeholder="${o}">`}</label>`;
+  const f=fee('fee_job'), ft=topPreis();
   openModal(`<h3 style="font-size:18px">${live?'Live-Anzeige bearbeiten':id?'Stellenangebot bearbeiten':'Stellenangebot einreichen'}</h3>
   <p class="muted" style="font-size:13px;margin:4px 0 12px">${live?'Wir prüfen deine Änderung kurz (meist innerhalb von 24 Stunden). Bis dahin bleibt deine Anzeige mit dem alten Text online.':'Je genauer deine Angaben, desto schneller geht dein Job online. Dein Firmenname bleibt für Bewerber anonym.'}</p>
   <label class="f">Titel (optional)<input class="in" data-j="titel" value="${esc(id?src.titel||'':'')}" placeholder="z. B. High-Ticket Closer für Coaching-Angebot"></label>
@@ -498,14 +561,14 @@ function jobForm(id, copyId){
     <div class="grid" style="gap:8px;margin-top:8px">${[0,1,2].map(i=>`<input class="in jq" maxlength="200" value="${esc(((src.fragen||[])[i])||'')}" placeholder="${['z. B. Wie viele High-Ticket-Abschlüsse hattest du 2026?','z. B. Ab wann kannst du starten?','z. B. Welche Branche hast du bisher verkauft?'][i]}">`).join('')}</div></div>
   ${live?'':`<label class="card" style="display:flex;gap:12px;align-items:flex-start;margin-top:14px;padding:14px;cursor:pointer;border-color:var(--gold,#087A4B)">
     <input type="checkbox" id="jTop" ${src.top_wunsch||src.top?'checked':''} onchange="jobCost()" style="width:20px;height:20px;margin-top:2px;flex:none;accent-color:#087A4B">
-    <span><b>★ Als Top-Job buchen <span class="gold">+ ${eur(ft)} netto</span></b><br><span class="muted" style="font-size:12.5px">Dein Job steht ganz oben in der Jobbörse und ist gold markiert. So sehen ihn die meisten Closer und Setter zuerst.</span></span></label>
-  <p class="muted" style="font-size:12.5px;margin-top:12px">Kosten bei Veröffentlichung: <b class="gold" id="jCost" data-f="${f}" data-t="${ft}"></b> · Freischaltung pro Kandidat: <b class="gold">${eur(fee('fee_unlock'))} netto</b>${+PRICES.hire>0?` · Bei Einstellung: <b class="gold">${eur(+PRICES.hire)} netto</b>`:' · Keine Gebühr bei Einstellung'}</p>`}
+    <span><b>★ Ich möchte einen Top-Platz <span class="gold">${eur(ft)} netto für die erste Woche</span></b><br><span class="muted" style="font-size:12.5px">Dein Job steht oben in der Jobbörse, ist hervorgehoben und als Anzeige gekennzeichnet. Ab Tag 8 kostet er ${eur(topTag(ft))} pro Tag. Verbindlich buchst du erst beim Veröffentlichen.</span></span></label>
+  <p class="muted" style="font-size:12.5px;margin-top:12px">Anzeige: <b class="gold" id="jCost" data-f="${f}"></b> · Freischaltung pro Kandidat: <b class="gold">${eur(fee('fee_unlock'))} netto</b>${+PRICES.hire>0?` · Bei Einstellung: <b class="gold">${eur(+PRICES.hire)} netto</b>`:' · Keine Gebühr bei Einstellung'}</p>`}
   ${!id&&!ME.telefon?`<label class="f" style="margin-top:12px">Deine Telefonnummer<input class="in" id="jTel" type="tel" autocomplete="tel" placeholder="für Rückfragen zu deinem Auftrag"></label>`:''}
   <p id="jErr" class="down" style="display:none;font-size:13px;margin-top:8px"></p>
   <div class="row" style="justify-content:flex-end;margin-top:14px"><button class="btn" onclick="closeModal()">Abbrechen</button><button class="btn gold-b" onclick="saveJob(${id||0},this)">${live?'Änderung zur Prüfung senden':id?'Änderungen speichern':'Zur Prüfung einreichen'}</button></div>`);
   jobCost();
 }
-function jobCost(){ const e=$('jCost'); if(!e) return; const s=(+e.dataset.f)+($('jTop')&&$('jTop').checked?(+e.dataset.t):0); e.textContent = s>0 ? eur(s)+' netto' : 'kostenlos'; }
+function jobCost(){ const e=$('jCost'); if(!e) return; const s=+e.dataset.f; e.textContent = s>0 ? eur(s)+' netto' : 'kostenlos'; }
 async function saveJob(id,b){
   const v={}; document.querySelectorAll('#mbox [data-j]').forEach(el=>{ const x=el.value.trim(); v[el.dataset.j]= x===''?null:x; });
   v.top_wunsch = !!($('jTop') && $('jTop').checked);
@@ -560,7 +623,7 @@ function showInvoice(id){
     <div style="margin:18px 0;font-size:13px"><b>An:</b> ${esc(ME.firma)}<br>${esc(ME.rechnungsadresse||'').replace(/\n/g,'<br>')}${ME.ust_id?'<br>USt-ID: '+esc(ME.ust_id):''}</div>
     <table style="font-size:13px"><tr><th style="color:#666">Leistung</th><th style="color:#666;text-align:right">Betrag</th></tr>
       <tr><td style="border-color:#eee">${esc(i.item)}</td><td style="border-color:#eee;text-align:right">${eur(i.net)}</td></tr>
-      <tr><td style="border-color:#eee">MwSt / IVA ${+i.vat} %</td><td style="border-color:#eee;text-align:right">${eur(i.net*i.vat/100)}</td></tr>
+      <tr><td style="border-color:#eee">${+i.vat>0?`MwSt / IVA ${+i.vat} %`:'Umsatzsteuer: Steuerschuldnerschaft des Leistungsempfängers (Reverse Charge)'}</td><td style="border-color:#eee;text-align:right">${eur(i.net*i.vat/100)}</td></tr>
       <tr><td><b>Gesamt</b></td><td style="text-align:right"><b>${eur(gross(i))}</b></td></tr></table>
   </div>
   <div class="row" style="justify-content:flex-end;margin-top:14px"><button class="btn" onclick="closeModal()">Schließen</button><button class="btn gold-b" onclick="printInvoice()">Drucken / PDF</button></div>`);
