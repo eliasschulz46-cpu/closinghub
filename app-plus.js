@@ -412,7 +412,7 @@
     if(wantHl && res && res.ok && res.id){
       try{ const j=await _rpc('post_highlight',{p_id:res.id,p_an:true});
         if(j&&j.ok){ if(S.member) delete S.hl[S.member.id]; }
-        else if(j&&j.grund==='max') setTimeout(()=>alert('Dein Beitrag ist online. In die Highlights konnte er nicht, weil du schon 6 hast. Nimm erst eines raus.'),300);
+        else if(j&&j.grund==='max') setTimeout(()=>alert('Dein Beitrag ist online. In die Highlights konnte er nicht, weil du schon 3 hast. Nimm erst eines raus.'),300);
       }catch(e){}
     }
     return res;
@@ -652,7 +652,7 @@
     if(/(closerportal|yeahbase|top[ -]?closer|remote sales army)/.test(u)) return 'Werbung für andere Plattformen ist auf Salesplace nicht erlaubt.';
     if(/(https?:\/\/|www\.)/.test(u)||/[a-z0-9-]+\.(de|com|net|org|io|at|ch|eu|info|biz|me|co|app|ly|gl|to|tv|shop|online|site|link|xyz|ee|gg|page|club|pro|digital|agency|academy|es|it|fr|nl|uk|us)([/?#:]|[\s.,!;)]|$)/.test(u)) return 'Links zu anderen Seiten sind auf Salesplace nicht erlaubt.';
     if(/[a-z0-9._%+-]+@[a-z0-9-]+\.[a-z]{2,}/.test(u)) return 'E-Mail-Adressen dürfen hier nicht geteilt werden. Bleibt bitte im Salesplace-Chat.';
-    for(const m of u.matchAll(/(?:\+|00)?[0-9][0-9 /()-]{6,}[0-9]/g)) if(m[0].replace(/[^0-9]/g,'').length>=8) return 'Telefonnummern dürfen hier nicht geteilt werden. Bleibt bitte im Salesplace-Chat.';
+    for(const m of u.matchAll(/(?:^|[^0-9])((?:\+ ?|00 ?|\(?0|(?:49|43|41) ?(?=(?:[ /()-]*[0-9]){9}))[1-9][0-9 /()-]{6,}[0-9])/g)) if(m[1].replace(/[^0-9]/g,'').length>=9) return 'Telefonnummern dürfen hier nicht geteilt werden. Bleibt bitte im Salesplace-Chat.';
     if(R(B+'(whats ?app|whatsapp|telegram|discord|threema|snapchat)'+E).test(u)||/(wa\.me|t\.me|chat\.whatsapp)/.test(u)) return 'Bitte bleibt im Salesplace-Chat – Wechsel zu anderen Messengern ist nicht erlaubt.';
     if((R(B+SOC+E).test(u)&&/(^|[\s(:])@[a-z0-9._]{3,30}/.test(u))||R(B+SOC+E+'\\s*[:@]').test(u)||R('(folg|add|abonnier|schreib)'+W+'*\\s+(mir|mich|uns)\\s+(auf|bei|über|ueber)\\s+'+SOC).test(u)) return 'Bitte teile hier keine Social-Media-Profile. Folgen geht direkt über Salesplace.';
     if(R(B+'(komm|wechsel|steig)'+W+'*\\s(\\S+\\s){0,5}(zu uns|bei uns ein|in (mein|unser)'+W+'* team|zu mir ins team)').test(u)||/willst du (zu uns|bei uns anfangen|in (mein|unser)\S* team)/.test(u)
@@ -1450,7 +1450,8 @@
       if(S.pk.d===null){ pkLoad(); return '<p class="text-sm text-muted mt-8">Live-Calls laden …</p>'; }
       if(Date.now()-S.pk.at>60000) setTimeout(pkLoad,0);
       return `<div class="mt-8"><h2 class="font-serif text-2xl">Live-Calls</h2><p class="text-muted text-sm">15 Minuten vor Beginn erscheint oben in der App der Live-Hinweis – ein Tipp, und du bist dabei.</p>
-        <div class="card p-4 mt-4" style="max-width:640px"><p class="font-semibold">Motivations-Call mit Paul</p><p class="text-sm mt-1">Montag bis Freitag von 7:30 bis 7:40 Uhr, außer an deutschen Feiertagen.</p>${ymd(berlin())<'2027-01-04'?'<p class="text-sm text-muted mt-1">Der erste Call ist am Montag, 4. Januar.</p>':''}</div></div>
+        <div class="card p-4 mt-4" style="max-width:640px"><p class="font-semibold">Motivations-Call mit Paul</p>${(()=>{ const n=(S.pk.d||[]).filter(x=>x.typ==='motivation'&&new Date(x.ende)>new Date()).sort((a,b)=>new Date(a.start)-new Date(b.start))[0];   // r82: Zeiten aus dem Live-Kalender
+          return `<p class="text-sm mt-1">Montag bis Freitag${n?` von ${hm(n.start)} bis ${hm(n.ende)} Uhr`:''}, außer an deutschen Feiertagen.</p>${n?`<p class="text-sm text-muted mt-1">Nächster Call: ${new Date(n.start).toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long',timeZone:'Europe/Berlin'})}</p>`:''}`; })()}</div></div>
         ${pkWeek(0)}${pkWeek(1)}
         <div class="pk-legend"><span><i style="background:rgba(217,180,90,.55)"></i>Vortrag mit Partner · ab Plus, Fragen mit Premium</span><span><i style="background:rgba(8,122,75,.45)"></i>Motivations-Call · ab Plus</span><span><i style="background:rgba(64,98,168,.45)"></i>Gastbeitrag · ab Plus</span></div>
         ${pkGastCard()}`;
@@ -3609,4 +3610,39 @@ html,body{-webkit-tap-highlight-color:transparent}
   /* ---------- 5) Geschenk-Karte: fehlte nach dem Neuladen, wenn die Punkte schneller da waren als diese Datei ---------- */
   try{ if(S.member&&!window.CH_DEMO) ptLoad(); }catch(e){}
   try{ render(); }catch(e){}
+})();
+
+/* ===== r82 · Chat-Text bleibt bei Verbindungsabbruch, Bild-Links erneuern, HEIC-Fotos, Gast-Platz der Partner ===== */
+(function(){
+  if(window.APLUS_r82) return; window.APLUS_r82=1;
+
+  /* 1) Bricht das Senden ab, steht der Text wieder im Feld */
+  try{ const _cs=window.cSend; window.cSend=async function(){
+    const i=document.getElementById('cminput'), v=(i&&i.value||'').trim(), k=S.cur; const r=await _cs.apply(this,arguments);
+    if(v&&S.cur===k&&S.cerr==='Keine Verbindung.'){ const n=document.getElementById('cminput'); if(n&&!n.value.trim()){ n.value=v; S.cdraft=v; } }
+    return r; }; }catch(e){}
+
+  /* 2) Links zu Chat-Bildern gelten 1 Stunde: nach 50 Minuten neu holen */
+  try{ const at={}, _su=window.signUrl; window.signUrl=async function(p){ const alt=S.surl[p]; const u=await _su.apply(this,arguments); if(!alt||!at[p]) at[p]=Date.now(); return u; };
+    const weg=()=>{ const g=Date.now()-50*60000; Object.keys(S.surl||{}).forEach(p=>{ if(!at[p]) at[p]=Date.now(); else if(at[p]<g){ delete S.surl[p]; delete at[p]; } }); };
+    setInterval(weg,60000); document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') weg(); });
+    window.APLUS_surlAlt=ms=>{ Object.keys(at).forEach(p=>at[p]-=ms); weg(); }; }catch(e){}
+
+  /* 3) iPhone-Fotos (HEIC): umwandeln, wenn der Browser sie lesen kann, sonst klar sagen */
+  const HEIC='Dieses Fotoformat (HEIC) kann dein Browser nicht lesen. Speichere das Foto als JPG oder mach einen Screenshot davon und wähl den aus.';
+  const istHeic=f=>!!f&&(/^image\/hei[cf]/i.test(f.type||'')||/\.hei[cf]$/i.test(f.name||''));
+  async function jpg(f){ const url=URL.createObjectURL(f);
+    try{ const im=await new Promise((ok,no)=>{ const i=new Image(); i.onload=()=>ok(i); i.onerror=()=>no(new Error(HEIC)); i.src=url; });
+      const k=Math.min(1,2400/Math.max(im.naturalWidth,im.naturalHeight)), c=document.createElement('canvas'); c.width=Math.round(im.naturalWidth*k); c.height=Math.round(im.naturalHeight*k); c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+      const b=await new Promise(ok=>c.toBlob(ok,'image/jpeg',.9)); if(!b) throw new Error(HEIC); return new File([b],String(f.name||'foto').replace(/\.[^.]*$/,'')+'.jpg',{type:'image/jpeg'});
+    } finally { URL.revokeObjectURL(url); } }
+  try{ const _up=window.upload; window.upload=async function(f){ const a=[...arguments]; if(istHeic(f)) a[0]=await jpg(f); return _up.apply(this,a); }; }catch(e){}
+  try{ const _sh=window.shrinkImg; window.shrinkImg=async function(f){ const a=[...arguments]; if(istHeic(f)) a[0]=await jpg(f); return _sh.apply(this,a); }; }catch(e){}
+
+  /* 4) Gast eines Partners: Link von der Website mit dem Konto verbinden */
+  async function gast(){ let t=null; try{ t=localStorage.getItem('ch_gast'); }catch(e){} if(!t||!S.member||window.CH_DEMO) return;
+    try{ const j=await rpc('gast_einloesen',{p_token:t}); try{ localStorage.removeItem('ch_gast'); }catch(e){}
+      if(j&&j.ok&&j.dabei){ try{ const m=await rpc('member_ich'); if(m&&m.id&&S.member) Object.assign(S.member,m); }catch(e){} try{ render(); }catch(e){}
+        setTimeout(()=>alert('Willkommen als Gast von '+(j.partner||'einem Salesplace-Partner')+'! '+(S.member&&S.member.abo==='plus'?'Du hast jetzt Plus, kostenlos.':'Nach deinem Premium-Test hast du Plus, kostenlos.')),400); } }catch(e){} }
+  { let n=0; const t=setInterval(()=>{ n++; if(S.member){ clearInterval(t); gast(); } else if(n>1200) clearInterval(t); },1000); }
 })();

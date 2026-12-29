@@ -320,12 +320,14 @@ function portal(){
   ${sec('freigaben',`<div class="card" id="freigaben">${freiHtml()}</div>`)}
   ${sec('kontakt',`<div class="card">${kontaktHtml()}</div>`)}`;
 }
+function appLogin(){ try{ const s=JSON.parse(localStorage.getItem('ch_app_session')||'null'), t=s&&s.refresh_token&&s.access_token; if(!t) return ''; const p=t.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'); return String(JSON.parse(atob(p)).email||'').toLowerCase(); }catch(e){ return ''; } }
 async function partnerApp(b){
   b.disabled=true; b.textContent='Einen Moment …';
   try{
     const j=await api('rpc/partner_app_konto',{method:'POST',body:{}});
     if(!j||!j.ok){ b.disabled=false; b.textContent='Zur App →'; return toast(j&&j.grund==='gesperrt'?'Dein App-Konto ist gesperrt. Schreib uns an support@salesplace.de.':'Das hat nicht geklappt. Versuch es gleich nochmal.'); }
     const mail=(SESSION&&SESSION.email)||'';
+    if(appLogin()===mail.toLowerCase()&&mail){ location.href='/app#feed'; return; }   // in der App schon mit diesem Konto angemeldet
     location.href='/app?partnerlogin='+encodeURIComponent(mail)+'#login';
   }catch(e){ b.disabled=false; b.textContent='Zur App →'; toast('Das hat nicht geklappt. Versuch es gleich nochmal.'); }
 }
@@ -431,9 +433,9 @@ const unread=t=>t.msgs.filter(x=>x.von==='member'&&!x.read_at).length;
 const anfrageNr=t=>{ const f=t.msgs.find(x=>x.von==='member')||t.msgs[0]; return 'A-'+ME.id+'-'+(f?f.id:0); };
 const when=iso=>{ const d=new Date(iso); return isNaN(d)?'':d.toLocaleString('de-DE',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}); };
 function postfachHtml(){
-  const head=`<h2>Postfach</h2><p class="muted">Nur für geschäftliche Anfragen. Mitglieder schreiben dich über dein Profil in der App an, du antwortest hier. Du kannst niemanden zuerst anschreiben. Gespräche mit Mitgliedern zeichnest du nicht auf, auch nicht per KI-Transkript, außer das Mitglied stimmt vorher schriftlich zu.</p>`;
+  const head=`<h2>Postfach</h2><p class="muted">Hier landen Buchungsanfragen, Call-Buchungen und Absagen. Du kannst direkt antworten. Normale Nachrichten von Mitgliedern bekommst du in der App unter „Nachrichten“. Gespräche mit Mitgliedern zeichnest du nicht auf, auch nicht per KI-Transkript, außer das Mitglied stimmt vorher schriftlich zu.</p>`;
   if(MSGS===undefined) return head+`<div class="note wait">Das Postfach wird gerade eingerichtet und ist in Kürze verfügbar.</div>`;
-  const th=threads(); if(!th.length) return head+`<div class="note ok">Noch keine Anfragen. Sobald Mitglieder dich in der App anschreiben, landen ihre Nachrichten hier.</div>`;
+  const th=threads(); if(!th.length) return head+`<div class="note ok">Noch keine Anfragen. Sobald ein Mitglied einen Call oder ein Angebot bei dir bucht, siehst du es hier.</div>`;
   const cur=th.find(t=>t.id===THREAD);
   return head+`<div class="box2"><div>${th.map(t=>{ const l=t.msgs[t.msgs.length-1], u=unread(t); return `<button type="button" class="thr ${cur&&cur.id===t.id?'on':''}" onclick="openThread('${esc(t.id)}')"><b>${esc(t.name)}</b>${u?` <span class="pill ok">${u} neu</span>`:''}<small style="color:var(--ink-2)">Anfrage-Nr. ${anfrageNr(t)}</small><small>${l.von==='partner'?'Du: ':''}${esc(l.text)}</small></button>`; }).join('')}</div>
     <div>${cur?`<div class="chat" id="chat">${cur.msgs.map(x=>`<div class="msg ${x.von==='partner'?'me':''}">${esc(x.text)}<small>${x.von==='partner'?'Du':esc(cur.name)} · ${when(x.created_at)}</small></div>`).join('')}</div>
@@ -453,6 +455,21 @@ async function sendMsg(b){
   try{ const rows=await api('partner_messages',{method:'POST',prefer:'return=representation',body:{partner_id:ME.id,member_id:THREAD,von:'partner',text}}); if(rows&&rows[0]) MSGS.push(rows[0]); drawPostfach(); toast('Gesendet'); }
   catch(e){ toast('Das hat nicht geklappt: '+e.message); b.disabled=false; }
 }
+/* Neue Anfragen und Buchungen ohne Neuladen: alle 45 Sekunden und beim Zurückkommen auf die Seite */
+let _nachT=0;
+async function nachladen(){
+  if(!SESSION||RESET||!ME||ME.status!=='aktiv'||MSGS===undefined||document.visibilityState!=='visible'||Date.now()-_nachT<15000) return; _nachT=Date.now();
+  const id=ME.id;
+  try{ const n=await api('partner_messages?select=*&order=created_at.asc'); if(!ME||ME.id!==id||!Array.isArray(n)) return;
+    const sig=l=>l.map(x=>x.id+(x.read_at?'g':'')).join(); if(sig(n)!==sig(MSGS)){
+      const gel=new Set(MSGS.filter(x=>x.read_at).map(x=>x.id)), da=new Set(n.map(x=>x.id)), jetzt=new Date().toISOString(); n.forEach(x=>{ if(!x.read_at&&gel.has(x.id)) x.read_at=jetzt; });
+      const mehr=n.length>MSGS.length; MSGS=n.concat(MSGS.filter(x=>!da.has(x.id)&&Date.now()-new Date(x.created_at)<60000));
+      const t=$('pm-text'), v=t?t.value:'', f=t&&document.activeElement===t, a=f?t.selectionStart:0; drawPostfach(); const t2=$('pm-text'); if(t2&&v){ t2.value=v; } if(t2&&f){ t2.focus({preventScroll:true}); try{ t2.setSelectionRange(a,a); }catch(e){} }
+      if(mehr) toast('Neue Nachricht im Postfach'); } }catch(e){}
+  try{ const c=await api('rpc/partner_calls',{method:'POST',body:{}}); if(c&&c.ok&&CALLS&&JSON.stringify(c.buchungen)!==JSON.stringify(CALLS.buchungen)){ CALLS.buchungen=c.buchungen; CALLS.warteschlange=c.warteschlange; await gcLaden();
+      const box=$('calls'); if(box&&!box.contains(document.activeElement)&&TAB!=='calls') box.innerHTML=callsHtml(); else if(box&&TAB==='calls') toast('Es gibt Neues bei deinen Calls. Lade die Seite neu, um es zu sehen.'); $('nav').innerHTML=navHtml(); } }catch(e){}
+}
+setInterval(nachladen,45000); document.addEventListener('visibilitychange',nachladen);
 /* ===== Partner-Calls (Gutscheine der Mitglieder) ===== */
 const WT=['','Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag','Sonntag'];
 /* ===== Eigene Live-Calls (Runde 45): Uhrzeit, Ausfalltage, YouTube-Link ===== */
@@ -584,7 +601,7 @@ function callsHtml(){
       <label class="f">Link für den Call (Zoom, Google Meet …)<input class="in" id="c-link" type="url" placeholder="https://zoom.us/j/…" value="${esc(CALLS.link||'')}"></label>
     </div>
     <p class="muted" style="margin-top:6px">Ein geändertes Wochenlimit gilt nach 14 Tagen. Bereits gebuchte Calls bleiben bestehen. Den Link sehen Mitglieder erst nach der Buchung.</p>
-    <h2 style="font-size:17px;margin-top:16px">Deine Zeitfenster (jede Woche)</h2>
+    <h2 style="font-size:17px;margin-top:16px">Deine Zeitfenster (jede Woche, deutsche Zeit)</h2>
     <div id="slotlist">${slotRows()}</div>
     <div class="row" style="margin-top:10px"><button type="button" class="btn sm" onclick="SLOTS.push({d:2,t:'18:00'});$('slotlist').innerHTML=slotRows()">+ Zeitfenster</button></div>
     <div class="row" style="margin-top:16px"><button class="btn go" onclick="saveCalls(this)">Einstellungen speichern</button></div>

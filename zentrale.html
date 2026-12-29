@@ -868,7 +868,7 @@ async function saveTick(id,b){
 /* ===== Anfragen & Warteliste ===== */
 let reqTab='anfragen';
 const refLink = id => 'https://www.salesplace.de/?partner='+id;
-const refCount = id => D.waitlist.filter(w=>w.quelle==='partner:'+id).length;
+const refCount = id => D.waitlist.filter(w=>w.quelle==='partner:'+id&&!w.member).length;
 function quelleLabel(q){
   if(!q||q==='landingpage') return 'Website';
   if(q.startsWith('partner:')){ const p=(D.partners||[]).find(x=>x.id===q.slice(8)); return 'Partner '+(p&&p.n?p.n:'#'+q.slice(8)); }
