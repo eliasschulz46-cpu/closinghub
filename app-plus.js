@@ -421,7 +421,7 @@
   /* ---------- Profil: Highlights zuerst, Beiträge rechts daneben ---------- */
   profTabs = function(mid,posts,own){
     if(S.member){ if(S.hl[mid]===undefined){ S.hl[mid]=null; hlLoad(mid); } const hl=(S.hl[mid]||[]).slice(0,3);
-      const strip = S.hl[mid]===null ? '' : hl.length ? `<div class="mt-8"><p class="text-xs uppercase tracking-wider text-gold font-semibold mb-2"><svg class="ci"><use href="#i-stern_voll"/></svg> Highlights</p>${postGrid(hl,false).replace('mt-8 ','')}</div>`
+      const strip = S.hl[mid]===null ? '' : hl.length ? `<div class="mt-8"><p class="text-xs uppercase tracking-wider text-gold font-semibold mb-2"><svg class="ci"><use href="#i-stern_voll"/></svg> Highlights</p>${(S.hlListe=S.hlListe||{},S.hlListe[mid]=hl,postGrid(hl,false)).replace('mt-8 ','').replace(/S\.plist=S\.plistReal/g,`S.plist=S.hlListe[${+mid}]`)}</div>`
         : own ? `<div class="mt-8 rounded-xl border border-dashed border-line p-4 text-sm text-muted"><b class="text-gold"><svg class="ci"><use href="#i-stern_voll"/></svg> Highlights</b> · Pinne bis zu 3 Beiträge ganz oben in dein Profil: Beitrag öffnen und auf „<svg class="ci"><use href="#i-stern"/></svg> Highlight“ tippen.</div>` : '';
       const ids=new Set(hl.map(x=>x.id)), rest=(posts||[]).filter(x=>!ids.has(x.id));
       return `${strip}<div class="flex gap-6 border-b border-line mt-8"><span class="pb-2 text-sm font-semibold" style="border-bottom:2px solid #087A4B">Beiträge</span></div>${rest.length||!hl.length?postGrid(rest,own).replace('mt-8 ','mt-3 '):'<p class="mt-6 text-sm text-muted text-center">Weitere Beiträge erscheinen hier.</p>'}`; }
@@ -2051,7 +2051,7 @@ try{ if(typeof MB_ST!=='undefined' && !MB_ST.vergeben) MB_ST.vergeben=['Geschlos
   fetch(SBU+'/rest/v1/rpc/partner_liste',{method:'POST',headers:{apikey:SBK,'Content-Type':'application/json'},body:'{}'})
     .then(r=>r.ok?r.json():null).then(l=>{ if(!Array.isArray(l)) return;
       try{ (PARTNERS||[]).forEach(x=>{ if(x&&x.real) x.link=''; }); }catch(e){}
-      l.forEach(p=>{ const u=calOk(p&&p.cal)?String(p.cal):''; if(!u) return; if(p.pid) S.ptCal['p'+p.pid]=u; if(p.mid) S.ptCal['m'+p.mid]=u; if(p.n) S.ptCal['n'+String(p.n).trim()]=u; });
+      l.forEach(p=>{ if(p&&p.pid) (S.ptCal10=S.ptCal10||{})[p.pid]=!!p.cal10; const u=calOk(p&&p.cal)?String(p.cal):''; if(!u) return; if(p.pid) S.ptCal['p'+p.pid]=u; if(p.mid) S.ptCal['m'+p.mid]=u; if(p.n) S.ptCal['n'+String(p.n).trim()]=u; });
     }).catch(()=>{});
   const calBtn=(u,n,full)=>`<a href="${e3(u)}" target="_blank" rel="noopener" class="btn-gold ${full?'w-full block text-center mt-2':''}" style="${full?'':'display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;padding:7px 14px;border-radius:6px;line-height:1.2;white-space:nowrap'}" onclick="event.stopPropagation()"><svg class="ci"><use href="#i-kalender"/></svg> Call buchen${n?' bei '+e3(n):''}</a>`;
   // Kein Instagram/Website-Link mehr in der Partnerliste der App
@@ -3526,13 +3526,15 @@ html,body{-webkit-tap-highlight-color:transparent}
   const leer=n=>ptModal(`<h3 class="font-serif text-xl">Noch keine Termine</h3><p class="text-sm text-muted">${E(n||'Dein Partner')} hat noch keine Zeiten eingetragen. Dein Geschenk bleibt gespeichert${bis()?` und ist bis ${bis()} gültig`:''}. Schau bald noch einmal in dein Profil.</p><button class="btn-gold w-full" onclick="closeModal()">Alles klar</button>`);
   /* Das Geschenk wird nur über feste Termine eingelöst, nie „per Nachricht“ */
   try{ const _ps=ptSlots; ptSlots=async function(id,pid){ const r=await _ps.apply(this,arguments); if(G&&G.id===id){ const m=document.getElementById('modal'); if(m&&/ptRedeemGo\(/.test(m.innerHTML)) leer((PARTNERS.find(p=>p.pid===pid)||{}).n||G.partner); } return r; }; }catch(e){}
+  window.APLUS_gcId=()=>G&&G.id||null;
   window.APLUS_gc=()=>{ if(!akt()) return; if(!G.frei) return ptSlots(G.id,G.pid);
-    const ps=PARTNERS.filter(p=>p.real&&p.pid&&p.calls); if(!ps.length) return leer('Zurzeit');
+    const ps=PARTNERS.filter(p=>p.real&&p.pid&&(p.calls||(S.ptCal10||{})[p.pid])); if(!ps.length) return leer('Zurzeit');
     ptModal(`<h3 class="font-serif text-xl">Geschenk-Call einlösen</h3><p class="text-sm text-muted">Wähl einen Partner für deinen 10-Minuten-Call.</p>${ps.map(p=>`<button class="w-full flex items-center gap-3 p-3 rounded-xl border border-line text-left hover:border-gold" onclick="ptSlots(${G.id},${p.pid})">${bild(p.n,40)}<span><b class="block text-sm">${E(p.n)}</b><span class="text-xs text-muted">${E(p.bereich||p.s)}</span></span></button>`).join('')}`); };
   function karte(){ if(!akt()) return ''; const n=G.partner||G.wahl, t=G.termin, w=(titel,text,knopf)=>`<div id="gcKarte" class="card p-4 mt-5" style="background:linear-gradient(135deg,rgba(217,180,90,.18),rgba(8,122,75,.10));border-color:rgba(217,180,90,.6)"><div class="flex items-center gap-3">${t||n?bild((t&&t.partner)||n,52):''}<div class="min-w-0"><p class="font-semibold">${titel}</p><p class="text-xs text-muted">${text}</p></div></div>${knopf}</div>`,
       kn=x=>`<button class="btn-gold w-full text-sm mt-3" onclick="APLUS_gc()">${x}</button>`, g=bis()?`<br>gültig bis ${bis()}`:'';
     if(G.status==='offen') return G.frei?w('Dein Geschenk-Call','10 Minuten mit einem Partner deiner Wahl'+g,kn('Partner aussuchen')):w(`Dein Geschenk von ${E(vor(n))}`,`10-Minuten-Call mit ${E(n)}${g}`,kn('Termin aussuchen'));
     if(G.status==='warteschlange') return w(`Warteliste bei ${E(G.wahl||n||'deinem Partner')}`,'Sobald ein Termin frei ist, kannst du ihn hier buchen.'+g,kn(G.frei?'Partner aussuchen':'Termine ansehen'));
+    if(G.status==='eingeloest'&&G.kalender&&Date.now()-new Date(G.kalender)<30*864e5) return w(`Dein Call mit ${E(G.wahl||n||'deinem Partner')} ist gebucht`,'Termin und Link stehen in der E-Mail aus dem Kalender.','');   // r86
     if(G.status==='gebucht'&&t&&new Date(t.start).getTime()>Date.now()-36e5) return w(`Call mit ${E(t.partner)}`,GS_DT(t.start),`<div class="flex gap-2 mt-3">${t.link?`<a class="btn-gold text-sm text-center" style="flex:1" href="${E(t.link)}" target="_blank" rel="noopener">Link zum Call</a>`:''}${new Date(t.start)-Date.now()>24*3600e3?`<button class="btn-ghost text-sm" style="flex:1" onclick="ptCancel(${+t.id},this)">Absagen</button>`:''}</div>${t.link?'':'<p class="text-xs text-muted mt-2">Den Link schickt dir dein Partner im Chat.</p>'}`);
     return ''; }
   try{ const _pp=PAGES.profile; PAGES.profile=function(){ const h=_pp.apply(this,arguments); try{ const k=karte(); if(!k) return h; const i=h.indexOf('<div class="card p-4 mt-5" id="skcard">'); return i<0?h.replace('<div class="mt-7">',()=>k+'<div class="mt-7">'):h.slice(0,i)+k+h.slice(i); }catch(e){ return h; } }; }catch(e){}
@@ -3648,4 +3650,165 @@ html,body{-webkit-tap-highlight-color:transparent}
       if(j&&j.ok&&j.dabei){ try{ const m=await rpc('member_ich'); if(m&&m.id&&S.member) Object.assign(S.member,m); }catch(e){} try{ render(); }catch(e){}
         setTimeout(()=>alert('Willkommen als Gast von '+(j.partner||'einem Salesplace-Partner')+'! '+(S.member&&S.member.abo==='plus'?'Du hast jetzt Plus, kostenlos.':'Nach deinem Premium-Test hast du Plus, kostenlos.')),400); } }catch(e){} }
   { let n=0; const t=setInterval(()=>{ n++; if(S.member){ clearInterval(t); gast(); } else if(n>1200) clearInterval(t); },1000); }
+})();
+
+/* ===== r86 · Partner-Call (29.12.2026): Moments liken + Superlike, Mitteilungen mit Profilbild, Partner-Kalender in der App, kein Beitrags-Limit für Partner ===== */
+(function(){
+  if(window.APLUS_R86) return; window.APLUS_R86=1;
+  const E=s=>esc(String(s??'')), vor=n=>String(n||'').trim().split(/\s+/)[0]||'', $=id=>document.getElementById(id), demo=()=>!!window.CH_DEMO;
+  const X='<svg class="ci"><use href="#i-schliessen"/></svg>', HERZ='<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><use href="#i-gefaellt"/></svg>';
+  const STERN=(z,g)=>`<svg viewBox="0 0 24 24" width="${z}" height="${z}" aria-hidden="true"><path d="m12 3.2 2.6 5.4 5.9.8-4.3 4.1 1.1 5.9L12 16.6l-5.3 2.8 1.1-5.9L3.5 9.4l5.9-.8z" fill="${g?'#D9B45A':'none'}" stroke="#F1D58A" stroke-width="1.6" stroke-linejoin="round"/></svg>`;
+  const bild=(n,b,px,rand)=>`<span style="width:${px}px;height:${px}px;border-radius:50%;overflow:hidden;flex:none;display:block${rand?`;box-shadow:0 0 0 ${rand}px #D9B45A`:''}">${b?`<img src="${E(b)}" alt="" class="w-full h-full object-cover">`:initAv(n||'?')}</span>`;
+  const css=document.createElement('style'); css.textContent=`
+  .r86-b{width:46px;height:46px;flex:none;border-radius:50%;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.4);color:#fff}
+  .r86-b svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}.r86-b.an{color:#FF5A6E;border-color:#FF5A6E}.r86-b.an svg{fill:#FF5A6E}.r86-b.st{border-color:#D9B45A}.r86-b.st svg{fill:none}.r86-b.st.an{background:rgba(217,180,90,.28)}
+  .r86-b:active{transform:scale(.9)}.r86-b.pop{animation:r86pop .35s ease}@keyframes r86pop{50%{transform:scale(1.25)}}
+  form.r86-f>.btn-gold{display:none}form.r86-f.hat>.btn-gold{display:block}form.r86-f.hat>.r86-b{display:none}form.r86-f>input{min-width:0;flex:1}
+  .r86-q{position:absolute;left:12px;right:12px;bottom:76px;z-index:4;background:#0E1A2B;border:1px solid #D9B45A;border-radius:16px;padding:16px;color:#fff;text-align:center}
+  .r86-l{position:absolute;left:12px;right:12px;bottom:12px;z-index:4;background:rgba(0,0,0,.62);border-radius:16px;padding:12px 14px;color:#fff}.r86-l .li{max-height:92px;overflow:hidden}.r86-l.auf .li{max-height:46vh;overflow-y:auto}
+  #slOv{position:fixed;inset:0;z-index:2147482000;background:radial-gradient(90% 60% at 50% 36%,#22375A 0%,#111E35 45%,#070D18 100%);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center;overflow:hidden;animation:r86in .3s ease}
+  #slOv canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:3}#slOv .tx{position:relative;z-index:4;width:100%;display:flex;flex-direction:column;align-items:center}
+  #slOv .bu{position:relative;width:184px;height:184px;margin:20px 0 78px;z-index:2}#slOv .bu>*{position:absolute}
+  #slOv .li{inset:-210px;border-radius:50%;background:conic-gradient(from 8deg,transparent 0 3%,rgba(241,213,138,.34) 5%,transparent 9% 15%,rgba(241,213,138,.2) 18%,transparent 21% 29%,rgba(255,240,196,.36) 32%,transparent 36% 44%,rgba(241,213,138,.2) 47%,transparent 50% 58%,rgba(241,213,138,.32) 61%,transparent 65% 73%,rgba(255,240,196,.22) 76%,transparent 79% 87%,rgba(241,213,138,.28) 91%,transparent 95%);-webkit-mask:radial-gradient(circle,#000 22%,rgba(0,0,0,.45) 45%,transparent 69%);mask:radial-gradient(circle,#000 22%,rgba(0,0,0,.45) 45%,transparent 69%);filter:blur(7px);animation:r86licht 1s ease-out .35s backwards,r86dreh 70s linear infinite}
+  #slOv .sc{inset:-46px;border-radius:50%;background:radial-gradient(circle,rgba(241,213,138,.5),rgba(217,180,90,.14) 55%,transparent 70%);animation:r86licht .8s ease-out .3s backwards}
+  #slOv .bi{inset:9px;border-radius:50%;overflow:hidden;background:#0E1A2B;animation:r86bild .65s cubic-bezier(.16,1,.3,1) .08s backwards}#slOv .bi>span{width:100%!important;height:100%!important}
+  #slOv .bi::after{content:"";position:absolute;inset:0;background:linear-gradient(112deg,transparent 36%,rgba(255,246,218,.75) 50%,transparent 64%);transform:translateX(130%);animation:r86glanz .75s cubic-bezier(.4,0,.2,1) .5s backwards}
+  #slOv .bi::before{content:"";position:absolute;inset:0;z-index:1;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(0,0,0,.35),inset 0 6px 18px rgba(0,0,0,.45)}
+  #slOv .ri{inset:0;border-radius:50%;background:conic-gradient(from 210deg,#8A6419,#F9E7B2 12%,#C99B3B 24%,#FFF6DA 33%,#B98A2E 45%,#7A5714 56%,#F1D58A 68%,#FFF3CF 76%,#B4852B 88%,#8A6419);-webkit-mask:radial-gradient(circle,transparent 83px,#000 84px);mask:radial-gradient(circle,transparent 83px,#000 84px);animation:r86ring .7s cubic-bezier(.16,1,.3,1)}
+  #slOv svg.kr{inset:-16px;width:216px;height:216px;transform:rotate(-90deg);animation:none;fill:none}#slOv svg.kr circle{stroke-dasharray:100;stroke-dashoffset:0;animation:r86linie .85s cubic-bezier(.4,0,.2,1) .1s backwards}
+  #slOv .st{left:50%;bottom:-43px;margin-left:-43px;width:86px;height:86px;z-index:2;filter:drop-shadow(0 8px 14px rgba(0,0,0,.55));animation:r86stern .5s cubic-bezier(.3,0,.2,1) .4s backwards}
+  #slOv .bl{left:50%;bottom:-50px;margin-left:-50px;width:100px;height:100px;border-radius:50%;border:1.5px solid #FFF0C4;opacity:0;animation:r86welle .7s cubic-bezier(.16,1,.3,1) .84s}
+  #slOv .fl{left:50%;bottom:-1px;margin-left:-130px;width:260px;height:3px;border-radius:50%;background:radial-gradient(closest-side,#fff,rgba(255,240,196,.7) 25%,transparent);opacity:0;z-index:3;animation:r86blitz .55s ease-out .82s backwards}
+  #slOv h2{font-size:42px;line-height:1.15;letter-spacing:.01em;background:linear-gradient(100deg,#D9B45A 0%,#F1D58A 28%,#FFFBEC 46%,#F1D58A 62%,#C99B3B 100%);background-size:240% 100%;background-position:20% 0;-webkit-background-clip:text;background-clip:text;color:transparent;animation:r86titel .7s cubic-bezier(.16,1,.3,1) .72s backwards,r86schein 1.5s cubic-bezier(.4,0,.2,1) .9s backwards}
+  #slOv .t2{animation:r86hoch .5s cubic-bezier(.16,1,.3,1) .9s backwards}#slOv .t3{animation:r86hoch .5s cubic-bezier(.16,1,.3,1) 1.02s backwards}
+  @keyframes r86in{from{opacity:0}}@keyframes r86licht{from{opacity:0}}@keyframes r86dreh{to{transform:rotate(360deg)}}@keyframes r86bild{from{transform:scale(.72);opacity:0}}@keyframes r86glanz{from{transform:translateX(-130%)}}
+  @keyframes r86ring{from{transform:rotate(-170deg) scale(1.22);opacity:0}}@keyframes r86linie{from{stroke-dashoffset:100}}@keyframes r86stern{0%{transform:translateY(-190px) perspective(500px) rotateY(-420deg) scale(1.9);opacity:0}35%{opacity:1}82%{transform:translateY(5px) perspective(500px) rotateY(12deg) scale(.96)}}
+  @keyframes r86welle{from{transform:scale(.4);opacity:.95}to{transform:scale(3.1);opacity:0}}@keyframes r86blitz{0%{transform:scaleX(.1);opacity:0}30%{opacity:1}to{transform:scaleX(1.5);opacity:0}}
+  @keyframes r86titel{from{opacity:0;letter-spacing:.14em}}@keyframes r86schein{from{background-position:100% 0}}@keyframes r86hoch{from{opacity:0;transform:translateY(14px)}}
+  @media (max-height:640px){#slOv .bu{margin:0 0 62px;scale:.86}}
+  @media (prefers-reduced-motion:reduce){#slOv,#slOv *,#slOv *::before,#slOv *::after,.r86-b.pop{animation:none!important}}
+  #calOv{position:fixed;inset:0;z-index:2147481000;background:rgb(var(--bg));color:rgb(var(--fg));display:flex;flex-direction:column;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}#calOv iframe{flex:1;width:100%;border:0;background:#fff;min-height:0}`;
+  document.head.appendChild(css);
+
+  /* ---------- Moments: Herz und Superlike ---------- */
+  const halt=an=>{ const s=S.sv; if(!s) return; const v=$('stv'); if(an){ if(s.hold==null) s.hold=Date.now()-s.t0; if(v) v.pause(); } else { if(s.hold!=null){ s.t0=Date.now()-s.hold; s.hold=null; } if(v) v.play().catch(()=>{}); } };
+  const akt=()=>{ const s=S.sv, g=s&&(S.st||[])[s.g]; return g?{g,it:g.items[s.i]}:null; };
+  function knoepfe(it,pop){ const h=$('r86h'), s=$('r86s'); if(!h||!s) return; const a=it.mein_like||null;
+    h.className='r86-b'+(a==='like'?' an':'')+(pop==='h'?' pop':''); h.setAttribute('aria-pressed',a==='like'); h.style.display=a==='super'?'none':'';
+    s.className='r86-b st'+(a==='super'?' an':'')+(pop==='s'?' pop':''); s.innerHTML=STERN(25,a==='super'); }
+  const hinweis=(t,k)=>{ const box=document.querySelector('#modal .dark-zone > div.relative'); if(!box) return; box.querySelectorAll('.r86-q').forEach(x=>x.remove()); halt(true);
+    box.insertAdjacentHTML('beforeend',`<div class="r86-q" role="dialog"><div style="display:flex;justify-content:center;margin-bottom:8px">${STERN(38,1)}</div>${t}<div class="flex gap-2 mt-3">${k||''}<button class="btn-ghost text-sm" style="flex:1;color:#fff;border-color:rgba(255,255,255,.4)" onclick="APLUS_slZu()">${k?'Abbrechen':'Alles klar'}</button></div></div>`); };
+  window.APLUS_slZu=()=>{ document.querySelectorAll('.r86-q').forEach(x=>x.remove()); halt(false); };
+  window.APLUS_stLike=async()=>{ const a=akt(); if(!a||a.g.ich||a.it.mein_like==='super'||a.it._lk) return; const it=a.it, alt=it.mein_like||null; it.mein_like=alt?null:'like'; knoepfe(it,alt?'':'h'); if(demo()) return;
+    it._lk=1; let j=null; try{ j=await rpc('story_like',{p_id:it.id}); }catch(e){} it._lk=0; it.mein_like=j&&j.ok?(j.art||null):alt; const n=akt(); if(n&&n.it===it) knoepfe(it); };
+  const LIMIT='<b>Dein Superlike für heute ist schon vergeben.</b><p class="text-sm mt-1" style="color:#C9D3E3">Morgen hast du wieder einen.</p>';
+  window.APLUS_stSuper=()=>{ const a=akt(); if(!a||a.g.ich||a.it.mein_like==='super') return; if(SL.frei===false) return hinweis(LIMIT);
+    hinweis(`<b>Superlike für ${E(vor(a.g.name))}?</b><p class="text-sm mt-1" style="color:#C9D3E3">Du hast einen pro Tag. ${E(vor(a.g.name))} sieht ihn als große Animation.</p>`,'<button class="btn-gold text-sm" style="flex:1" onclick="APLUS_stSuperJa(this)">Superlike geben</button>'); };
+  window.APLUS_stSuperJa=async b=>{ const a=akt(); if(!a) return; b.disabled=true; const it=a.it; let j=null; if(demo()) j={ok:true}; else try{ j=await rpc('story_superlike',{p_id:it.id}); }catch(e){}
+    const n=akt(), da=n&&n.it===it;
+    if(j&&j.ok){ it.mein_like='super'; SL.frei=false; if(da){ APLUS_slZu(); knoepfe(it,'s'); } return; }
+    if(j&&j.grund==='limit') SL.frei=false;
+    if(da) hinweis(j&&j.grund==='limit'?LIMIT:j&&j.grund==='weg'?'<b>Dieser Moment ist nicht mehr da.</b>':'<b>Das hat nicht geklappt.</b><p class="text-sm mt-1" style="color:#C9D3E3">Versuch es gleich nochmal.</p>'); };
+  window.APLUS_stListe=()=>{ const l=document.querySelector('.r86-l'); if(!l) return; const auf=l.classList.toggle('auf'); halt(auf); const b=l.querySelector('[data-mehr]'); if(b) b.textContent=auf?'Weniger':'Alle ansehen'; };
+  if(typeof stDraw==='function'){ const _sd=stDraw; stDraw=function(){ const r=_sd.apply(this,arguments);
+    try{ const a=akt(), box=document.querySelector('#modal .dark-zone > div.relative'); if(!a||!box) return r;
+      if(a.g.ich){ const l=a.it.liker||[]; if(!l.length) return r; const su=l.filter(x=>x.art==='super').length, li=l.length-su;
+        box.insertAdjacentHTML('beforeend',`<div class="r86-l"><div class="flex items-center gap-4 text-sm font-semibold">${li?`<span><svg class="ci"><use href="#i-gefaellt"/></svg> ${li}</span>`:''}${su?`<span class="inline-flex items-center gap-1">${STERN(18,1)} ${su}</span>`:''}${l.length>2?'<button data-mehr class="ml-auto text-xs underline" style="color:#fff" onclick="APLUS_stListe()">Alle ansehen</button>':''}</div>
+          <div class="li">${l.map(x=>`<button class="flex items-center gap-3 mt-2 text-sm text-left w-full" style="padding:2px;color:#fff" onclick="stClose();openProfile(${+x.id})">${bild(x.name,x.bild,34,x.art==='super'?2:0)}<span><b>${E(vor(x.name))}</b>${x.art==='super'?' · Superlike':' gefällt das'}</span></button>`).join('')}</div></div>`);
+        return r; }
+      const f=$('stIn')&&$('stIn').form; if(!f) return r; f.classList.add('r86-f');
+      f.insertAdjacentHTML('beforeend',`<button type="button" id="r86h" class="r86-b" aria-label="Gefällt mir" onclick="APLUS_stLike()">${HERZ}</button><button type="button" id="r86s" class="r86-b st" aria-label="Superlike geben" onclick="APLUS_stSuper()"></button>`);
+      $('stIn').addEventListener('input',e=>f.classList.toggle('hat',!!e.target.value.trim())); knoepfe(a.it);
+    }catch(e){} return r; }; }
+
+  /* ---------- Superlike bekommen: Animation beim Öffnen oder sofort; läuft ein Video, dann beim nächsten Wischen ---------- */
+  const SL={neu:[],frei:null,laedt:0,letzte:0}; window.APLUS_SL=SL;
+  async function slLaden(){ if(!S.member||demo()||SL.laedt) return; SL.laedt=1; try{ const j=await rpc('superlikes_neu',{}); if(j&&j.ok){ SL.frei=!!j.frei; if(!$('slOv')) SL.neu=j.neu||[]; } }catch(e){} SL.laedt=0; slVersuch(); }
+  const laeuft=()=>[...document.querySelectorAll('video')].filter(v=>!v.paused&&!v.ended&&v.readyState>1&&v.getBoundingClientRect().width>0);
+  function darf(wisch){ try{
+    if(!SL.neu.length||!S.member||document.hidden||$('slOv')||$('calOv')||$('chsplash')||$('pcMsg')||$('psheet')||S.sv||route()==='live'||route()==='create') return false;
+    const ae=document.activeElement; if(ae&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)) return false;
+    const m=$('modal'); if(!S.player&&m&&m.innerHTML) return false;
+    if([...document.body.children].some(e=>{ if(e.id==='app'||e.id==='modal'||e.tagName==='SCRIPT') return false; const c=getComputedStyle(e); if(c.position!=='fixed'||c.visibility==='hidden'||+c.opacity===0||c.pointerEvents==='none') return false; const r=e.getBoundingClientRect(); return r.width>innerWidth*.6&&r.height>innerHeight*.6; })) return false;   // Abzeichen, Anmeldung und andere große Fenster zuerst
+    if([...document.querySelectorAll('iframe')].some(f=>f.getBoundingClientRect().width>200)) return false;   // eingebettetes Video
+    return wisch||!laeuft().length; }catch(e){ return false; } }
+  function slVersuch(wisch){ if(darf(wisch)) slZeigen(); }
+  /* SL-Bühne Anfang */
+  function slStern(){ const P=(r,w)=>[50+r*Math.sin(w),52-r*Math.cos(w)], n=Math.PI/5; let f='';   // geschliffener Stern: 10 Flächen, Licht von links oben
+    const F=['#FFF6DA','#C2902F','#F6DF9E','#8A6419','#E6C063','#7A5714','#D9B45A','#A97F22','#FBEBBB','#B98A2E'];
+    for(let k=0;k<10;k++){ const a=P(k%2?20.5:47,k*n), b=P(k%2?47:20.5,(k+1)*n); f+=`<path d="M50 52L${a.map(x=>x.toFixed(1)).join(' ')}L${b.map(x=>x.toFixed(1)).join(' ')}z" fill="${F[(k+9)%10]}" stroke="${F[(k+9)%10]}" stroke-width=".5"/>`; }
+    const r=Array.from({length:10},(_,k)=>P(k%2?20.5:47,k*n).map(x=>x.toFixed(1)).join(' ')).join('L');
+    return `<svg viewBox="0 0 100 100" width="86" height="86" aria-hidden="true">${f}<path d="M${r}z" fill="none" stroke="#FFF3CF" stroke-width="1.3" stroke-linejoin="round"/></svg>`; }
+  function slBuehne(o,portrait,satz,knopf){
+    o.innerHTML=`<canvas aria-hidden="true"></canvas><div class="bu"><span class="li"></span><span class="sc"></span><span class="bi">${portrait}</span><span class="ri"></span>
+      <svg class="kr" viewBox="0 0 216 216" aria-hidden="true"><circle cx="108" cy="108" r="106" pathLength="100" stroke="#D9B45A" stroke-opacity=".75" stroke-width="1"/></svg><span class="bl"></span><span class="st">${slStern()}</span><span class="fl"></span></div>
+      <div class="tx"><h2 class="font-serif">Superlike</h2><p class="t2" style="font-size:18px;line-height:1.45;margin:8px 0 28px;color:#E8ECF3">${satz}</p>
+      <div class="t3" style="width:100%;max-width:320px">${knopf}<button class="w-full" style="padding:14px;width:100%;color:#C9D3E3" data-z="1">Weiter</button></div></div>`;
+    // Goldstaub: jede Position ist aus der Zeit berechnet, so bleibt es auf jedem Handy gleich schnell
+    const ruhig=matchMedia('(prefers-reduced-motion:reduce)').matches; if(ruhig) return;
+    requestAnimationFrame(()=>{ const c=o.querySelector('canvas'), x=c.getContext('2d'); if(!x) return; const q=Math.min(2,devicePixelRatio||1), R=o.getBoundingClientRect(), W=R.width, H=R.height, s=o.querySelector('.bu').getBoundingClientRect();
+      c.width=W*q; c.height=H*q; x.scale(q,q); const X=s.left-R.left+s.width/2, Y=s.top-R.top+s.height, z=(a,b)=>a+Math.random()*(b-a), G=['#FFF6DA','#F1D58A','#D9B45A','#C99B3B'];
+      const T=Array.from({length:170},()=>{ const w=z(-Math.PI,Math.PI), v=z(110,820)*(Math.sin(w)<0?1:.62); return {vx:Math.cos(w)*v,vy:Math.sin(w)*v,g:z(.6,2.5),l:z(.9,2.4),f:G[Math.random()*4|0],p:z(0,6),k:z(9,20)}; });
+      const D=Array.from({length:26},()=>({x:z(0,W),y:z(0,H),g:z(.4,1.3),v:z(5,14),p:z(0,6)})), t0=performance.now();
+      const punkt=(a,b,g,al,f)=>{ if(al<=0) return; x.globalAlpha=Math.min(1,al); x.fillStyle=f; x.beginPath(); x.arc(a,b,g,0,7); x.fill(); };
+      const malen=t=>{ x.clearRect(0,0,W,H); const e=t-.82;
+        if(e>0) T.forEach(p=>{ if(e>p.l) return; const d=(1-Math.exp(-3.4*e))/3.4, al=(1-e/p.l)*(.62+.38*Math.sin(e*p.k+p.p)); const a=X+p.vx*d, b=Y+p.vy*d+34*e*e; punkt(a,b,p.g*2.6,al*.16,p.f); punkt(a,b,p.g,al,p.f); });
+        D.forEach(p=>{ const b=((p.y-p.v*t)%H+H)%H; punkt(p.x+Math.sin(t*.5+p.p)*9,b,p.g,Math.min(1,t)*(.2+.2*Math.sin(t*1.4+p.p)),'#F1D58A'); }); x.globalAlpha=1; };
+      o.slMalen=malen; (function lauf(){ if(!o.isConnected) return; if(!o.slHalt) malen((performance.now()-t0)/1000); requestAnimationFrame(lauf); })(); }); }
+  /* SL-Bühne Ende */
+  function slZeigen(){ const l=SL.neu.slice(), a=l[0], w=new Set(l.map(x=>x.mid)).size-1; SL.neu=[]; rpc('superlikes_gesehen',{p_bis:a.at}).catch(()=>{});
+    const an=laeuft(); an.forEach(v=>v.pause()); const pl=S.player, war=pl&&pl.paused; if(pl) pl.paused=true;
+    const o=document.createElement('div'); o.id='slOv'; o.setAttribute('role','dialog'); o.setAttribute('aria-label','Superlike');
+    slBuehne(o,bild(a.name,a.bild,184,0),`<b>${E(vor(a.name))}</b>${w>0?` und ${w} ${w===1?'weitere Person feiern':'weitere feiern'}`:' feiert'} deinen Moment.`,a.aktiv?'<button class="btn-gold w-full" data-s="1">Moment ansehen</button>':'');
+    const zu=()=>{ o.remove(); document.removeEventListener('keydown',ta,true); if(pl&&S.player===pl) pl.paused=war; an.forEach(v=>{ if(v.isConnected) v.play().catch(()=>{}); }); };
+    const ta=e=>{ if(e.key==='Escape'){ e.stopPropagation(); zu(); } }; document.addEventListener('keydown',ta,true);
+    o.querySelector('[data-z]').onclick=zu; const s=o.querySelector('[data-s]'); if(s) s.onclick=async()=>{ s.disabled=true; an.length=0; try{ if(S.player){ stopPlayer(); closeModal(); } await stLoad(); }catch(e){} zu();
+      const gi=(S.st||[]).findIndex(g=>g.ich), g=S.st&&S.st[gi]; if(!g) return; stOpen(gi); const i=g.items.findIndex(x=>+x.id===+a.story); if(i>0&&S.sv){ S.sv.i=i; S.sv.t0=Date.now(); stDraw(); } };
+    document.body.appendChild(o); (s||o.querySelector('[data-z]')).focus({preventScroll:true}); }
+  if(typeof drawPlayer==='function'){ let wo=null; const _dp=drawPlayer; drawPlayer=function(){ const r=_dp.apply(this,arguments); try{ const p=S.player; if(p&&wo&&wo.p===p&&wo.i!==p.i) setTimeout(()=>slVersuch(true),0); wo=p?{p,i:p.i}:null; }catch(e){} return r; }; }
+  { const _r=rpc; rpc=async function(fn){ const vorher=S.unread, r=await _r.apply(this,arguments); try{ if(fn==='mitteilungen_ungelesen'){ if(+r>0&&(+r>SL.letzte||!vorher)) slLaden(); SL.letzte=+r||0; } }catch(e){} return r; }; }
+  { let id=null; setInterval(()=>{ const m=S.member&&S.member.id; if(m&&m!==id){ id=m; SL.neu=[]; SL.frei=null; slLaden(); } else if(!m) id=null; if(SL.neu.length) slVersuch(); },1200); }
+  { let tag=new Date().toDateString(); document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible'&&(SL.frei===false||tag!==new Date().toDateString())){ tag=new Date().toDateString(); slLaden(); } }); }
+
+  /* ---------- Mitteilungen: Profilbild der Person, sonst das Salesplace-Logo ---------- */
+  const LOGO='<span style="width:40px;height:40px;border-radius:50%;overflow:hidden;flex:none;display:block"><img src="/icon-192.png" alt="Salesplace" class="w-full h-full object-cover"></span>';
+  function nBild(n){ if(!n) return LOGO; const t=String(n.text||'');
+    if(n.von) return bild(n.von_name,n.von_bild,40,/Superlike/.test(t)?2:0);
+    const m=/^([\p{L}-]{2,30}) (gefällt|hat|folgt) /u.exec(t); return m&&m[1]!=='Salesplace'&&/^(like|kommentar|forum|folgen|nachricht|markt)$/.test(n.typ)?bild(m[1],null,40):LOGO; }
+  try{ const _nr=notesReal; notesReal=function(){ const h=_nr.apply(this,arguments); if(!Array.isArray(S.notes)||!S.notes.length) return h; let i=0;
+    return h.replace(/<span class="text-lg leading-none">[\s\S]*?<\/span>(?=<span class="min-w-0">)/g,()=>nBild(S.notes[i++])).replace(/flex gap-3 items-start/g,'flex gap-3 items-center').replace(/padding:0 16px 14px 48px/g,'padding:0 16px 14px 68px'); }; }catch(e){}
+
+  /* ---------- Partner-Kalender in der App: „Call buchen“ und die 10-Minuten-Calls mit Gutschein (eigener Link des Partners) ---------- */
+  const calOk=u=>/^https:\/\/([a-z0-9-]+\.)*(calendly\.com|youcanbook\.me|ycb\.me)(\/|$)/i.test(String(u||''))&&!/[\s<>"'`]/.test(String(u));
+  const pVon=pid=>(PARTNERS||[]).find(p=>p.real&&+p.pid===+pid), hat10=pid=>!!(S.ptCal10||{})[pid];
+  const anb=u=>/calendly\.com/i.test(new URL(u).hostname)?'Calendly':'YouCanBookMe', erlaubt={}; let C=null;
+  const rahmen=u=>{ const x=new URL(u); if(anb(u)==='Calendly'){ x.searchParams.set('embed_type','Inline'); x.searchParams.set('embed_domain',location.hostname); } else { x.searchParams.set('embed','true'); x.searchParams.set('contentMode','all'); x.searchParams.set('displayMode','light'); } return x.href; };
+  function calDraw(){ const o=$('calOv'); if(!o||!C) return; const a=anb(C.u), v=E(vor(C.n)||'dem Partner');
+    const kopf=`<div class="flex items-center gap-3 px-4 py-3 border-b border-line"><b class="font-serif text-xl min-w-0 truncate">Call mit ${E(C.n||'Partner')}</b><button class="ml-auto text-xl text-muted" style="padding:6px" aria-label="Schließen" onclick="APLUS_calZu()">${X}</button></div>`;
+    const mitte=h=>`<div class="flex-1 flex items-center justify-center p-5 overflow-y-auto"><div class="card p-5 w-full max-w-md space-y-3">${h}</div></div>`;
+    if(C.fertig) o.innerHTML=kopf+mitte(`<h3 class="font-serif text-xl">Dein Call ist gebucht <svg class="ci"><use href="#i-erledigt"/></svg></h3><p class="text-sm">Den Termin und den Link zum Call bekommst du per E-Mail von ${a}. Verschieben oder absagen kannst du über diese E-Mail, bitte spätestens 24 Stunden vorher.</p><button class="btn-gold w-full" onclick="APLUS_calZu(1)">Fertig</button>`);
+    else if(C.frage) o.innerHTML=kopf+mitte(`<h3 class="font-serif text-xl">Hast du einen Termin gebucht?</h3><p class="text-sm text-muted">Dann gilt dein ${C.gs?'Geschenk-Call':'Gutschein'} als eingelöst und ${v} bekommt Bescheid.</p><p id="calErr" class="text-sm" style="color:#e5484d"></p><button class="btn-gold w-full" onclick="APLUS_calJa(this)">Ja, Termin ist gebucht</button><button class="btn-ghost w-full" onclick="APLUS_calZurueck()">Zurück zum Kalender</button><button class="btn-ghost w-full" onclick="APLUS_calZu(1)">Nein, nicht gebucht</button>`);
+    else if(!erlaubt[a]) o.innerHTML=kopf+mitte(`<h3 class="font-serif text-xl">Termin aussuchen</h3><p class="text-sm">Der Kalender von ${v} kommt von ${a}. Beim Öffnen werden Daten wie deine IP-Adresse an ${a} übertragen, und ${a} kann Cookies setzen.</p>${C.g?`<p class="text-sm">Such dir einen Termin für deinen <b>10-Minuten-Call</b> aus und bestätige danach hier in der App, dass du gebucht hast.</p>`:''}<button class="btn-gold w-full" onclick="APLUS_calAuf()">Kalender öffnen</button><p class="text-xs text-muted">Mehr dazu in der <a class="underline" href="/#datenschutz" target="_blank" rel="noopener">Datenschutzerklärung</a>.</p>`);
+    else { o.innerHTML=kopf+`<iframe title="Kalender von ${E(C.n||'Partner')}" src="${E(rahmen(C.u))}" referrerpolicy="strict-origin-when-cross-origin"></iframe><div class="px-4 py-3 border-t border-line flex items-center gap-3">${C.g?'<button class="btn-gold text-sm flex-1" onclick="APLUS_calFrage()">Ich habe gebucht</button>':''}<a class="text-xs text-muted underline ${C.g?'':'mx-auto'}" href="${E(C.u)}" target="_blank" rel="noopener">Im Browser öffnen</a></div>`; C.offen=1; } }
+  window.APLUS_cal=(u,n,g,pid,gs)=>{ if(!calOk(u)) return; if(typeof closeModal==='function'&&g) closeModal(); $('calOv')&&$('calOv').remove(); C={u,n,g:g||null,pid,gs}; const o=document.createElement('div'); o.id='calOv'; o.setAttribute('role','dialog'); o.setAttribute('aria-label','Kalender'); document.body.appendChild(o); calDraw(); };
+  window.APLUS_calAuf=()=>{ erlaubt[anb(C.u)]=1; calDraw(); };
+  window.APLUS_calFrage=()=>{ C.frage=1; calDraw(); }; window.APLUS_calZurueck=()=>{ C.frage=0; calDraw(); };
+  window.APLUS_calZu=sicher=>{ if(C&&C.g&&C.offen&&!C.fertig&&!sicher&&!C.frage) return APLUS_calFrage(); const neu=C&&C.fertig; C=null; const o=$('calOv'); if(o) o.remove(); if(neu) try{ render(); }catch(e){} };
+  async function einloesen(){ const c=C; if(!c||!c.g||c.fertig||c.laedt) return null; c.laedt=1; let j=null; try{ j=await rpc('gutschein_kalender',{p_id:c.g,p_partner:c.pid}); }catch(e){} c.laedt=0;
+    if(j&&j.ok){ c.fertig=1; if(C===c) calDraw(); try{ await ptLoad(); }catch(e){} } return j; }
+  window.APLUS_calJa=async b=>{ b.disabled=true; const j=await einloesen(); if(!(j&&j.ok)){ b.disabled=false; const e=$('calErr'); if(e) e.textContent=j&&j.grund==='gutschein'?'Dieser Gutschein ist schon eingelöst oder abgelaufen.':'Das hat nicht geklappt. Versuch es gleich nochmal.'; } };
+  // Calendly meldet die fertige Buchung selbst
+  window.addEventListener('message',async e=>{ if(!C||e.origin!=='https://calendly.com'||!e.data||e.data.event!=='calendly.event_scheduled') return; const f=document.querySelector('#calOv iframe'); if(!f||e.source!==f.contentWindow) return; C.gebucht=1; if(C.g){ const j=await einloesen(); if(!(j&&j.ok)&&C) APLUS_calFrage(); } });
+  // „Call buchen“ im Partnerprofil
+  document.addEventListener('click',e=>{ const a=e.target.closest&&e.target.closest('.r48-cal a[href]'); if(!a||e.metaKey||e.ctrlKey||!calOk(a.href)) return; e.preventDefault(); e.stopPropagation();
+    const k=Object.keys(S.ptCal||{}).find(x=>/^p\d+$/.test(x)&&S.ptCal[x]===a.getAttribute('href')), p=k&&pVon(k.slice(1)); APLUS_cal(a.getAttribute('href'),p?p.n:'Partner'); },true);
+  // Gutscheine und Geschenk-Calls
+  let wdh=0; const geschenk=()=>window.APLUS_gcId?APLUS_gcId():null;
+  try{ const _ps=ptSlots; ptSlots=async function(id,pid){ let u=null; if(hat10(pid)) try{ u=await rpc('gutschein_kalender_link',{p_id:id,p_partner:pid}); }catch(e){} if(!calOk(u)) return _ps.apply(this,arguments); APLUS_cal(u,(pVon(pid)||{}).n,id,pid,geschenk()===id); }; }catch(e){}
+  try{ const _pr=ptRedeemGo; ptRedeemGo=async function(id,pid){ if(hat10(pid)&&!wdh){ wdh=1; try{ return await ptSlots(id,pid); }finally{ wdh=0; } } return _pr.apply(this,arguments); }; }catch(e){}
+  try{ const _gl=gsList; gsList=function(l){ const k=(l||[]).filter(v=>v.status==='eingeloest'&&v.kalender), h=_gl.call(this,l); if(!k.length) return h;
+    return h.replace(/Eingelöst bei ([^<]*)<\/b><br><span class="text-xs text-muted">Den Termin macht ihr im Chat aus\./g,(m,n)=>k.some(v=>E(v.partner||'Partner')===n)?`Call mit ${n} gebucht</b><br><span class="text-xs text-muted">Termin und Link stehen in der E-Mail aus dem Kalender.`:m); }; }catch(e){}
+
+  /* ---------- Partner: Hinweis auf das Beitrags-Limit gilt für sie nicht ---------- */
+  new MutationObserver(()=>{ if(!(S.member&&S.member.partner)) return; const t=$('cpT'), p=t&&t.parentElement&&[...t.parentElement.querySelectorAll('p')].find(x=>x.textContent.startsWith('Höchstens 2 Beiträge')); if(p) p.textContent='Bitte keine Kontaktdaten, keine Werbung.'; }).observe(document.body,{childList:true,subtree:true});
 })();
