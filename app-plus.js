@@ -2590,7 +2590,10 @@ try{ if(typeof MB_ST!=='undefined' && !MB_ST.vergeben) MB_ST.vergeben=['Geschlos
   try{ const _an=abzName; abzName=function(b){ if(b==='Trained by …'&&CTX!=null&&AN&&AN[CTX]) return E('Trained by '+AN[CTX]); return _an.apply(this,arguments); }; }catch(e){}
 
   /* ---------- 3) Mitglieder werben ---------- */
-  try{ const q=new URLSearchParams(location.search).get('ref'); if(q&&/^m\d{1,12}$/i.test(q)) localStorage.setItem('ch_ref',q.toLowerCase()); }catch(e){}
+  /* r84: Es zählt der zuletzt angeklickte Link, entweder der eines Partners oder der eines Mitglieds */
+  try{ const u=new URLSearchParams(location.search), q=u.get('ref'), M=/^m\d{1,12}$/i;
+    if(/^\d{1,6}$/.test(u.get('partner')||'')){ if(M.test(localStorage.getItem('ch_ref')||'')) localStorage.removeItem('ch_ref'); }
+    else if(q&&M.test(q)){ localStorage.setItem('ch_ref',q.toLowerCase()); localStorage.removeItem('ch_partner'); localStorage.removeItem('ch_partner_at'); } }catch(e){}
   function refSend(){ try{ if(!S.member||S.member.partner||typeof rpc!=='function') return; const c=(localStorage.getItem('ch_ref')||'').toLowerCase();
     if(!/^m\d{1,12}$/.test(c)||localStorage.getItem('ch_ref_done')===c) return; localStorage.setItem('ch_ref_done',c);
     rpc('werben_zuordnen',{p_code:c}).catch(()=>{}); }catch(e){} }
