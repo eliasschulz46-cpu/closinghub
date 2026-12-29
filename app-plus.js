@@ -1571,7 +1571,7 @@
       let r=null; try{ r=await rpc('folgen_liste',{p_member:FL.mid,p_art:FL.art,p_q:FL.q||null,p_offset:more?FL.off:0}); }catch(e){}
       FL.busy=false; if(key!==FL.mid+FL.art+FL.q) return load(more);
       if(!r||!r.ok){ FL.err=true; FL.list=more?FL.list:[]; draw(); return; }
-      FL.err=false; FL.list=more?FL.list.concat(r.liste||[]):(r.liste||[]); FL.off=FL.list.length; FL.mehr=!!r.mehr; if(!FL.q) FL.n[FL.art]=r.anzahl; draw();
+      FL.err=false; FL.list=more?FL.list.concat(r.liste||[]):(r.liste||[]); FL.off=(more?FL.off:0)+30; FL.mehr=!!r.mehr; if(!FL.q) FL.n[FL.art]=r.anzahl; draw();
     }
     const row=m=>`<div class="flex items-center gap-3 py-2">
       <button class="flex items-center gap-3 min-w-0 flex-1 text-left" onclick="closeSheet();openProfile(${+m.id})">
@@ -2443,7 +2443,7 @@ try{ if(typeof MB_ST!=='undefined' && !MB_ST.vergeben) MB_ST.vergeben=['Geschlos
   window.APLUS_cpPost=async function(b){ if(!CP||CP.busy) return; CP.busy=1; const e=$('cpErr'); b.disabled=true; b.textContent=CP.file?'Lädt hoch … 0 %':'Wird veröffentlicht …';
     try{ let url=null; if(CP.file) url=await upload(CP.file,pr=>{ b.textContent='Lädt hoch … '+Math.round(pr*100)+' %'; });
       const j=await rpc('post_neu',{p_kategorie:CP.kat,p_text:CP.text,p_media_url:url,p_media_typ:url?'bild':null});
-      if(!j||!j.ok) throw new Error(j&&j.grund==='limit'?'Du hast heute schon 2 Beiträge gepostet. Morgen geht es weiter!':j&&j.grund==='kategorie'?'Dieses Thema ist noch nicht freigeschaltet. Bitte versuch es später noch einmal.':'Veröffentlichen hat nicht geklappt. Bitte versuch es noch einmal.');
+      if(!j||!j.ok) throw new Error(j&&j.grund==='limit'?APLUS_limTxt(j):j&&j.grund==='kategorie'?'Dieses Thema ist noch nicht freigeschaltet. Bitte versuch es später noch einmal.':'Veröffentlichen hat nicht geklappt. Bitte versuch es noch einmal.');
       if(CP.prev) URL.revokeObjectURL(CP.prev); CP=null; $('modal').innerHTML=''; S.myPosts=null; try{ window.scrollTo({top:0,behavior:'smooth'}); }catch(x){}
       await feedLoad(); msg('Note geteilt ✓');
     }catch(x){ CP.busy=0; b.disabled=false; b.textContent='Jetzt veröffentlichen'; if(e) e.textContent=x.message||'Veröffentlichen hat nicht geklappt.'; } };
@@ -2458,22 +2458,22 @@ try{ if(typeof MB_ST!=='undefined' && !MB_ST.vergeben) MB_ST.vergeben=['Geschlos
     }
     const r=await _rpc51.apply(this,arguments);
     if(fn==='profil_laden'&&body&&r){ S.pl51=S.pl51||{}; S.pl51[+body.p_member]=r; }
-    if((fn==='chat_starten'||fn==='nachricht_senden'||fn==='kommentar_neu'||fn==='kommentar_antwort')&&r&&r.grund==='blockiert') throw new Error('Das geht nicht: Ihr habt euch blockiert.');
+    if((fn==='chat_starten'||fn==='kommentar_neu'||fn==='kommentar_antwort')&&r&&r.grund==='blockiert') throw new Error('Das geht nicht: Ihr habt euch blockiert.');
     return r;
   };
 
   /* ---------- 3) Blockieren ---------- */
   window.APLUS_blk=async function(mid,name){ if(!S.member) return;
     const n=vn(name)||'dieses Mitglied';
-    if(!confirm(`${n} blockieren?\n\nIhr seht euch dann gegenseitig nicht mehr: keine Beiträge, Kommentare, Nachrichten und Kontaktvorschläge. ${n} erfährt davon nichts. Aufheben kannst du das jederzeit in den Einstellungen unter „Blockiert“.`)) return;
+    if(!confirm(`${n} blockieren?\n\nIhr seht euch dann gegenseitig nicht mehr: keine Beiträge, Moments, Kommentare, Forum-Beiträge, Nachrichten und Vorschläge. ${n} erfährt davon nichts. Aufheben kannst du das jederzeit in den Einstellungen unter „Blockiert“.`)) return;
     try{ const j=await rpc('block_umschalten',{p_member:+mid}); if(!j||!j.ok) throw 0;
       if(j.blockiert===false){ await rpc('block_umschalten',{p_member:+mid}); }
-      S.rp=(S.rp||[]).filter(p=>+p.mid!==+mid); if(Array.isArray(S.kv)) S.kv=S.kv.filter(m=>+m.id!==+mid); S.bl51=null;
+      S.rp=(S.rp||[]).filter(p=>+p.mid!==+mid); if(Array.isArray(S.kv)) S.kv=S.kv.filter(m=>+m.id!==+mid); S.bl51=null; if(window.APLUS_blkNeu) APLUS_blkNeu(+mid);
       try{ closeSheet(); }catch(e){} try{ closeModal(); }catch(e){} render(); msg(n+' ist blockiert.'); feedLoad();
     }catch(e){ msg('Blockieren hat nicht geklappt. Bitte versuch es noch einmal.'); } };
   window.APLUS_unblk=async function(mid,btn){ if(btn) btn.disabled=true;
     try{ const j=await rpc('block_umschalten',{p_member:+mid}); if(!j||!j.ok) throw 0; if(j.blockiert===true) await rpc('block_umschalten',{p_member:+mid});
-      S.bl51=null; msg('Blockierung aufgehoben'); try{ closeModal(); }catch(e){} render(); feedLoad();
+      S.bl51=null; if(window.APLUS_blkNeu) APLUS_blkNeu(+mid); msg('Blockierung aufgehoben'); try{ closeModal(); }catch(e){} render(); feedLoad();
     }catch(e){ if(btn) btn.disabled=false; msg('Aufheben hat nicht geklappt.'); } };
   window.APLUS_postMenu=function(id){ const p=(S.feedList||S.rp||[]).find(x=>x.id===id)||(S.rp||[]).find(x=>x.id===id); if(!p) return;
     sheet(`<div class="flex justify-between items-center"><p class="font-semibold">Beitrag von ${E(vn(p.full||p.a))}</p><button onclick="closeSheet()" class="text-muted text-xl"><svg class="ci"><use href="#i-schliessen"/></svg></button></div>
@@ -3532,4 +3532,81 @@ html,body{-webkit-tap-highlight-color:transparent}
     if(G.status==='gebucht'&&t&&new Date(t.start).getTime()>Date.now()-36e5) return w(`Call mit ${E(t.partner)}`,GS_DT(t.start),`<div class="flex gap-2 mt-3">${t.link?`<a class="btn-gold text-sm text-center" style="flex:1" href="${E(t.link)}" target="_blank" rel="noopener">Link zum Call</a>`:''}${new Date(t.start)-Date.now()>24*3600e3?`<button class="btn-ghost text-sm" style="flex:1" onclick="ptCancel(${+t.id},this)">Absagen</button>`:''}</div>${t.link?'':'<p class="text-xs text-muted mt-2">Den Link schickt dir dein Partner im Chat.</p>'}`);
     return ''; }
   try{ const _pp=PAGES.profile; PAGES.profile=function(){ const h=_pp.apply(this,arguments); try{ const k=karte(); if(!k) return h; const i=h.indexOf('<div class="card p-4 mt-5" id="skcard">'); return i<0?h.replace('<div class="mt-7">',()=>k+'<div class="mt-7">'):h.slice(0,i)+k+h.slice(i); }catch(e){ return h; } }; }catch(e){}
+})();
+
+/* ===== r81 · Blockieren überall, Basic-Hinweis im Partnerfenster, Mitteilungen für Partner, Beitrags-Limit mit Uhrzeit ===== */
+(function(){
+  const E=s=>esc(String(s??'')), msg=t=>{ try{ toastMsg(t); }catch(e){ alert(t); } }, vor=n=>String(n||'').trim().split(/\s+/)[0]||'dieses Mitglied';
+  const X='<svg class="ci"><use href="#i-schliessen"/></svg>';
+
+  /* ---------- 1) Limit: 2 Beiträge in 24 Stunden, gezählt ab dem ersten ---------- */
+  window.APLUS_limTxt=function(j){ const n=+(j&&j.max)||2, d=j&&j.ab?new Date(j.ab):null, satz=`Du hast in den letzten 24 Stunden schon ${n} ${n===1?'Beitrag':'Beiträge'} gepostet.`;
+    if(!d||isNaN(d)) return satz+' Der nächste geht, sobald dein ältester davon 24 Stunden alt ist.';
+    d.setSeconds(59,999); const uhr=new Date(d.getTime()+1).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'}), heute=new Date(d.getTime()+1).toDateString()===new Date().toDateString();
+    return `${satz} Der nächste geht ${heute?'heute':'morgen'} ab ${uhr} Uhr.`; };
+
+  const BL='Das geht nicht: Ihr habt euch blockiert.', _rpc81=rpc;
+  rpc=async function(fn){ const r=await _rpc81.apply(this,arguments);
+    if(r&&r.ok===false){
+      if(fn==='post_neu'&&r.grund==='limit') throw new Error(APLUS_limTxt(r));
+      if(r.grund==='blockiert'){
+        if(fn==='nachricht_senden') r.text=BL;
+        else if(/^(folgen_umschalten|forum_antwort_neu|forum_antwort_auf|forum_hilfreich_umschalten|post_like)$/.test(fn)) msg(BL); }
+    }
+    return r; };
+
+  /* ---------- 2) Blockieren: auch auf der Profilseite und im Chat; danach alles neu laden ---------- */
+  window.APLUS_blkNeu=function(mid){
+    try{ const h=S.cur&&S.cur[0]==='m'?convHead():null; if(h&&+h.mid===mid){ S.cur=null; S.cmsg=null; } }catch(e){}
+    S.st=undefined; S.mp=null; S.fl={}; S.htCache={}; S._srHtml=''; S.bd=null; S.kontakte=null; if(S.hl) S.hl={}; if(S.pl51) delete S.pl51[mid];
+    [()=>chatsLoad(),()=>bLoad(),()=>notesLoad(),()=>S.thread&&forumList(S.thread)].forEach(f=>{ try{ const p=f(); if(p&&p.catch) p.catch(()=>{}); }catch(e){} }); };
+  const knopf=(id,name,st)=>` <button type="button" class="text-[11px] ${st?'':'text-muted '}mt-3" style="margin-left:14px${st?';color:#8FA0B8':''}" onclick="APLUS_blk(${+id},'${E(String(name||'').replace(/['\\]/g,''))}')">${E(vor(name))} blockieren</button>`;
+  try{ const _mg=PAGES.mitglied; PAGES.mitglied=function(){ let h=_mg.apply(this,arguments);
+    try{ const p=S.mp&&S.mp.p; if(!p||!S.member||+p.id===+S.member.id||typeof h!=='string') return h;
+      if(p.blockiert) return h.replace(/<div class="(?:grid grid-cols-3|flex flex-wrap) gap-2 mt-5"><button id="mmBtn"[\s\S]*?<\/div>/,()=>`<div class="rounded-xl p-3 mt-5 text-sm" style="background:rgba(229,72,77,.08);border:1px solid rgba(229,72,77,.35)">Du hast ${E(vor(p.name))} blockiert. Ihr seht euch gegenseitig nicht. <button type="button" class="text-gold underline" onclick="APLUS_unblk(${+p.id},this)">Aufheben</button></div>`);
+      const k=`fReport('member',${p.id})">Profil melden</button>`; return h.replace(k,()=>k+knopf(p.id,p.name,!!p.partner_info));
+    }catch(e){ return h; } }; }catch(e){}
+  window.APLUS_chatMenu=function(){ const h=convHead(); if(!h||!h.mid) return;
+    sheet(`<div class="flex justify-between items-center"><p class="font-semibold">Chat mit ${E(vor(h.name))}</p><button onclick="closeSheet()" class="text-muted text-xl" aria-label="Schließen">${X}</button></div>
+      <div class="mt-3 space-y-2"><button class="btn-ghost w-full text-left" onclick="closeSheet();fReport('member',${+h.mid})"><svg class="ci"><use href="#i-hinweis"/></svg> Profil melden</button>
+      <button class="btn-ghost w-full text-left" style="color:#e5484d" onclick="APLUS_blk(${+h.mid},'${E(String(h.name||'').replace(/['\\]/g,''))}')"><svg class="ci"><use href="#i-verboten"/></svg> ${E(vor(h.name))} blockieren</button></div>`); };
+  try{ const _cv81=convHtml; convHtml=window.convHtml=function(){ const h=_cv81.apply(this,arguments);
+    try{ const c=S.cur&&S.cur[0]==='m'?convHead():null; if(!c||!c.mid||!S.member) return h;
+      return h.replace(/(<button class="cx-hb" onclick="openProfile\(\d+\)"[\s\S]*?<\/button>)/,(m)=>m+`<button type="button" class="cx-hb" onclick="APLUS_chatMenu()" title="Mehr" aria-label="Mehr Optionen" style="font-size:20px;line-height:1">⋯</button>`);
+    }catch(e){ return h; } }; }catch(e){}
+
+  /* ---------- 3) Basic und Partner: Buchen geht (ohne Rabatt), Schreiben ab Plus. Hinweis als kleines Fenster mit x ---------- */
+  const basic=()=>!!(S.member&&typeof isBasic==='function'&&isBasic());
+  window.APLUS_pkZu=()=>{ const d=document.getElementById('pkMd'); if(d) d.remove(); };
+  window.APLUS_pkInfo=function(pid,name){ APLUS_pkZu(); const n=vor(name), B=window.APLUS_bk&&APLUS_bk[pid], hat=!!(B&&B.o&&B.o.length), nat=!!window.CH_NATIVE_IOS;
+    const d=document.createElement('div'); d.id='pkMd'; d.className='fixed inset-0 flex items-center justify-center p-4'; d.style.cssText='z-index:310;background:rgba(4,8,14,.55)'; d.onclick=e=>{ if(e.target===d) APLUS_pkZu(); };
+    d.innerHTML=`<div class="card w-full p-5 relative" role="dialog" aria-modal="true" aria-label="Nachricht an ${E(n)}" style="max-width:340px">
+      <button type="button" class="absolute text-muted text-xl" style="top:6px;right:8px;width:40px;height:40px" onclick="APLUS_pkZu()" aria-label="Schließen">${X}</button>
+      <p class="font-serif text-xl" style="padding-right:36px">Schreiben geht ab Plus</p>
+      <p class="text-sm text-muted mt-2">${nat?`Mit deinem Plan kannst du ${E(n)} nicht direkt anschreiben.`:`Mit Plus oder Premium kannst du ${E(n)} direkt anschreiben.`} ${hat?'Leistungen kannst du auch mit Basic buchen, nur ohne Member-Rabatt. Nach der Buchung könnt ihr euch in deinen Nachrichten schreiben.':`Leistungen zum Buchen hat ${E(n)} gerade nicht eingetragen.`}</p>
+      ${hat?`<button type="button" class="btn-gold w-full mt-4" onclick="APLUS_pkZu();APLUS_bkOpen(${+pid},0)">Leistung buchen</button>`:''}
+      ${nat?'':`<button type="button" class="${hat?'btn-ghost':'btn-gold'} w-full ${hat?'mt-2':'mt-4'}" onclick="APLUS_pkZu();APLUS_abOffer('Partner direkt anschreiben')">Pläne ansehen</button>`}</div>`;
+    document.body.appendChild(d); };
+  try{ const _pm81=partnerModal; partnerModal=window.partnerModal=function(p){ const res=_pm81.apply(this,arguments);
+    try{ if(!p||!p.real||!p.pid||!basic()) return res; const f=`APLUS_pkInfo(${+p.pid},'${E(String(p.n).replace(/['\\]/g,''))}')`, B=APLUS_bk[p.pid], hat=!!(B&&B.o&&B.o.length);
+      const pm=document.getElementById('pmsg'); if(pm) pm.innerHTML=`<button type="button" class="input text-sm w-full text-left text-muted" style="display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:46px" onclick="${f}"><span>Schreib ${E(vor(p.n))} eine Nachricht …</span><svg class="ci"><use href="#i-sperren"/></svg></button>`;
+      document.querySelectorAll('#modal button').forEach(b=>{ const o=b.getAttribute('onclick')||'';
+        if(b.textContent.trim()==='Nachricht'){ b.style.display=''; b.setAttribute('onclick',f); }
+        else if(b.classList.contains('btn-gold')&&!hat&&/pmtxt/.test(o)) b.setAttribute('onclick',f); });
+    }catch(e){} return res; }; }catch(e){}
+  /* Partner-Profilseite: „Nachricht“ mit Basic öffnet dasselbe Fenster */
+  try{ const _sc81=startChat; startChat=window.startChat=function(mid){
+    if(basic()){ const pt=(typeof PARTNERS!=='undefined'?PARTNERS:[]).find(x=>x&&x.real&&x.mid&&+x.mid===+mid&&x.pid);
+      if(pt){ window.APLUS_bk=window.APLUS_bk||{}; if(!APLUS_bk[pt.pid]) APLUS_bk[pt.pid]={n:pt.n,o:((S.ptAll&&S.ptAll[pt.n])||[]).filter(x=>x&&x.t)}; return APLUS_pkInfo(pt.pid,pt.n); } }
+    return _sc81.apply(this,arguments); }; }catch(e){}
+
+  /* ---------- 4) Mitteilungen für Partner führen ins Partnerportal ---------- */
+  const portal=()=>{ location.href='/partner'; };
+  try{ const _no81=window.APLUS_noteOpen; window.APLUS_noteOpen=function(l){ if(String(l||'').replace(/^#+/,'')==='partnerportal') return portal(); return _no81.apply(this,arguments); }; }catch(e){}
+  const ziel=()=>{ if(location.hash.replace(/^#+/,'')!=='partnerportal') return; try{ history.replaceState(null,'',location.pathname+location.search+'#feed'); }catch(e){} portal(); };
+  window.addEventListener('hashchange',ziel); ziel();
+
+  /* ---------- 5) Geschenk-Karte: fehlte nach dem Neuladen, wenn die Punkte schneller da waren als diese Datei ---------- */
+  try{ if(S.member&&!window.CH_DEMO) ptLoad(); }catch(e){}
+  try{ render(); }catch(e){}
 })();
