@@ -1902,7 +1902,7 @@ $$('[data-rolle]').forEach(a=>a.addEventListener('click',()=>{$('#f-rolle').valu
 
 /* ---------- Schutz vor Bots (Runde 69): kleine Rechenaufgabe im Hintergrund, Eintrag zählt erst nach Bestätigung per Mail ---------- */
 const wl=async b=>{const r=await fetch(`${SB_URL}/functions/v1/warteliste`,{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:JSON.stringify(b)});return r.json()};
-const WL_TEXT={code:'Diesen Partner-Code gibt es nicht. Prüf ihn oder lass das Feld leer.',email:'Diese E-Mail-Adresse sieht nicht richtig aus. Prüf sie bitte.',wegwerf:'Mit Wegwerf-Adressen geht es leider nicht. Nimm bitte deine normale E-Mail-Adresse.',domain:'Zu dieser E-Mail-Adresse gibt es kein Postfach. Prüf sie bitte auf Tippfehler.',
+const WL_TEXT={code:'Diesen Partner-Code gibt es nicht. Prüf ihn oder lass das Feld leer.',code_anderer:'Dieser Code gehört zu einem anderen Partner. Für dich gilt nur der Code des Partners, über dessen Link du gekommen bist. Lass das Feld leer, dein Rabatt ist trotzdem dabei.',email:'Diese E-Mail-Adresse sieht nicht richtig aus. Prüf sie bitte.',wegwerf:'Mit Wegwerf-Adressen geht es leider nicht. Nimm bitte deine normale E-Mail-Adresse.',domain:'Zu dieser E-Mail-Adresse gibt es kein Postfach. Prüf sie bitte auf Tippfehler.',
   name:'Trag bitte nur deinen Vornamen ein, ohne Zahlen oder Sonderzeichen.',voll:'Alle Day-One-Plätze sind vergeben.',zu:'Die Warteliste ist gerade geschlossen. Schau bald wieder vorbei.',
   domain_oft:'Mit dieser E-Mail-Domain gab es heute schon viele Anmeldungen. Versuch es morgen nochmal oder nimm eine andere Adresse.',
   zu_oft:'Von deinem Anschluss kamen gerade viele Anmeldungen. Versuch es in einer Stunde nochmal.',viel_los:'Gerade tragen sich sehr viele ein. Versuch es in einer Stunde nochmal.',
@@ -1931,7 +1931,7 @@ async function wlLoesen(){
 /* Partnerlink: Der Rabatt ist schon dabei. Einladungslink eines Mitglieds: Dann gilt kein Partner-Code. */
 function wlCodeErr(m){const e=$('#f-code-e');e.textContent=m;e.classList.toggle('on',!!m)}
 function wlHerkunft(){try{const q=new URLSearchParams(location.search);if(/^\d{1,6}$/.test(q.get('partner')||''))return 'partner';const at=+localStorage.getItem('ch_partner_at');if(/^\d{1,6}$/.test(localStorage.getItem('ch_partner')||'')&&at&&Date.now()-at<=30*864e5)return 'partner';if(/^m\d{1,12}$/i.test(q.get('ref')||localStorage.getItem('ch_ref')||''))return 'mitglied'}catch(e){}return ''}
-(function(){const h=wlHerkunft(),t=$('#f-code-t');if(h==='partner')t.textContent='Du bist über den Link eines Partners hier. Deine 10 % Rabatt auf dein erstes bezahltes Jahr sind schon dabei. Mit seinem Code bekommst du zusätzlich einen kostenlosen 10-Minuten-Call mit ihm.';
+(function(){const h=wlHerkunft(),t=$('#f-code-t');if(h==='partner')t.textContent='Du bist über den Link eines Partners hier. Deine 10 % Rabatt auf dein erstes bezahltes Jahr sind schon dabei. Mit seinem Code bekommst du zusätzlich einen kostenlosen 10-Minuten-Call mit ihm. Der Code eines anderen Partners gilt hier nicht.';
   if(h==='mitglied'){$('#f-code').hidden=true;$('#f-code').style.display='none';$('#f-code-l').hidden=true;t.textContent='Ein Mitglied hat dich eingeladen. Ein Partner-Code gilt dann nicht zusätzlich.'}})();
 form.addEventListener('focusin',()=>{if(!wlAuf)wlVor().p.catch(()=>{})});
 form.addEventListener('pointerdown',()=>{if(!wlAuf)wlVor().p.catch(()=>{})});
@@ -1960,11 +1960,11 @@ form.addEventListener('submit',async e=>{
   btn.disabled=true;btn.textContent='Wird eingetragen …';
   const name=d.name.trim(), email=d.email.trim().toLowerCase(), abo=d.abo||'dayone';
   const QUELLE=(()=>{const lk=new URLSearchParams(location.search).get('partner');if(lk&&/^\d{1,6}$/.test(lk))return 'partner:'+lk+'@'+Date.now();try{const pt=localStorage.getItem('ch_partner'),at=+localStorage.getItem('ch_partner_at');if(pt&&/^\d{1,6}$/.test(pt)&&at&&Date.now()-at<=30*864e5)return 'partner:'+pt+'@'+at;const c=localStorage.getItem('ch_ref');return c?'einladung:'+c:'landingpage'}catch(e){return 'landingpage'}})();
-  const CODE=wlHerkunft()==='mitglied'?'':(d.code||'').toUpperCase().replace(/[^A-Z0-9-]/g,'').slice(0,24);   /* ein eingetippter Code geht vor dem Partnerlink */
+  const CODE=wlHerkunft()==='mitglied'?'':(d.code||'').toUpperCase().replace(/[^A-Z0-9-]/g,'').slice(0,24);   /* Runde 83: Der Partnerlink geht vor. Er wird mitgeschickt, den Code eines anderen Partners lehnt die Datenbank ab */
   try{
     const {aufgabe,loesung}=await wlLoesen();
-    const j=await wl({aktion:'eintragen',aufgabe,loesung,name,email,abo,quelle:CODE?'code:'+CODE:QUELLE,website:d.website||'',zustimmung:true});
-    if(!j.ok){ wlVor(); btn.disabled=false; btn.textContent=btnLabel(); if(j.grund==='email'||j.grund==='wegwerf'||j.grund==='domain')mailIn.setAttribute('aria-invalid','true'); if(j.grund==='name')nameIn.setAttribute('aria-invalid','true'); if(j.grund==='code'){const c=$('#f-code');c.setAttribute('aria-invalid','true');wlCodeErr(WL_TEXT.code);c.focus();return} return showErr(WL_TEXT[j.grund]||WL_TEXT.technik); }
+    const j=await wl({aktion:'eintragen',aufgabe,loesung,name,email,abo,quelle:CODE?'code:'+CODE+(QUELLE.startsWith('partner:')?'|'+QUELLE:''):QUELLE,website:d.website||'',zustimmung:true});
+    if(!j.ok){ wlVor(); btn.disabled=false; btn.textContent=btnLabel(); if(j.grund==='email'||j.grund==='wegwerf'||j.grund==='domain')mailIn.setAttribute('aria-invalid','true'); if(j.grund==='name')nameIn.setAttribute('aria-invalid','true'); if(j.grund==='code'||j.grund==='code_anderer'){const c=$('#f-code');c.setAttribute('aria-invalid','true');wlCodeErr(WL_TEXT[j.grund]);c.focus();return} return showErr(WL_TEXT[j.grund]||WL_TEXT.technik); }
     $('#t-text').textContent=`Fast geschafft, ${name}. Wir haben eine Mail an ${email} geschickt. Klick darin auf „E-Mail bestätigen“, erst dann ist dein Platz sicher. Nichts da? Schau auch im Spam-Ordner nach.`;
     $('#t-wa').href='https://wa.me/?text='+encodeURIComponent('Schau dir Salesplace an, die Plattform für Closer, Setter und Vertriebler. Die ersten 250 sind das erste Jahr gratis dabei: https://salesplace.de');
     form.querySelectorAll('.blank input').forEach(i=>i.style.width=(i.value.length+1)+'ch');
