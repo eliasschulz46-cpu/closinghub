@@ -667,7 +667,7 @@ function jobDiff(j){
     <div class="row" style="margin-top:10px;gap:8px"><button class="btn gold-b sm" onclick="jobAend(${j.id},true,this)">Übernehmen</button><button class="btn sm red" onclick="jobAend(${j.id},false,this)">Ablehnen</button></div></div>`;
 }
 async function jobAend(id,ok,b){ b.disabled=true;
-  try{ const r=await q('rpc/job_aenderung_entscheiden',{method:'POST',body:{p_id:id,p_ok:ok}}); const j=D.jobs.find(x=>x.id===id); if(j&&r) Object.assign(j,r); render(); toast(ok?'Übernommen – ist jetzt online':'Abgelehnt – der alte Text bleibt'); }
+  try{ const j=D.jobs.find(x=>x.id===id), r=await q('rpc/job_aenderung_entscheiden',{method:'POST',body:{p_id:id,p_ok:ok,p_stand:(j&&j.aenderung_at)||null}}); if(j&&r) Object.assign(j,r); render(); toast(ok?'Übernommen – ist jetzt online':'Abgelehnt – der alte Text bleibt'); }
   catch(e){ b.disabled=false; } }
 async function offerJobInvoice(job){
   const c=clById(job.client_id);
@@ -989,7 +989,7 @@ function mbProfile(m){
   const row=(l,v)=>`<div class="row between" style="padding:8px 0;border-top:1px solid var(--line)"><span class="muted">${l}</span><span style="text-align:right">${v}</span></div>`;
   return `<a href="#member" class="muted" onclick="mbSel=null;render()">← Alle Member</a>
   <div class="row between" style="margin-top:8px"><div><h1 class="h1">${esc(m.name)} <span class="pill p-gold">${m.rang} ${RANG[m.rang]}</span>${m.premium_lebenslang?' <span class="pill p-gold">Premium lebenslang</span>':''}</h1><p class="sub">${esc(m.rolle)} · dabei seit ${new Date(m.created_at).toLocaleDateString('de-DE')}${m.email?' · '+esc(m.email):''}</p></div>
-    <div class="row">${m.email?`<a class="btn" href="mailto:${esc(m.email)}">Mail</a>`:''}<button class="btn" onclick="mbWarn(${m.id})">+ Mahnung (−500 Punkte)</button>${m.status==='gesperrt'?`<button class="btn" onclick="mbSet(${m.id},{status:'aktiv'},'Entsperrt')">Entsperren</button>`:`<button class="btn red" onclick="if(confirm('${esc(m.name)} sperren? Gesperrte Konten werden nach 3 Monaten automatisch endgültig gelöscht.'))mbSet(${m.id},{status:'gesperrt'},'Gesperrt')">Sperren</button>`}<button class="btn red" onclick="mbDel(${m.id})">Endgültig löschen</button>${m.status==='gesperrt'&&m.gesperrt_at?`<div class="muted" style="font-size:12px;width:100%;margin-top:6px">Wird am ${new Date(new Date(m.gesperrt_at).setMonth(new Date(m.gesperrt_at).getMonth()+3)).toLocaleDateString('de-DE')} automatisch gelöscht.</div>`:''}</div></div>
+    <div class="row">${m.email?`<a class="btn" href="mailto:${esc(m.email)}">Mail</a>`:''}<button class="btn" onclick="mbWarn(${m.id})">+ Mahnung (−500 Punkte)</button>${m.status==='gesperrt'?`<button class="btn" onclick="mbSet(${m.id},{status:'aktiv'},'Entsperrt')">Entsperren</button>`:`<button class="btn red" onclick="if(confirm('${esc(m.name).replace(/['\\]/g,'')} sperren? Gesperrte Konten werden nach 3 Monaten automatisch endgültig gelöscht.'))mbSet(${m.id},{status:'gesperrt'},'Gesperrt')">Sperren</button>`}<button class="btn red" onclick="mbDel(${m.id})">Endgültig löschen</button>${m.status==='gesperrt'&&m.gesperrt_at?`<div class="muted" style="font-size:12px;width:100%;margin-top:6px">Wird am ${new Date(new Date(m.gesperrt_at).setMonth(new Date(m.gesperrt_at).getMonth()+3)).toLocaleDateString('de-DE')} automatisch gelöscht.</div>`:''}</div></div>
   <div class="grid g2">
     <div class="card"><h3>Rang und Erfahrung</h3>
       <div class="grid g2" style="gap:12px;margin-top:6px">
@@ -1037,7 +1037,8 @@ async function awPruef(pid){ const p=(D.proofs||[]).find(x=>x.id===pid); if(!p) 
   catch(e){ box.innerHTML='<span class="muted">Das Bild ist nicht mehr da. Lehn es ab, dann kann das Mitglied ein neues hochladen.</span>'; } }
 async function awEntscheid(pid,ok){ const p=(D.proofs||[]).find(x=>x.id===pid); if(!p) return; const grund=$('aw-grund').value.trim(); if(!ok&&!grund) return toast('Schreib kurz den Grund dazu');
   $('aw-ja').disabled=$('aw-nein').disabled=true;
-  try{ if(/^nachweise\//.test(p.datei_url||'')){ const r=await fetch(`${SB_URL}/storage/v1/object/${p.datei_url}`,{method:'DELETE',headers:{apikey:SB_KEY,Authorization:'Bearer '+await zToken()}}); if(!r.ok&&r.status!==404&&r.status!==400) throw new Error('Das Bild konnte nicht gelöscht werden'); }
+  try{ if(p.datei_url&&!nwPfadOk(p.datei_url)) throw new Error('Verdächtiger Dateipfad. Es wurde nichts gelöscht, bitte Claude Bescheid geben.');
+    if(/^nachweise\//.test(p.datei_url||'')){ const r=await fetch(`${SB_URL}/storage/v1/object/${p.datei_url}`,{method:'DELETE',headers:{apikey:SB_KEY,Authorization:'Bearer '+await zToken()}}); if(!r.ok&&r.status!==404&&r.status!==400) throw new Error('Das Bild konnte nicht gelöscht werden'); }
     const j=await q('rpc/ausweis_pruefen',{method:'POST',body:{p_id:pid,p_ok:ok,p_grund:ok?null:grund}});
     if(!j||!j.ok) throw new Error(j&&j.grund==='datei'?'Das Bild ist noch gespeichert. Versuch es nochmal.':'Speichern hat nicht geklappt');
     Object.assign(p,{status:ok?'bestaetigt':'abgelehnt',geprueft_at:new Date().toISOString(),datei_url:null,vorschau_url:null}); delete D.ausz[p.member_id]; closeModal(); render(); toast(ok?'Verifiziert, Bild gelöscht':'Abgelehnt, Bild gelöscht'); }
@@ -1223,7 +1224,7 @@ async function ptLink(i,how){
 }
 async function ptApprove(i,ok){
   const p=D.partners[i]; if(!ok && !confirm('Änderungswunsch von „'+(p.n||'Partner')+'“ ablehnen? Das bisherige Profil bleibt unverändert.')) return;
-  ptKeep(); await q('rpc/partner_freigeben',{method:'POST',body:{p_id:Number(p.id),p_ok:ok}}); await ptReload(); render(); toast(ok?'Freigegeben – ist live in der App':'Änderung abgelehnt');
+  ptKeep(); await q('rpc/partner_freigeben',{method:'POST',body:{p_id:Number(p.id),p_ok:ok,p_stand:(p._row&&p._row.draft_at)||null}}); await ptReload(); render(); toast(ok?'Freigegeben – ist live in der App':'Änderung abgelehnt');
 }
 const guestLink = t => 'https://www.salesplace.de/?gast='+t;
 const deDate = d => { const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(d||''); return m?`${m[3]}.${m[2]}.${m[1]}`:''; };
@@ -1397,10 +1398,12 @@ async function saveSettings(b){
 }
 
 /* ===== CSV ===== */
+// Runde 87: Text, der mit = + - @ beginnt, würde Excel als Formel ausführen
+const csvText=v=>{ const t=String(v??''); return (/^[=+\-@\t\r]/.test(t)&&!/^-?\d+([.,]\d+)?$/.test(t)?"'"+t:t).replace(/"/g,'""'); };
 function csv(kind){
   const rows = kind==='rechnungen' ? [['Nr','Datum','Kunde','E-Mail','Leistung','Netto','MwSt %','Brutto','Status'],...D.invoices.map(i=>[i.no,i.date,i.cust,i.email,i.item,i.net.toFixed(2),i.vat,gross(i).toFixed(2),i.st])]
     : [['Name','E-Mail','Plan','Datum','Quelle'],...D.waitlist.map(w=>[w.name,w.email,w.abo,w.at.slice(0,10),quelleLabel(w.quelle)])];
-  const blob=new Blob(['﻿'+rows.map(r=>r.map(c=>`"${String(c).replace(/"/g,'""')}"`).join(';')).join('\n')],{type:'text/csv'});
+  const blob=new Blob(['﻿'+rows.map(r=>r.map(c=>`"${csvText(c)}"`).join(';')).join('\n')],{type:'text/csv'});
   const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=`salesplace-${kind}.csv`; a.click();
 }
 
@@ -1511,7 +1514,7 @@ async function invCreate(b){
 function invCopy(id,btn){ const w=D.waitlist.find(x=>x.id===id); if(!w||!w.token) return; navigator.clipboard.writeText(invLink(w)).then(()=>{ btn.textContent='Kopiert ✓'; setTimeout(()=>btn.textContent='Link kopieren',1800); }); }
 function invCsv(){
   const rows=[['Name','Vorname','E-Mail','Plan','Link']].concat(D.waitlist.filter(w=>w.token&&!w.member).map(w=>[w.name,String(w.name).split(' ')[0],w.email,w.abo,invLink(w)]));
-  const t=rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(';')).join('\n');
+  const t=rows.map(r=>r.map(v=>'"'+csvText(v)+'"').join(';')).join('\n');
   const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob(['﻿'+t],{type:'text/csv;charset=utf-8'})); a.download='salesplace-app-einladungen.csv'; a.click();
 }
 function invCard(){
@@ -1539,13 +1542,16 @@ const zUid = () => { try{ const p=SESSION.access_token.split('.')[1].replace(/-/
 async function zToken(){ if(SESSION && SESSION.expires_at - 60 < Date.now()/1000) await refresh(); return SESSION.access_token; }
 async function zProofBlob(p){
   if(!p.datei_url) return null;
-  if(!/^nachweise\//.test(p.datei_url)){ const r=await fetch(p.datei_url); return r.ok?await r.blob():null; }
+  if(/^https:\/\//.test(p.datei_url)){ const r=await fetch(p.datei_url); return r.ok?await r.blob():null; }
+  if(!nwPfadOk(p.datei_url)) throw new Error('Verdächtiger Dateipfad. Bitte nichts anklicken und Claude Bescheid geben.');
   const r=await fetch(`${SB_URL}/storage/v1/object/authenticated/${p.datei_url}`,{headers:{apikey:SB_KEY,Authorization:'Bearer '+await zToken()}});
   if(!r.ok) throw new Error('Dokument nicht gefunden ('+r.status+')'); return await r.blob();
 }
+// Runde 87: nur saubere Pfade und nur Bilder oder PDF öffnen, sonst könnte eine präparierte Datei Code in der Zentrale ausführen
+function nwPfadOk(u){ return /^nachweise\/[0-9a-f-]{36}\/[A-Za-z0-9_-][A-Za-z0-9._-]*$/.test(u||'')&&!/\.\./.test(u); }
 async function zProofOpen(pid){
   const p=(D.proofs||[]).find(x=>x.id===pid); if(!p) return; const w=window.open('','_blank');
-  try{ const b=await zProofBlob(p); if(!b) throw new Error('Kein Dokument'); w.location=URL.createObjectURL(b); }catch(e){ if(w) w.close(); toast('⚠️ '+e.message); }
+  try{ const b=await zProofBlob(p); if(!b) throw new Error('Kein Dokument'); if(!/^(image\/(jpeg|png|webp|gif|heic|heif)|application\/pdf)$/i.test(b.type)) throw new Error('Diese Datei ist kein Bild und kein PDF und wird nicht geöffnet.'); w.location=URL.createObjectURL(b); }catch(e){ if(w) w.close(); toast('⚠️ '+e.message); }
 }
 async function zSchwaerzen(blob){
   const bmp=await createImageBitmap(blob), W=560, H=Math.round(W*bmp.height/bmp.width);
@@ -1586,7 +1592,7 @@ function meldCard(){
   return `<div class="card" style="margin-bottom:16px"><div class="row between"><h3 style="margin:0">Meldungen aus der App (${l.length})</h3><button class="btn sm" onclick="D.meld=undefined;render()">Aktualisieren</button></div>
     ${D.meld===null?'<p class="muted">Lade …</p>':l.length?l.map(x=>`<div class="item"><div class="ico" style="color:var(--bad);border-color:#F3C9C4">${ic('bell',16)}</div><div style="flex:1">
       <div class="row" style="gap:6px"><span class="pill">${x.inhalt&&x.inhalt.media_typ==='video'?(x.typ==='story'?'Status-Video':'Video'):(MELD_TYP[x.typ]||x.typ)}</span><span class="muted" style="font-size:12px">${new Date(x.created_at).toLocaleString('de-DE',{dateStyle:'short',timeStyle:'short'})} · gemeldet von ${esc(x.melder||'–')}</span></div>
-      <div style="margin-top:6px"><b>${esc(x.inhalt&&x.inhalt.autor||'–')}:</b> ${esc((x.inhalt&&x.inhalt.text)||(x.inhalt&&x.inhalt.chat_pfad?'':'(ohne Text)')).slice(0,500)}${x.inhalt&&x.inhalt.chat_pfad?`<br><button class="btn sm" style="margin-top:6px" onclick="meldMedia('${esc(x.inhalt.chat_pfad)}','${x.inhalt.chat_typ}',this)">${({bild:'📷 Bild',video:'🎬 Video',audio:'🎤 Sprachnachricht'})[x.inhalt.chat_typ]||'Medium'} ansehen</button>`:''}${x.inhalt&&x.inhalt.verlauf&&x.inhalt.verlauf.length>1?`<details style="margin-top:6px"><summary class="muted" style="font-size:12px;cursor:pointer">Chatverlauf davor (${x.inhalt.verlauf.length})</summary>${x.inhalt.verlauf.map(v=>`<div style="font-size:12.5px;margin-top:3px"><b>${esc(String(v.von).split(' ')[0])}:</b> ${v.typ?({bild:'📷 Bild',video:'🎬 Video',audio:'🎤 Sprachnachricht'})[v.typ]:''} ${esc(v.text||'')}</div>`).join('')}</details>`:''}</div>${meldPrev(x)}
+      <div style="margin-top:6px"><b>${esc(x.inhalt&&x.inhalt.autor||'–')}:</b> ${esc((x.inhalt&&x.inhalt.text)||(x.inhalt&&x.inhalt.chat_pfad?'':'(ohne Text)')).slice(0,500)}${x.inhalt&&x.inhalt.chat_pfad?`<br><button class="btn sm" style="margin-top:6px" onclick="meldMedia('${esc(x.inhalt.chat_pfad).replace(/['\\]/g,'')}','${esc(x.inhalt.chat_typ).replace(/['\\]/g,'')}',this)">${({bild:'📷 Bild',video:'🎬 Video',audio:'🎤 Sprachnachricht'})[x.inhalt.chat_typ]||'Medium'} ansehen</button>`:''}${x.inhalt&&x.inhalt.verlauf&&x.inhalt.verlauf.length>1?`<details style="margin-top:6px"><summary class="muted" style="font-size:12px;cursor:pointer">Chatverlauf davor (${x.inhalt.verlauf.length})</summary>${x.inhalt.verlauf.map(v=>`<div style="font-size:12.5px;margin-top:3px"><b>${esc(String(v.von).split(' ')[0])}:</b> ${v.typ?({bild:'📷 Bild',video:'🎬 Video',audio:'🎤 Sprachnachricht'})[v.typ]:''} ${esc(v.text||'')}</div>`).join('')}</details>`:''}</div>${meldPrev(x)}
       ${x.grund?`<div class="muted" style="font-size:12.5px;margin-top:4px">Grund: ${esc(x.grund)}</div>`:''}
       <div class="row" style="margin-top:8px"><button class="btn sm red" onclick="meldDo(${x.id},true,this)">${x.typ==='member'?'Als erledigt markieren':'Entfernen'}</button>${x.inhalt&&x.inhalt.autor_id?`<button class="btn sm" onclick="mbSel=${x.inhalt.autor_id};location.hash='member'">Profil von ${esc(String(x.inhalt.autor).split(' ')[0])}</button>`:''}<button class="btn sm" onclick="meldDo(${x.id},false,this)">Ignorieren</button></div></div></div>`).join('')
       :'<div class="empty">Keine offenen Meldungen. Mitglieder können Beiträge, Videos, Status, Kommentare, Nachrichten und Profile in der App melden.</div>'}</div>`;
@@ -1599,7 +1605,7 @@ const FORUM_KATS=['Salesplace','Einwandbehandlung','Setting & Terminierung','Hig
 function marktx(){
   if(D.mx===undefined){ D.mx=null; mxLoad(); }
   const l=D.mx||[], offen=l.filter(x=>x.status==='beantragt'), aktiv=l.filter(x=>x.status==='aktiv'), wl=l.filter(x=>x.status==='warteliste');
-  const bel=x=>{ const b=x.belegung||{}; if(x.hoheit) return ' · ⚠️ Hoheitsbereich von '+x.hoheit; if(!b.aktiv_bis) return ' · frei'; return b.warteliste?' · vergeben + Warteliste voll':' · vergeben bis '+new Date(b.aktiv_bis).toLocaleDateString('de-DE')+' → kommt auf die Warteliste'; };
+  const bel=x=>{ const b=x.belegung||{}; if(x.hoheit) return ' · ⚠️ Hoheitsbereich von '+esc(x.hoheit); if(!b.aktiv_bis) return ' · frei'; return b.warteliste?' · vergeben + Warteliste voll':' · vergeben bis '+new Date(b.aktiv_bis).toLocaleDateString('de-DE')+' → kommt auf die Warteliste'; };
   const fbtn=x=>{ const b=x.belegung||{}; return x.hoheit?'Gesperrt (Hoheitsbereich)':!b.aktiv_bis?'Freigeben (6 Monate)':b.warteliste?'Warteliste voll':'Freigeben → Warteliste'; };
   const card=(x,neu)=>`<div class="item"><div class="ico">${ic('users',16)}</div><div style="flex:1">
     <div class="row between"><b>${esc(x.titel)} · ${Number(x.preis).toLocaleString('de-DE')} €</b><span class="pill ${neu&&x.hoheit?'p-warn':''}">${esc(x.kategorie)}${neu?bel(x):x.status==='warteliste'?' · Warteliste':''}</span></div>
@@ -1742,8 +1748,8 @@ const _zProofApprove0=zProofApprove;
 // Jeder Nachweis läuft durch den Schwärz-Editor: automatisch vorschwärzen, Elias prüft und ergänzt von Hand, erst dann sieht der Auftraggeber ihn.
 zProofApprove=async function(pid,btn){ const p=(D.proofs||[]).find(x=>x.id===pid); if(p&&p.datei_url) return redEditor(pid); return _zProofApprove0(pid,btn); };
 let RD=null;
-const loadJs=src=>new Promise((ok,no)=>{ if(document.querySelector(`script[src="${src}"]`)) return ok(); const s=document.createElement('script'); s.src=src; s.onload=ok; s.onerror=()=>no(new Error('Bibliothek konnte nicht geladen werden')); document.head.appendChild(s); });
-async function rdPdf(){ if(!window.pdfjsLib){ await loadJs('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js'); window.pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'; } return window.pdfjsLib; }
+const loadJs=(src,sri)=>new Promise((ok,no)=>{ if(document.querySelector(`script[src="${src}"]`)) return ok(); const s=document.createElement('script'); s.src=src; if(sri){ s.integrity=sri; s.crossOrigin='anonymous'; } s.onload=ok; s.onerror=()=>no(new Error('Bibliothek konnte nicht geladen werden')); document.head.appendChild(s); });
+async function rdPdf(){ if(!window.pdfjsLib){ await loadJs('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js','sha384-/1qUCSGwTur9vjf/z9lmu/eCUYbpOTgSjmpbMQZ1/CtX2v/WcAIKqRv+U1DUCG6e'); window.pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'; } return window.pdfjsLib; }
 function rdStatus(t){ const e=document.getElementById('rdst'); if(e) e.innerHTML=t; }
 async function redEditor(pid){
   const p=(D.proofs||[]).find(x=>x.id===pid); if(!p) return; if(p.art==='ausweis') return awPruef(pid); const mem=(D.members||[]).find(m=>m.id===p.member_id)||{};
@@ -1759,7 +1765,7 @@ async function redEditor(pid){
     const b=await zProofBlob(p); if(!b) throw new Error('Kein Dokument');
     const W=1400, base=document.createElement('canvas'), x=base.getContext('2d');
     if(/pdf/.test(b.type)||/\.pdf$/i.test(p.datei_url||'')){
-      const lib=await rdPdf(), doc=await lib.getDocument({data:new Uint8Array(await b.arrayBuffer())}).promise, n=Math.min(doc.numPages,5), pages=[];
+      const lib=await rdPdf(), doc=await lib.getDocument({data:new Uint8Array(await b.arrayBuffer()),isEvalSupported:false}).promise, n=Math.min(doc.numPages,5), pages=[];
       for(let i=1;i<=n;i++){ rdStatus(`Lädt Seite ${i} von ${n} …`); const pg=await doc.getPage(i), vp0=pg.getViewport({scale:1}), vp=pg.getViewport({scale:W/vp0.width}), c=document.createElement('canvas'); c.width=W; c.height=Math.round(vp.height); const cx=c.getContext('2d'); cx.fillStyle='#fff'; cx.fillRect(0,0,W,c.height); await pg.render({canvasContext:cx,viewport:vp}).promise; pages.push(c); }
       const gap=pages.length>1?16:0; base.width=W; base.height=pages.reduce((s,c)=>s+c.height+gap,0)-gap; x.fillStyle='#D5DCE4'; x.fillRect(0,0,W,base.height); let y=0; pages.forEach(c=>{ x.drawImage(c,0,y); y+=c.height+gap; });
     } else { const bmp=await createImageBitmap(b); base.width=W; base.height=Math.round(W*bmp.height/bmp.width); x.fillStyle='#fff'; x.fillRect(0,0,W,base.height); x.drawImage(bmp,0,0,W,base.height); }
@@ -1779,7 +1785,7 @@ async function rdAuto(mem){
   const ok=document.getElementById('rdOk');
   try{
     rdStatus('🔎 Texterkennung läuft … (beim ersten Mal ca. 20 Sekunden)');
-    await loadJs('https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js');
+    await loadJs('https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js','sha384-GJqSu7vueQ9qN0E9yLPb3Wtpd7OrgK8KmYzC8T1IysG1bcvxvIO4qtYR/D3A991F');
     const wk=await Tesseract.createWorker('deu+eng'); const {data}=await wk.recognize(RD.base); await wk.terminate();
     const words=[], lines=[]; (data.lines||[]).forEach(l=>{ const li=[]; (l.words||[]).forEach(w=>{ const t=String(w.text||'').trim(); if(!t) return; const o={i:words.length,t,b:w.bbox,l:lines.length}; words.push(o); li.push(o); }); if(li.length) lines.push(li); });
     if(!words.length){ rdStatus('Kein Text erkannt. Bitte selbst schwärzen (Balken ziehen).'); ok.disabled=false; return; }

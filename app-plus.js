@@ -1011,7 +1011,7 @@
     const cd = ms => { ms=Math.max(0,ms); const m=Math.floor(ms/60000), s=Math.floor(ms/1000)%60; return m+':'+String(s).padStart(2,'0'); };
     const ytId = u => { u=String(u||'').trim(); const m=u.match(/(?:youtu\.be\/|[?&]v=|\/live\/|\/embed\/|\/shorts\/|\/v\/)([A-Za-z0-9_-]{11})/)||u.match(/^([A-Za-z0-9_-]{11})$/); if(m) return m[1]; const c=u.match(/\/channel\/(UC[A-Za-z0-9_-]{22})/); return c?'ch:'+c[1]:null; };
     const ytSrc = id => (String(id).startsWith('ch:') ? `https://www.youtube-nocookie.com/embed/live_stream?channel=${id.slice(3)}&` : `https://www.youtube-nocookie.com/embed/${id}?`) + `autoplay=1&playsinline=1&rel=0&modestbranding=1&origin=${encodeURIComponent(location.origin)}`;
-    const ytOpen = (id,raw) => /^https?:\/\//.test(String(raw||'')) ? String(raw) : String(id).startsWith('ch:') ? `https://www.youtube.com/channel/${id.slice(3)}/live` : `https://www.youtube.com/watch?v=${id}`;
+    const ytOpen = id => String(id).startsWith('ch:') ? `https://www.youtube.com/channel/${id.slice(3)}/live` : `https://www.youtube.com/watch?v=${id}`;
     const label = e => e.typ==='vortrag' ? ('Partner-Vortrag'+(e.sprecher?' · '+e.sprecher:'')) : e.typ==='gast' ? ('Gastbeitrag'+(e.sprecher?' · '+e.sprecher:'')) : ('Motivations-Call'+(e.sprecher?' mit '+e.sprecher:''));
     const lockTxt = e => 'Mit Plus live dabei';
     const cur = () => { const t=now(); const L=LV.ev.filter(e=>T(e.e)>t && T(e.s)-15*60000<=t); L.sort((a,b)=>((T(a.s)<=t)?0:1)-((T(b.s)<=t)?0:1) || T(a.s)-T(b.s)); return L; };
@@ -3033,7 +3033,7 @@ html:not(.light) .sp54-win{background:rgba(92,199,149,.1)!important;border-left-
 };
   window.AB_TXT=AB_TXT; window.AB_DESC=AB_DESC;
   const E=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  const Q=s=>String(s??'').replace(/\\/g,'\\\\').replace(/'/g,"\\'").replace(/"/g,'&quot;');
+  const Q=s=>String(s??'').replace(/&/g,'&amp;').replace(/\\/g,'\\\\').replace(/'/g,"\\'").replace(/"/g,'&quot;');
   const SITE='https://www.salesplace.de';
   const key=t=>/^Trained by /.test(String(t||''))?'Trained by …':String(t||'');
 
@@ -3120,7 +3120,7 @@ html:not(.light) .sp54-win{background:rgba(92,199,149,.1)!important;border-left-
   document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') pruefen(); });
 
   // Mitteilungen: Knopf „Teilen“ bei neuen Abzeichen und Medaillen
-  function teilBar(n){ const t=String(n&&n.text||''); let m;
+  function teilBar(n){ if(!n||n.typ!=='erfolg') return null; const t=String(n.text||''); let m;
     if((m=/Neues Abzeichen: (.+?)!?$/.exec(t))) return {art:'abzeichen',name:key(m[1]),titel:m[1]};
     if((m=/Neue Medaille: (.+?)!?$/.exec(t))) return {art:'medaille',name:m[1],titel:m[1]};
     return null; }
@@ -3477,7 +3477,7 @@ html,body{-webkit-tap-highlight-color:transparent}
   const E=s=>esc(String(s??'')), $=id=>document.getElementById(id), KEY='sp_pcode'; let ST=null, at=0, busy=0, lief=0;
   { const st=document.createElement('style'); st.textContent='.pc-in:not(:placeholder-shown){text-transform:uppercase}'; document.head.appendChild(st); }
   const nat=()=>!!window.CH_NATIVE_IOS, msg=t=>{ const v=$('pcMsg'); if(v) v.remove(); const d=document.createElement('div'); d.id='pcMsg'; d.setAttribute('role','status'); d.style.cssText='position:fixed;left:16px;right:16px;bottom:100px;z-index:80;max-width:420px;margin:0 auto;background:#0E1A2B;color:#fff;padding:13px 16px;border-radius:12px;font-size:14px;line-height:1.45;text-align:center'; d.textContent=t; document.body.appendChild(d); setTimeout(()=>d.remove(),6000); }, norm=v=>String(v||'').toUpperCase().replace(/[^A-Z0-9-]/g,'').slice(0,24);
-  const GR={leer:'Gib bitte deinen Code ein.',falsch:'Diesen Code gibt es nicht. Prüf ihn bitte noch einmal.',zu_oft:'Das waren zu viele falsche Versuche. Morgen geht es wieder.',zugeordnet:'Du bist schon einem Partner zugeordnet.',anderer:'Dieser Code gehört zu einem anderen Partner. Für dich gilt nur der Code des Partners, über den du gekommen bist.',mitglied:'Du bist über den Link eines Mitglieds gekommen. Dann gilt kein Partner-Code.',schon:'Du hast schon einen Code benutzt.',zu_spaet:'Ein Partner-Code gilt nur bei der Anmeldung und in den 7 Tagen danach.',gebucht:'Ein Partner-Code gilt nur, bevor du einen Plan buchst.',eigen:'Diesen Code kannst du nicht benutzen.',partner:'Als Partner kannst du keinen Code benutzen.'};
+  const GR={leer:'Gib bitte deinen Code ein.',falsch:'Diesen Code gibt es nicht. Prüf ihn bitte noch einmal.',zu_oft:'Das waren zu viele falsche Versuche. Morgen geht es wieder.',zugeordnet:'Du bist schon einem Partner zugeordnet.',anderer:'Dieser Code gehört zu einem anderen Partner. Für dich gilt nur der Code des Partners, über den du gekommen bist.',mitglied:'Du bist über den Link eines Mitglieds gekommen. Dann gilt kein Partner-Code.',schon:'Du hast schon einen Code benutzt.',zu_spaet:'Ein Partner-Code gilt nur bei der Anmeldung und in den 7 Tagen danach.',gebucht:'Ein Partner-Code gilt nur, bevor du einen Plan buchst.',affiliate:'Du bist schon über einen anderen Empfehlungslink gekommen. Dann gilt kein Partner-Code.',eigen:'Diesen Code kannst du nicht benutzen.',partner:'Als Partner kannst du keinen Code benutzen.'};
   const BONUS=()=>(nat()?'':'10 % Rabatt auf dein erstes bezahltes Jahr, ')+'das Abzeichen deines Partners fürs Profil und einen kostenlosen 10-Minuten-Call mit ihm', WO='Noch keinen? Melde dich bei der Person, durch die du von Salesplace gehört hast. Ist sie Partner, gibt sie dir ihren Code.';
   const da=()=>{ try{ return route()==='einstellungen'&&S.setSub==='mitgliedschaft'; }catch(e){ return false; } };
   async function laden(){ if(busy) return; busy=1; let j=null; try{ j=await rpc('partner_code_stand',{}); }catch(e){} busy=0; at=Date.now(); ST=j&&j.ok?j:{}; if(da()&&!($('pcI')&&$('pcI').value)) render(); }
@@ -3811,4 +3811,20 @@ html,body{-webkit-tap-highlight-color:transparent}
 
   /* ---------- Partner: Hinweis auf das Beitrags-Limit gilt für sie nicht ---------- */
   new MutationObserver(()=>{ if(!(S.member&&S.member.partner)) return; const t=$('cpT'), p=t&&t.parentElement&&[...t.parentElement.querySelectorAll('p')].find(x=>x.textContent.startsWith('Höchstens 2 Beiträge')); if(p) p.textContent='Bitte keine Kontaktdaten, keine Werbung.'; }).observe(document.body,{childList:true,subtree:true});
+})();
+
+/* ===== r87 · Sicherheit: verständliche Meldungen bei E-Mail-Bestätigung und zu vielen Versuchen ===== */
+(function(){
+  try{ const _ac87=authCall; authCall=async function(){ try{ return await _ac87.apply(this,arguments); }catch(x){ const m=String(x&&x.message||'');
+    if(/not confirmed/i.test(m)) throw new Error('Bitte bestätige zuerst deine E-Mail. Der Link liegt in deinem Postfach, schau auch im Spam-Ordner nach.');
+    if(/rate limit|too many|security purposes/i.test(m)) throw new Error('Gerade gab es zu viele Versuche. Bitte warte ein paar Minuten und probier es dann noch einmal.');
+    throw x; } }; }catch(e){}
+  // Forum: Themen-Namen mit Zeichen, die als Code gelesen werden könnten, werden nie angezeigt (die Datenbank säubert sie zusätzlich)
+  try{ const _tr87=threadReal; threadReal=function(){ if(/[<>"'`\\]|&\S/.test(String(S.thread||''))) return '<div class="ch-left px-4 py-6"><button onclick="S.thread=null;render()" class="text-sm text-muted mb-4">← Forum</button><p class="text-sm text-muted">Dieses Thema gibt es nicht.</p></div>'; return _tr87.apply(this,arguments); }; }catch(e){}
+  // Link „Passwort zurücksetzen“: Konto zeigen und erst nach dem neuen Passwort dauerhaft anmelden, damit dir niemand sein eigenes Konto unterschiebt
+  try{ if(S.recover){ localStorage.removeItem(AUTH_LS);
+    const mail=()=>{ try{ return String(JSON.parse(decodeURIComponent(escape(atob(SES.access_token.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))))).email||''); }catch(e){ return ''; } };
+    const _rv87=recoverView; recoverView=function(){ const m=mail(); return _rv87.apply(this,arguments).replace('Wähle dein neues Passwort.',()=>`Wähle dein neues Passwort${m?` für <b style="overflow-wrap:anywhere">${esc(m)}</b>`:''}.<br><button type="button" class="text-xs text-muted underline mt-2" onclick="S.recover=false;dropSes();go('login')">Das ist nicht mein Konto</button>`); };
+    const _rg87=recoverGo; recoverGo=async function(){ const r=await _rg87.apply(this,arguments); if(!S.recover&&SES) try{ localStorage.setItem(AUTH_LS,JSON.stringify(SES)); }catch(e){} return r; };
+    if(typeof render==='function') render(); } }catch(e){}
 })();
