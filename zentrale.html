@@ -1011,10 +1011,10 @@ function mbProfile(m){
   </div>
   <div class="row between" style="margin:24px 0 10px"><h3 style="font-size:16px;margin:0">Eingereichte Nachweise (${pr.length})</h3><button class="btn" onclick="mbProofNew(${m.id})">+ Nachweis eintragen</button></div>
   <div class="card tw"><table><thead><tr><th>Art</th><th>Beschreibung</th><th>Zeitraum</th><th>Eingereicht</th><th>Status</th><th></th></tr></thead><tbody>
-  ${pr.map(p=>`<tr><td><b>${esc(PROOF_ART[p.art]||p.art)}</b></td><td>${esc(p.titel||'–')}${p.datei_url&&p.art!=='ausweis'?` · <a href="#" onclick="event.preventDefault();zProofOpen(${p.id})" class="gold">Dokument öffnen ↗</a>`:''}${p.notiz?`<div class="muted" style="font-size:12px">${esc(p.notiz)}</div>`:''}</td>
+  ${pr.map(p=>`<tr><td><b>${esc(PROOF_ART[p.art]||p.art)}</b></td><td>${esc(p.titel||'–')}${p.datei_url&&p.art!=='ausweis'?` · <a href="#" onclick="event.preventDefault();zProofOpen(${p.id})" class="gold">Dokument öffnen ↗</a>`:''}${p.notiz?`<div class="muted" style="font-size:12px">${esc(p.notiz)}</div>`:''}${p.status==='abgelehnt'&&p.grund?`<div class="muted" style="font-size:12px">Grund: ${esc(p.grund)}</div>`:''}</td>
     <td class="muted">${p.monate?p.monate+' Monate':'–'}</td><td class="muted">${new Date(p.created_at).toLocaleDateString('de-DE')}</td>
     <td>${pill(p.status==='bestaetigt'?'bestätigt':p.status)}${p.gegengeprueft?' <span class="pill p-ok">gegengeprüft</span>':''}</td>
-    <td style="text-align:right;white-space:nowrap">${p.art==='ausweis'?(p.status==='bestaetigt'?'<span class="muted" style="font-size:12.5px">Bild gelöscht</span>':p.status==='offen'?`<button class="btn sm gold-b" onclick="awPruef(${p.id})">Ausweis prüfen</button>`:''):`${p.vorschau_url?`<a class="btn sm" href="${esc(p.vorschau_url)}" target="_blank" rel="noopener" title="So sieht der Auftraggeber den Nachweis">👁 Auftraggeber-Ansicht</a> `:''}${p.status==='bestaetigt'&&p.datei_url?`<button class="btn sm" onclick="redEditor(${p.id})">✎ Schwärzung bearbeiten</button> `:''}${p.status!=='bestaetigt'?`<button class="btn sm gold-b" onclick="zProofApprove(${p.id},this)">Prüfen & schwärzen</button> `:''}${p.status!=='abgelehnt'?`<button class="btn sm" onclick="mbProofSet(${p.id},{status:'abgelehnt',geprueft_at:new Date().toISOString()},'Abgelehnt')">Ablehnen</button> `:''}<button class="btn sm" onclick="mbProofSet(${p.id},{gegengeprueft:${p.gegengeprueft?'false':'true'}},'Gespeichert')">${p.gegengeprueft?'Gegenprüfung zurücknehmen':'Per Anruf gegengeprüft'}</button>`}</td></tr>`).join('')||'<tr><td colspan="6" class="empty">Noch keine Nachweise. Mitglieder reichen sie später in der App unter Einstellungen → „Nachweise hochladen“ ein. Bis dahin kannst du sie hier von Hand eintragen.</td></tr>'}
+    <td><div style="display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end;align-items:center;min-width:240px">${p.art==='ausweis'?(p.status==='bestaetigt'?'<span class="muted" style="font-size:12.5px">Bild gelöscht</span>':p.status==='offen'?`<button class="btn sm gold-b" onclick="awPruef(${p.id})">Ausweis prüfen</button>`:''):`${p.vorschau_url?`<a class="btn sm" href="${esc(p.vorschau_url)}" target="_blank" rel="noopener" title="So sieht der Auftraggeber den Nachweis">👁 Auftraggeber-Ansicht</a> `:''}${p.status==='bestaetigt'&&p.datei_url?`<button class="btn sm" onclick="redEditor(${p.id})">✎ Schwärzung bearbeiten</button> `:''}${p.status==='abgelehnt'?p.datei_url||p.vorschau_url?`<button class="btn sm" onclick="nwAblehnen(${p.id})">Datei löschen</button> `:'<span class="muted" style="font-size:12.5px">Datei gelöscht</span> ':''}${p.status==='offen'?`<button class="btn sm gold-b" onclick="zProofApprove(${p.id},this)">Prüfen & schwärzen</button> `:''}${p.status!=='abgelehnt'?`<button class="btn sm" onclick="nwAblehnen(${p.id})">Ablehnen</button> <button class="btn sm" onclick="mbProofSet(${p.id},{gegengeprueft:${p.gegengeprueft?'false':'true'}},'Gespeichert')">${p.gegengeprueft?'Gegenprüfung zurücknehmen':'Per Anruf gegengeprüft'}</button>`:''}`}</div></td></tr>`).join('')||'<tr><td colspan="6" class="empty">Noch keine Nachweise. Mitglieder reichen sie später in der App unter Einstellungen → „Nachweise hochladen“ ein. Bis dahin kannst du sie hier von Hand eintragen.</td></tr>'}
   </tbody></table></div>${mbRevCard(m.id)}`;
 }
 /* Runde 63: Abzeichen und Medaillen, auch wenn sie bei Basic eingefroren sind */
@@ -1041,7 +1041,7 @@ async function awEntscheid(pid,ok){ const p=(D.proofs||[]).find(x=>x.id===pid); 
     if(/^nachweise\//.test(p.datei_url||'')){ const r=await fetch(`${SB_URL}/storage/v1/object/${p.datei_url}`,{method:'DELETE',headers:{apikey:SB_KEY,Authorization:'Bearer '+await zToken()}}); if(!r.ok&&r.status!==404&&r.status!==400) throw new Error('Das Bild konnte nicht gelöscht werden'); }
     const j=await q('rpc/ausweis_pruefen',{method:'POST',body:{p_id:pid,p_ok:ok,p_grund:ok?null:grund}});
     if(!j||!j.ok) throw new Error(j&&j.grund==='datei'?'Das Bild ist noch gespeichert. Versuch es nochmal.':'Speichern hat nicht geklappt');
-    Object.assign(p,{status:ok?'bestaetigt':'abgelehnt',geprueft_at:new Date().toISOString(),datei_url:null,vorschau_url:null}); delete D.ausz[p.member_id]; closeModal(); render(); toast(ok?'Verifiziert, Bild gelöscht':'Abgelehnt, Bild gelöscht'); }
+    Object.assign(p,{status:ok?'bestaetigt':'abgelehnt',geprueft_at:new Date().toISOString(),datei_url:null,vorschau_url:null,grund:ok?null:grund}); delete D.ausz[p.member_id]; closeModal(); render(); toast(ok?'Verifiziert, Bild gelöscht':'Abgelehnt, Bild gelöscht'); }
   catch(e){ toast('⚠️ '+e.message); if($('aw-nein')) $('aw-nein').disabled=$('aw-ja').disabled=false; } }
 D.rev={};
 function mbRevCard(id){ const r=D.rev[id]; if(r===undefined){ D.rev[id]=null; q('rpc/bewertungen_admin',{method:'POST',body:{p_member:id}}).then(x=>{ D.rev[id]=x||[]; if((location.hash||'').includes('member')) render(); }).catch(()=>{ D.rev[id]=[]; }); }
@@ -1099,7 +1099,27 @@ async function mbProofCreate(id,b){
   b.disabled=true;
   try{ const [r]=await q('member_proofs',{method:'POST',prefer:'return=representation',body:{member_id:id,art:$('pn-art').value,titel:$('pn-titel').value.trim()||null,monate:+$('pn-mon').value||null,datei_url:url||null,notiz:$('pn-notiz').value.trim()||null}}); D.proofs.unshift(r); closeModal(); render(); toast('Eingetragen, jetzt prüfen und bestätigen'); }catch(e){ b.disabled=false; }
 }
-async function mbProofSet(pid,patch,msg){ try{ await q(`member_proofs?id=eq.${pid}`,{method:'PATCH',body:patch}); Object.assign(D.proofs.find(x=>x.id===pid),patch); await mbAutoRise(); render(); toast(msg); }catch(e){} }
+/* Runde 88: Bestätigen und Ablehnen laufen über nachweis_pruefen (Mitteilung ans Mitglied, Datei-Kontrolle). Gibt true zurück, wenn gespeichert wurde, false bei klarer Absage und null, wenn die Verbindung abgebrochen ist (dann kann es trotzdem gespeichert sein, also nichts löschen). */
+const NW_F={fehlt:'Das Mitglied hat diesen Nachweis inzwischen zurückgezogen.',datei:'Die Datei ist noch gespeichert. Versuch es nochmal.',abgelehnt:'Dieser Nachweis ist schon abgelehnt.',grund_fehlt:'Schreib kurz den Grund dazu.',vorschau:'Die geschwärzte Version hat keine gültige Adresse.'};
+async function mbProofSet(pid,patch,msg){ const p=(D.proofs||[]).find(x=>x.id===pid);
+  try{ if(patch.status){ const j=await q('rpc/nachweis_pruefen',{method:'POST',body:{p_id:pid,p_ok:patch.status==='bestaetigt',p_grund:patch.grund||null,p_vorschau:patch.vorschau_url||null}});
+      if(!j||!j.ok){ const g=j&&j.grund; if(g==='fehlt'){ D.proofs=(D.proofs||[]).filter(x=>x.id!==pid); render(); } toast('⚠️ '+(NW_F[g]||'Speichern hat nicht geklappt.')); return false; } if(patch.status==='bestaetigt') patch={...patch,grund:null}; }
+    else if('vorschau_url' in patch) return mbProofSet(pid,{...patch,status:'bestaetigt'},msg);
+    else await q(`member_proofs?id=eq.${pid}`,{method:'PATCH',body:patch}); }catch(e){ return null; }
+  if(p) Object.assign(p,patch); await mbAutoRise(); render(); toast(msg); return true; }
+// Geschwärzte Version löschen (alte Fassung, abgelehnt oder nicht mehr gebraucht)
+async function nwVorschauWeg(u){ const m=/\/medien\/([0-9a-f-]{36}\/geschwaerzt\/[A-Za-z0-9_-][A-Za-z0-9._-]*)$/.exec(u||''); if(!m) return; const r=await fetch(`${SB_URL}/storage/v1/object/medien/${m[1]}`,{method:'DELETE',headers:{apikey:SB_KEY,Authorization:'Bearer '+await zToken()}}); if(!r.ok&&r.status!==404&&r.status!==400) throw new Error('Die geschwärzte Version konnte nicht gelöscht werden'); }
+function nwAblehnen(pid){ const p=(D.proofs||[]).find(x=>x.id===pid); if(!p) return; const m=mbById(p.member_id)||{};
+  openModal(`<h3 style="margin:0">${esc(PROOF_ART[p.art]||p.art)} ablehnen</h3><p class="muted" style="font-size:13px;margin:4px 0 12px">${esc(m.name||'Das Mitglied')} bekommt eine Mitteilung mit deinem Grund. ${p.datei_url?'Die Datei wird sofort und endgültig gelöscht.':''}${p.status==='bestaetigt'?' Auftraggeber sehen den Nachweis dann nicht mehr. Rang, Punkte und Medaille bleiben.':''}</p>
+    <label class="f">Grund (sieht das Mitglied)<input class="in" id="nw-grund" maxlength="150" placeholder="z. B. Der Name auf dem Zertifikat ist nicht lesbar" onkeydown="if(event.key==='Enter'){event.preventDefault();nwNein(${pid})}"></label>
+    <div class="row" style="justify-content:flex-end;gap:8px;margin-top:14px;flex-wrap:wrap"><button class="btn" onclick="closeModal()">Abbrechen</button><button class="btn red" id="nw-nein" onclick="nwNein(${pid})">Ablehnen und löschen</button></div>`);
+  setTimeout(()=>{ const i=$('nw-grund'); if(i) i.focus(); },50); }
+async function nwNein(pid){ const p=(D.proofs||[]).find(x=>x.id===pid), b=$('nw-nein'); if(!p||!b||b.disabled) return; const grund=$('nw-grund').value.trim().replace(/\s+/g,' '); if(grund.length<3) return toast('Schreib kurz den Grund dazu'); b.disabled=true;
+  try{ if(/^nachweise\//.test(p.datei_url||'')){ if(!nwPfadOk(p.datei_url)) throw new Error('Verdächtiger Dateipfad. Es wurde nichts gelöscht, bitte Claude Bescheid geben.');
+      const r=await fetch(`${SB_URL}/storage/v1/object/${p.datei_url}`,{method:'DELETE',headers:{apikey:SB_KEY,Authorization:'Bearer '+await zToken()}}); if(!r.ok&&r.status!==404&&r.status!==400) throw new Error('Die Datei konnte nicht gelöscht werden'); }
+    await nwVorschauWeg(p.vorschau_url);
+    const ok=await mbProofSet(pid,{status:'abgelehnt',grund,geprueft_at:new Date().toISOString(),datei_url:null,vorschau_url:null},'Abgelehnt, Datei gelöscht'); if(ok||!(D.proofs||[]).some(x=>x.id===pid)) return closeModal(); }
+  catch(e){ toast('⚠️ '+e.message); } b.disabled=false; }
 
 /* ===== Moderation ===== */
 function moderation(){
@@ -1573,7 +1593,8 @@ async function zProofApprove(pid,btn){
       vorschau=`${SB_URL}/storage/v1/object/public/medien/${path}`;
     }
   }catch(e){ toast('⚠️ '+e.message+' – Nachweis wird ohne Vorschau bestätigt'); }
-  await mbProofSet(pid,{status:'bestaetigt',geprueft_at:new Date().toISOString(),vorschau_url:vorschau},vorschau?'Bestätigt – geschwärzte Vorschau ist beim Auftraggeber sichtbar':'Bestätigt');
+  const gut=await mbProofSet(pid,{status:'bestaetigt',geprueft_at:new Date().toISOString(),vorschau_url:vorschau},vorschau?'Bestätigt – geschwärzte Vorschau ist beim Auftraggeber sichtbar':'Bestätigt');
+  if(!gut){ if(vorschau&&gut===false) nwVorschauWeg(vorschau).catch(()=>{}); btn.disabled=false; btn.textContent='Prüfen & schwärzen'; }
 }
 
 /* ===== Echte Meldungen aus der App (Nachrichten, Beiträge, Kommentare, Profile) ===== */
@@ -1833,10 +1854,12 @@ async function rdSave(pid,btn){ if(!RD) return;
     const blob=await new Promise(ok=>c.toBlob(ok,'image/jpeg',.85)), path=`${zUid()}/geschwaerzt/n-${pid}-${Date.now()}.jpg`;
     const r=await fetch(`${SB_URL}/storage/v1/object/medien/${path}`,{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+await zToken(),'Content-Type':'image/jpeg'},body:blob});
     if(!r.ok) throw new Error('Hochladen fehlgeschlagen ('+r.status+')');
+    const pr=(D.proofs||[]).find(x=>x.id===pid), url=`${SB_URL}/storage/v1/object/public/medien/${path}`, alt=pr&&pr.vorschau_url;
+    const gut=pr&&pr.status==='bestaetigt'?await mbProofSet(pid,{vorschau_url:url},'Neue geschwärzte Version gespeichert – der Auftraggeber sieht ab jetzt diese')
+    :await mbProofSet(pid,{status:'bestaetigt',geprueft_at:new Date().toISOString(),vorschau_url:url},'Bestätigt – geschwärzte Version ist beim Auftraggeber sichtbar');
+    if(!gut){ if(gut===false) nwVorschauWeg(url).catch(()=>{}); if((D.proofs||[]).some(x=>x.id===pid)){ btn.disabled=false; btn.textContent='Nochmal versuchen'; return; } }
+    else if(alt&&alt!==url) nwVorschauWeg(alt).catch(()=>toast('⚠️ Die alte geschwärzte Version konnte nicht gelöscht werden'));
     document.getElementById('rdov').remove(); RD=null;
-    const pr=(D.proofs||[]).find(x=>x.id===pid), url=`${SB_URL}/storage/v1/object/public/medien/${path}`;
-    if(pr&&pr.status==='bestaetigt') await mbProofSet(pid,{vorschau_url:url},'Neue geschwärzte Version gespeichert – der Auftraggeber sieht ab jetzt diese');
-    else await mbProofSet(pid,{status:'bestaetigt',geprueft_at:new Date().toISOString(),vorschau_url:url},'Bestätigt – geschwärzte Version ist beim Auftraggeber sichtbar');
   }catch(e){ btn.disabled=false; btn.textContent='Geprüft & bestätigen'; toast('⚠️ '+e.message); } }
 /* ===== Feed: Kategorie jedes Beitrags mit einem Klick ändern ===== */
 const FK=['Erfolg','Member-Video','Mindset','Zitat','Gedicht','Story','Intelligenz','Achtsamkeit','Seminar-Ausschnitt','Film-Ausschnitt'];

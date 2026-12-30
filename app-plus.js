@@ -2423,7 +2423,7 @@ try{ if(typeof MB_ST!=='undefined' && !MB_ST.vergeben) MB_ST.vergeben=['Geschlos
       <div class="flex items-center justify-between gap-3 mt-1">
         <label class="btn-ghost text-sm cursor-pointer inline-flex items-center gap-1.5"><svg class="ci"><use href="#i-bild"/></svg> ${CP.prev?'Anderes Bild':'Bild'}<input id="cpF" type="file" accept="image/*" class="hidden" onchange="APLUS_cpImg(this)"></label>
         <button type="button" class="btn-gold" onclick="APLUS_cpNext()">Weiter</button></div>
-      <p class="text-[11px] text-muted mt-3">Höchstens 2 Beiträge pro Tag. Bitte keine Kontaktdaten, keine Werbung.</p>`);
+      <p class="text-[11px] text-muted mt-3">Höchstens 2 Beiträge pro Tag. Bitte keine Kontaktdaten, keine Werbung und keine KI-Beiträge.</p>`);
     const t=$('cpT'); if(t){ t.focus(); t.setSelectionRange(t.value.length,t.value.length); } }
   window.APLUS_cpOpen=function(img){ if(!S.member){ go('login'); return; } CP=CP||{text:'',kat:'',file:null,prev:null,step:1}; CP.step=1; cpDraw();
     if(img){ const f=$('cpF'); if(f) f.click(); } };
@@ -3810,7 +3810,7 @@ html,body{-webkit-tap-highlight-color:transparent}
     return h.replace(/Eingelöst bei ([^<]*)<\/b><br><span class="text-xs text-muted">Den Termin macht ihr im Chat aus\./g,(m,n)=>k.some(v=>E(v.partner||'Partner')===n)?`Call mit ${n} gebucht</b><br><span class="text-xs text-muted">Termin und Link stehen in der E-Mail aus dem Kalender.`:m); }; }catch(e){}
 
   /* ---------- Partner: Hinweis auf das Beitrags-Limit gilt für sie nicht ---------- */
-  new MutationObserver(()=>{ if(!(S.member&&S.member.partner)) return; const t=$('cpT'), p=t&&t.parentElement&&[...t.parentElement.querySelectorAll('p')].find(x=>x.textContent.startsWith('Höchstens 2 Beiträge')); if(p) p.textContent='Bitte keine Kontaktdaten, keine Werbung.'; }).observe(document.body,{childList:true,subtree:true});
+  new MutationObserver(()=>{ if(!(S.member&&S.member.partner)) return; const t=$('cpT'), p=t&&t.parentElement&&[...t.parentElement.querySelectorAll('p')].find(x=>x.textContent.startsWith('Höchstens 2 Beiträge')); if(p) p.textContent='Bitte keine Kontaktdaten, keine Werbung und keine KI-Beiträge.'; }).observe(document.body,{childList:true,subtree:true});
 })();
 
 /* ===== r87 · Sicherheit: verständliche Meldungen bei E-Mail-Bestätigung und zu vielen Versuchen ===== */
@@ -3827,4 +3827,156 @@ html,body{-webkit-tap-highlight-color:transparent}
     const _rv87=recoverView; recoverView=function(){ const m=mail(); return _rv87.apply(this,arguments).replace('Wähle dein neues Passwort.',()=>`Wähle dein neues Passwort${m?` für <b style="overflow-wrap:anywhere">${esc(m)}</b>`:''}.<br><button type="button" class="text-xs text-muted underline mt-2" onclick="S.recover=false;dropSes();go('login')">Das ist nicht mein Konto</button>`); };
     const _rg87=recoverGo; recoverGo=async function(){ const r=await _rg87.apply(this,arguments); if(!S.recover&&SES) try{ localStorage.setItem(AUTH_LS,JSON.stringify(SES)); }catch(e){} return r; };
     if(typeof render==='function') render(); } }catch(e){}
+})();
+
+
+/* ===== r88 · Ausweis & Nachweise: Vorschaubild je Dokument, Großansicht (auch PDF), Nachfrage vor dem Zurückziehen ===== */
+(function(){
+  if(typeof cvCard!=='function'||typeof nachweiseCard!=='function'||typeof nwDel!=='function') return;
+  const st=document.createElement('style'); st.textContent=`
+  .n88-r{display:flex;gap:10px;align-items:flex-start;padding:14px 0;border-top:1px solid rgb(var(--line))}.n88-r:last-child{padding-bottom:2px}
+  .n88-t{position:relative;flex:none;width:68px;height:88px;padding:0;border:1px solid rgb(var(--line));border-radius:8px;overflow:hidden;background:rgb(var(--bg));color:rgb(var(--muted));font-size:11px;line-height:1.3;display:flex;align-items:center;justify-content:center;text-align:center}
+  button.n88-t{cursor:zoom-in}button.n88-t:hover{border-color:rgb(var(--fg))}
+  .n88-t.weg{border-style:dashed}
+  .n88-t img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:top;background:#fff}
+  .n88-t .lu{position:absolute;right:3px;bottom:3px;width:21px;height:21px;border-radius:6px;background:rgba(14,26,43,.86);color:#fff;display:flex;align-items:center;justify-content:center}
+  .n88-t .pd{position:absolute;left:3px;bottom:3px;font-size:9.5px;font-weight:700;line-height:1;padding:3px 4px;border-radius:4px;background:#fff;color:#0E1A2B;border:1px solid #CBD3DC}
+  .n88-x{flex:1;min-width:0;overflow-wrap:anywhere}.n88-x b{display:block;font-size:14px;line-height:1.3;font-weight:600}
+  .n88-x .m{display:block;font-size:12px;line-height:1.4;color:rgb(var(--muted));margin-top:2px}.n88-x .g{display:block;font-size:12.5px;line-height:1.4;margin-top:6px}
+  .n88-s{display:inline-block;font-size:11.5px;font-weight:700;line-height:1.3;border-radius:5px;padding:3px 7px;margin-top:6px}
+  .n88-s.ok{background:#E0F2E9;color:#06603B}.n88-s.wa{background:#FFF1D6;color:#7A4D00}.n88-s.no{background:#FBE4E1;color:#A32A1D}
+  html.js:not(.light) .n88-s.ok{background:rgba(127,209,168,.16);color:#8FDDB6}html.js:not(.light) .n88-s.wa{background:rgba(242,205,107,.16);color:#F2CD6B}html.js:not(.light) .n88-s.no{background:rgba(255,138,122,.16);color:#FFA79B}
+  .n88-z{flex:none;font-size:12px;font-weight:600;padding:0 8px;min-height:36px;border:1px solid rgb(var(--line));border-radius:6px;background:transparent;color:inherit}.n88-z:hover{border-color:rgb(var(--fg))}
+  @media (max-width:359px){.n88-r{flex-wrap:wrap}.n88-x{flex:1 0 calc(100% - 78px);max-width:calc(100% - 78px)}.n88-z{margin-left:78px}}
+  #n88M{position:fixed;left:50%;bottom:calc(104px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:350;width:max-content;max-width:calc(100vw - 32px);background:#0E1A2B;color:#fff;border:1px solid rgba(255,255,255,.16);border-radius:8px;padding:11px 16px;font-size:14px;font-weight:600;box-shadow:0 10px 28px -10px rgba(4,8,14,.6)}
+  .n88-d{width:78px;height:100px;margin-bottom:14px;cursor:default}
+  .n88-ja{background:#B3261E;color:#fff;font-weight:700;border-radius:6px;padding:.55rem .6rem}.n88-ja:hover{background:#962019}.n88-ja:disabled,.n88-nein:disabled{opacity:.6;cursor:default}
+  #n88G{position:fixed;inset:0;z-index:340;background:#0B1523;color:#fff;display:flex;flex-direction:column}
+  #n88G .k{display:flex;align-items:center;gap:6px;padding:calc(10px + env(safe-area-inset-top)) 12px 10px 18px;border-bottom:1px solid rgba(255,255,255,.12)}
+  #n88G .k>span{flex:1;min-width:0;font-size:12.5px;line-height:1.35;color:#C3CDD9}#n88G .k b{display:block;font-size:15px;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #n88G .k button{flex:none;width:42px;height:42px;border-radius:8px;font-size:22px;line-height:1;display:flex;align-items:center;justify-content:center;color:#fff;background:transparent}#n88G .k button:hover{background:rgba(255,255,255,.1)}
+  #n88G .k button:disabled{opacity:.35}#n88G :focus-visible{outline-color:#7FD1A8}
+  #n88G .f{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y;display:flex}
+  #n88G .i{margin:auto;width:calc(var(--b,min(100vw - 32px,820px))*var(--z,1));flex:none;padding:16px 0 calc(24px + env(safe-area-inset-bottom))}
+  #n88G .i img{display:block;width:100%;height:auto;background:#fff;border-radius:4px}#n88G .i img+img{margin-top:12px}
+  #n88G .n{font-size:14px;line-height:1.5;text-align:center;color:#C3CDD9;padding:18px 0}#n88G .n button{text-decoration:underline;color:#fff;padding:8px}`;
+  document.head.appendChild(st);
+
+  const E=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const X='<svg class="ci"><use href="#i-schliessen"/></svg>', LU='<span class="lu"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/></svg></span>';
+  const ST={offen:['In Prüfung','wa'],bestaetigt:['Geprüft','ok'],abgelehnt:['Abgelehnt','no']};
+  const tag=d=>{ const x=new Date(d); return isNaN(x)?'':x.toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric',timeZone:'Europe/Berlin'}); };
+  const name=p=>p.art==='ausweis'?'Ausweis':p.art==='lebenslauf'?'Lebenslauf':String((typeof PROOF_ART==='object'&&PROOF_ART[p.art])||'Nachweis').replace(' (ab 5.000 €)','');
+  const info=p=>[p.monate?p.monate+(+p.monate===1?' Monat':' Monate'):'',p.art!=='lebenslauf'&&p.titel?p.titel:''].filter(Boolean).join(' · '), zeile=p=>[info(p),tag(p.created_at)].filter(Boolean).join(' · ');
+  const istPdf=p=>/\.pdf$/i.test(p.datei_url||''), sauber=u=>/^nachweise\/[0-9a-f-]{36}\/[A-Za-z0-9_-][A-Za-z0-9._-]*$/.test(u||'')&&!/\.\./.test(u);
+  const finde=id=>(S.proofs||[]).find(x=>x.id===id);
+
+  /* ---------- Dateien: einmal laden, dann für Vorschaubild und Großansicht nutzen ---------- */
+  const DA={}, KL={};   // Pfad → Datei (Versprechen) / fertiges Vorschaubild
+  function datei(u){ if(!sauber(u)) return Promise.reject(new Error('pfad'));
+    return DA[u]||(DA[u]=(async()=>{ const r=await fetch(`${SB_URL}/storage/v1/object/authenticated/${u}`,{headers:{apikey:SB_KEY,Authorization:'Bearer '+await sesToken()}}); if(!r.ok) throw new Error('laden'); return r.blob(); })().catch(e=>{ delete DA[u]; throw e; })); }
+  let PJ=null;
+  const pdfLib=()=>PJ||(PJ=new Promise((ok,no)=>{ const s=document.createElement('script'); s.src='/assets/pdf/pdf.min.js'; s.onload=()=>{ if(!window.pdfjsLib) return no(new Error('pdf')); pdfjsLib.GlobalWorkerOptions.workerSrc='/assets/pdf/pdf.worker.min.js'; ok(pdfjsLib); }; s.onerror=()=>{ s.remove(); no(new Error('pdf')); }; document.head.appendChild(s); }).catch(e=>{ PJ=null; throw e; }));
+  async function pdfSeiten(blob,breite,max,je){ const lib=await pdfLib(), auf=lib.getDocument({data:new Uint8Array(await blob.arrayBuffer()),isEvalSupported:false,enableXfa:false});
+    try{ const doc=await auf.promise, n=Math.min(doc.numPages,max);
+      for(let i=1;i<=n;i++){ const pg=await doc.getPage(i), v0=pg.getViewport({scale:1}), v=pg.getViewport({scale:Math.min(breite/v0.width,3200/v0.height)}), c=document.createElement('canvas'); c.width=Math.max(1,Math.round(v.width)); c.height=Math.max(1,Math.round(v.height));
+        const x=c.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,c.width,c.height); await pg.render({canvasContext:x,viewport:v,intent:'print'}).promise;
+        const b=await new Promise(o=>c.toBlob(o,'image/jpeg',.9)); c.width=c.height=0; if(!b) throw new Error('bild'); if(je(URL.createObjectURL(b),i,doc.numPages)===false) break; }
+      return doc.numPages; } finally{ try{ await auf.destroy(); }catch(e){} } }
+  function vorschau(p){ const u=p.datei_url; return KL[u]||(KL[u]=(async()=>{ const b=await datei(u); if(!istPdf(p)) return URL.createObjectURL(b); let r=''; await pdfSeiten(b,260,1,x=>{ r=x; }); return r; })().then(x=>{ KL[u].fertig=x; return x; }).catch(e=>{ delete KL[u]; throw e; })); }
+  function bilder(){ document.querySelectorAll('.n88-t[data-p]:not([data-ld])').forEach(b=>{ const p=finde(+b.dataset.p); b.dataset.ld='1'; if(!p||!p.datei_url||b.querySelector('img')) return;
+      const leer=()=>{ const l=b.querySelector('.la'); if(l) l.innerHTML='<svg class="ci" style="width:24px;height:24px"><use href="#i-dokument"/></svg>'; };
+      vorschau(p).then(u=>{ const i=new Image(); i.alt=''; i.onload=()=>{ const l=b.querySelector('.la'); if(l) l.remove(); b.prepend(i); }; i.onerror=leer; i.src=u; }).catch(leer); }); }
+  const bild=(p,dlg)=>{ if(!p.datei_url) return `<span class="n88-t weg${dlg?' n88-d':''}">Datei gelöscht</span>`;
+    const da=KL[p.datei_url]&&KL[p.datei_url].fertig, in1=(da?`<img src="${E(da)}" alt="">`:'<span class="la">Lädt …</span>')+(istPdf(p)?'<span class="pd">PDF</span>':'');
+    return dlg?`<span class="n88-t n88-d" data-p="${+p.id}">${in1}</span>`:`<button type="button" class="n88-t" data-p="${+p.id}" onclick="APLUS_n88Gross(${+p.id})" aria-label="${E(name(p))} groß ansehen">${in1}${LU}</button>`; };
+
+  /* ---------- Eine Zeile je Dokument ---------- */
+  function reihe(p){ const s=ST[p.status]||[p.status,'wa'], cv=p.art==='lebenslauf'&&p.status==='bestaetigt';
+    return `<div class="n88-r">${bild(p)}<div class="n88-x"><b>${E(name(p)).replace('Provisionsabrechnung','Provisions&shy;abrechnung').replace('Ausbildungszertifikat','Ausbildungs&shy;zertifikat')}</b>${info(p)?`<span class="m">${E(info(p))}</span>`:''}<span class="m">${tag(p.created_at)}</span><span class="n88-s ${s[1]}">${E(s[0])}</span>${
+      cv&&p.sichtbar&&p.vorschau_url?'<span class="m">Auftraggeber sehen die geschwärzte Version</span>':cv&&p.sichtbar===false?'<span class="m">Ältere Version. Auftraggeber sehen sie nicht.</span>':''}${
+      p.status==='abgelehnt'&&p.grund?`<span class="g">Grund: ${E(p.grund)}</span>`:''}</div><button type="button" class="n88-z" onclick="nwDel(${+p.id})">${p.datei_url?'Zurückziehen':'Entfernen'}</button></div>`; }
+
+  let war=false, at=0, auf=false, hoch=0;
+  function frisch(){ if(S.setSub!=='cv'){ war=false; auf=false; return; }
+    if(!war){ war=true; if(Array.isArray(S.proofs)&&Date.now()-at>5000){ at=Date.now(); setTimeout(()=>{ proofsLoad(); },0); } }
+    if(Array.isArray(S.proofs)){ const m=S.proofs.reduce((a,p)=>Math.max(a,+p.id||0),0); if(hoch&&m>hoch) auf=false; hoch=Math.max(hoch,m); } }
+  const laden=()=>{ if(S.proofs===null){ S.proofs=undefined; at=Date.now(); proofsLoad(); } frisch(); };
+  const LADT='<p class="text-xs text-muted">Lädt …</p>';
+
+  cvCard=function(){ if(!S.member) return ''; laden(); const l=(S.proofs||[]).filter(p=>p.art==='lebenslauf'), darf=nwDarf(); if(!darf&&!l.length) return '';
+    return `<div class="card p-4 space-y-3"><div><p class="font-semibold">Lebenslauf</p><p class="text-xs text-muted">Wenn du dich auf einen Job bewirbst, sieht der Auftraggeber deinen Lebenslauf geschwärzt, also ohne Namen, Foto, Telefon, E-Mail und Adresse. Erst nach der Freischaltung bekommt er deine Kontaktdaten.</p></div>
+      ${S.proofs===undefined?LADT:l.length?`<div>${l.map(reihe).join('')}</div>`:''}
+      ${darf?`<p id="cvErr" class="text-sm" style="color:#e5484d" role="alert"></p>
+      <label class="${l.length?'btn-ghost':'btn-gold'} w-full block text-center cursor-pointer" id="cvBtn">${l.length?'Neue Version hochladen':'Lebenslauf hochladen'}<input type="file" accept="application/pdf,image/*" class="hidden" onchange="cvSend(this)"></label>
+      <p class="text-[11px] text-muted">PDF oder Bild, max. 15 MB. Das Original sieht nur das Salesplace-Team.</p>`:'<p class="text-xs text-muted">Eine neue Version kannst du mit Plus oder Premium hochladen.</p>'}</div>`; };
+
+  nachweiseCard=function(){ if(!S.member) return ''; laden(); const l=(S.proofs||[]).filter(p=>p.art!=='ausweis'&&p.art!=='lebenslauf'), darf=nwDarf(), A=typeof AUSB==='function'?AUSB():'';
+    if(!darf&&!l.length) return !isBasic()&&(S.member.abo_test||S.member.abo_tag_bis)?`<div class="card p-4"><p class="font-semibold">Nachweise</p><p class="text-xs text-muted mt-1">Lebenslauf, Abrechnungen und Zertifikate kannst du mit Plus oder Premium hochladen. Deinen Ausweis schon jetzt.</p></div>`:'';
+    return `<div class="card p-4 space-y-3"><div><p class="font-semibold">Nachweise</p><p class="text-xs text-muted">${darf?'':'Neue Nachweise kannst du mit Plus oder Premium hochladen. '}Lade Abrechnungen oder Zertifikate hoch. Wir prüfen sie und geben sie frei. Damit steigt dein Rang, du bekommst Abzeichen, und Auftraggeber sehen eine geschwärzte Version. Deine Daten bleiben geschützt.</p></div>
+      ${S.proofs===undefined?LADT:l.length?`<div>${l.map(reihe).join('')}</div>`:''}${!darf?'':l.length&&!auf?`<button type="button" class="btn-gold w-full" onclick="APLUS_n88Neu()">Neuen Nachweis hochladen</button>`:`
+      <div class="grid grid-cols-2 gap-2${l.length?' border-t border-line pt-3':''}"><label class="text-xs text-muted col-span-2">Art<select id="nwArt" class="input text-sm mt-1" onchange="document.getElementById('nwMonW').style.display=this.value==='abrechnung'?'':'none'">${Object.entries(PROOF_ART).filter(([k])=>k!=='ausweis'&&k!=='lebenslauf').map(([k,v])=>`<option value="${E(k)}">${E(v)}</option>`).join('')}</select></label>
+        <label class="text-xs text-muted">Beschreibung<input id="nwTitel" maxlength="120" class="input text-sm mt-1" placeholder="z. B. Provision Solar"></label>
+        <label class="text-xs text-muted" id="nwMonW">Zeitraum (Monate)<input id="nwMon" type="number" min="1" max="60" class="input text-sm mt-1" value="1"></label></div>
+      <p id="nwErr" class="text-sm" style="color:#e5484d" role="alert"></p>
+      <label class="btn-gold w-full block text-center cursor-pointer" id="nwBtn">Datei auswählen & einreichen<input type="file" accept="image/*,application/pdf" class="hidden" onchange="nwSend(this)"></label>
+      <p class="text-[11px] text-muted">Bild oder PDF, max. 15 MB. Das Original sieht nur das Salesplace-Team.${A?` Für das Abzeichen „Trained by ${E(A)}“ zählen nur Zertifikate von ${E(A)}, unserem offiziellen Ausbilder-Partner.`:''}</p>`}</div>`; };
+  window.APLUS_n88Neu=()=>{ auf=true; render(); const a=document.getElementById('nwArt'); if(a) a.focus(); };
+
+  if(typeof ausweisCard==='function'){ const _aw88=ausweisCard; ausweisCard=function(){ let h=_aw88.apply(this,arguments); if(!h) return h; const p=typeof awProof==='function'?awProof():null; if(!p) return h;
+    if(p.status==='offen') h=h.replace(/<button type="button"[^>]*onclick="nwDel\(\d+\)">Zurückziehen<\/button>/,()=>reihe(p));
+    if(p.status==='abgelehnt'&&p.grund) h=h.replace('Dein letztes Bild konnten wir nicht bestätigen.',()=>`Dein letztes Bild konnten wir nicht bestätigen. Grund: ${E(String(p.grund).replace(/\.+$/,''))}.`);
+    return h; }; }
+
+  function melde(t){ const v=document.getElementById('n88M'); if(v) v.remove(); const d=document.createElement('div'); d.id='n88M'; d.setAttribute('role','status'); d.textContent=t; document.body.appendChild(d); setTimeout(()=>d.remove(),3500); }
+
+  /* ---------- Fenster: Fokus, Esc und Zurück-Taste ---------- */
+  function fenster(o,zu,halt){ const vor=document.activeElement, sperre=document.documentElement.style.overflow; document.documentElement.style.overflow='hidden';
+    const weg=()=>{ if(!o.isConnected||(halt&&halt())) return; o.remove(); document.documentElement.style.overflow=sperre; document.removeEventListener('keydown',ta,true); removeEventListener('hashchange',weg); if(zu) zu(); try{ if(vor&&vor.isConnected) vor.focus(); }catch(e){} };
+    const ta=e=>{ if(e.key==='Escape'){ e.preventDefault(); e.stopPropagation(); weg(); } else if(e.key==='Tab'){ const f=[...o.querySelectorAll('button:not(:disabled)')]; if(!f.length) return; const a=document.activeElement, i=f.indexOf(a); if(i<0||(e.shiftKey?i===0:i===f.length-1)){ e.preventDefault(); f[e.shiftKey?f.length-1:0].focus(); } } };
+    document.addEventListener('keydown',ta,true); addEventListener('hashchange',weg); document.body.appendChild(o); return weg; }
+
+  /* ---------- Großansicht ---------- */
+  window.APLUS_n88Gross=async function(id){ const p=finde(id); if(!p||!p.datei_url||document.getElementById('n88G')) return;
+    const o=document.createElement('div'); o.id='n88G'; o.setAttribute('role','dialog'); o.setAttribute('aria-modal','true'); o.setAttribute('aria-label',name(p));
+    o.innerHTML=`<div class="k"><span><b>${E(name(p))}</b>${E(zeile(p))}</span><button type="button" data-m aria-label="Verkleinern" disabled>−</button><button type="button" data-g aria-label="Vergrößern">+</button><button type="button" data-x aria-label="Schließen">${X}</button></div><div class="f"><div class="i"><p class="n" role="status">Lädt …</p></div></div>`;
+    const urls=[]; let zu=false; const weg=fenster(o,()=>{ zu=true; urls.forEach(u=>URL.revokeObjectURL(u)); }); const f=o.querySelector('.f'), i=o.querySelector('.i'), n=o.querySelector('.n'); let z=1;
+    const zoom=(neu,cx,cy)=>{ neu=Math.max(1,Math.min(4,neu)); if(neu===z) return; const r=f.getBoundingClientRect(), a=i.getBoundingClientRect(); cx=cx??r.left+r.width/2; cy=cy??r.top+r.height/2; const px=(cx-a.left)/a.width, py=(cy-a.top)/a.height; z=neu; i.style.setProperty('--z',z);
+      const b=i.getBoundingClientRect(); f.scrollLeft+=b.left+px*b.width-cx; f.scrollTop+=b.top+py*b.height-cy; o.querySelector('[data-m]').disabled=z<=1; o.querySelector('[data-g]').disabled=z>=4; };
+    o.querySelector('[data-x]').onclick=weg; o.querySelector('[data-g]').onclick=()=>zoom(z*1.5); o.querySelector('[data-m]').onclick=()=>zoom(z/1.5); o.querySelector('[data-x]').focus();
+    f.ondblclick=e=>zoom(z>1?1:2.2,e.clientX,e.clientY); f.onclick=e=>{ if(e.target===f&&z===1) weg(); };
+    let ab=0, z0=1; const abst=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);
+    f.addEventListener('touchstart',e=>{ if(e.touches.length===2){ ab=abst(e.touches); z0=z; } },{passive:true});
+    f.addEventListener('touchmove',e=>{ if(e.touches.length!==2||!ab) return; e.preventDefault(); const t=e.touches; zoom(z0*abst(t)/ab,(t[0].clientX+t[1].clientX)/2,(t[0].clientY+t[1].clientY)/2); },{passive:false});
+    f.addEventListener('touchend',e=>{ if(e.touches.length<2) ab=0; },{passive:true});
+    const dazu=(u,k)=>{ const g=new Image(); g.alt=name(p)+(k?', Seite '+k:''); g.src=u; i.insertBefore(g,n); return g; };
+    try{ const b=await datei(p.datei_url); if(zu) return;
+      if(istPdf(p)){ const MAX=10, ges=await pdfSeiten(b,1500,MAX,(u,k,g)=>{ if(zu){ URL.revokeObjectURL(u); return false; } urls.push(u); dazu(u,k); n.textContent=k<Math.min(g,MAX)?`Seite ${k+1} von ${g} lädt …`:''; }); if(zu) return;
+        if(ges>MAX) n.textContent=`Das sind die ersten ${MAX} von ${ges} Seiten.`; else n.remove(); }
+      else{ const u=URL.createObjectURL(b); urls.push(u); const g=dazu(u); await new Promise((ok,no)=>{ g.onload=ok; g.onerror=()=>{ g.remove(); no(new Error('bild')); }; });
+        if(g.naturalHeight&&g.naturalWidth){ const b0=Math.min(innerWidth-32,820,Math.max(240,(f.clientHeight-44)*g.naturalWidth/g.naturalHeight)); i.style.setProperty('--b',b0+'px'); } n.remove(); } }
+    catch(e){ if(!zu){ n.textContent=e&&e.message==='laden'?'Die Datei konnte nicht geladen werden. Prüf deine Verbindung und versuch es noch einmal.':'Für diese Datei gibt es keine Vorschau. Sie ist trotzdem bei uns angekommen.'; } } };
+
+  /* ---------- Zurückziehen: Nachfrage, dann erst die Dateien, dann der Eintrag ---------- */
+  async function dateiWeg(u,v){ if(sauber(u)) await nwFileDel(u);
+    const m=/\/medien\/([0-9a-f-]{36}\/geschwaerzt\/[A-Za-z0-9_-][A-Za-z0-9._-]*)$/.exec(v||''); if(m){ const r=await fetch(`${SB_URL}/storage/v1/object/medien/${m[1]}`,{method:'DELETE',headers:{apikey:SB_KEY,Authorization:'Bearer '+await sesToken()}}); if(!r.ok&&r.status!==404&&r.status!==400) throw new Error('datei'); } }
+  nwDel=function(id){ const p=finde(id); if(!p||document.getElementById('n88D')) return; const da=!!p.datei_url, best=p.status==='bestaetigt';
+    const alt=p.art==='lebenslauf'&&p.sichtbar&&(S.proofs||[]).some(x=>x.id!==p.id&&x.art==='lebenslauf'&&x.status==='bestaetigt');
+    const folge=!da?'Der Eintrag verschwindet aus deiner Liste.':'Wir löschen die Datei endgültig.'+(best?p.art==='lebenslauf'?p.sichtbar===false?'':alt?' Auftraggeber sehen dann wieder deine ältere Version.':' Auftraggeber sehen sie dann nicht mehr.':' Auftraggeber sehen sie dann nicht mehr.'+(p.art==='high_ticket'||p.art==='ausbildung'?' Ein Abzeichen, das nur daran hängt, fällt weg.':''):p.status==='offen'?' Wir prüfen sie dann nicht mehr.':'');
+    const o=document.createElement('div'); o.id='n88D'; o.className='nw-ov'; o.style.zIndex=335; o.setAttribute('role','alertdialog'); o.setAttribute('aria-modal','true'); o.setAttribute('aria-labelledby','n88T'); o.setAttribute('aria-describedby','n88P'); let busy=false;
+    o.innerHTML=`<div class="nw-box" style="width:min(420px,100%)">${bild(p,1)}<p class="font-serif text-xl leading-tight" id="n88T">${da?'Willst du das hochgeladene Dokument wirklich zurückziehen?':'Willst du diesen Eintrag entfernen?'}</p>
+      <p class="text-sm font-semibold mt-3" style="overflow-wrap:anywhere">${E(name(p))}<span class="block text-xs text-muted" style="font-weight:400">${E(zeile(p))}</span></p><p class="text-sm mt-2" id="n88P" style="line-height:1.5">${folge}</p>
+      <p class="text-sm mt-2" style="color:#e5484d" role="alert"></p><div class="grid grid-cols-2 gap-2 mt-3"><button type="button" class="btn-ghost n88-nein">Behalten</button><button type="button" class="n88-ja">${da?'Ja, zurückziehen':'Ja, entfernen'}</button></div></div>`;
+    const weg=fenster(o,null,()=>busy), ja=o.querySelector('.n88-ja'), nein=o.querySelector('.n88-nein'), er=o.querySelector('[role=alert]'), txt=ja.textContent; o.onclick=e=>{ if(e.target===o) weg(); }; nein.onclick=weg; nein.focus(); bilder();
+    ja.onclick=async()=>{ if(busy) return; busy=true; ja.disabled=nein.disabled=true; ja.textContent='Einen Moment …'; er.textContent='';
+      try{ await dateiWeg(p.datei_url,p.vorschau_url); let j=await rpc('nachweis_loeschen',{p_id:p.id});
+        if(j&&!j.ok&&j.grund==='datei'){ await dateiWeg(j.datei_url,j.vorschau_url); j=await rpc('nachweis_loeschen',{p_id:p.id}); }   // wurde gerade erst geprüft: jetzt gibt es auch eine geschwärzte Version
+        if(!j||!j.ok) throw new Error('nein');
+        const k=KL[p.datei_url]; if(k&&k.fertig) URL.revokeObjectURL(k.fertig); delete KL[p.datei_url]; delete DA[p.datei_url];
+        S.proofs=(S.proofs||[]).filter(x=>x.id!==p.id); busy=false; weg(); render(); melde(da?'Dokument zurückgezogen und gelöscht.':'Eintrag entfernt.');
+        at=Date.now(); await proofsLoad(); if(best&&typeof loadMember==='function') try{ await loadMember(); }catch(e){} }
+      catch(e){ busy=false; ja.disabled=nein.disabled=false; ja.textContent=txt; er.textContent='Das hat nicht geklappt. Prüf deine Verbindung und versuch es noch einmal.'; } }; };
+
+  const _rd88=render; render=function(){ const r=_rd88.apply(this,arguments); try{ if(S.setSub==='cv') bilder(); }catch(e){} return r; };
+  try{ if(route()==='einstellungen') render(); }catch(e){}
 })();
