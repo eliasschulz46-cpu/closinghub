@@ -1311,6 +1311,21 @@ footer button:hover,footer a:hover{color:var(--ink);text-decoration:underline}
   .hv-ph{aspect-ratio:4/3}
 }
 
+.v4-why{gap:0;max-width:640px}
+.v4-why li{display:grid;grid-template-columns:22px minmax(0,.72fr) 20px minmax(0,1fr);gap:12px;padding:9px 0;border-top:1px solid var(--rule);font-size:16px;line-height:1.35}
+.v4-why li:first-child{border-top:0}
+.v4-why i{width:22px;height:22px;border-radius:6px;background:#C0271C;color:#fff}
+.v4-why i svg{stroke-width:3.6}
+.v4-why .pf{color:var(--deal);stroke-width:2.4}
+.v4-why b{font-weight:650}
+@media (max-width:760px){
+  .v2-hero .wrap>div:first-child{display:flex;flex-direction:column}
+  .v2-hero .v4-why{order:1;gap:0;margin-top:26px}
+  .v4-why li{grid-template-columns:22px 20px minmax(0,1fr);gap:4px 10px;padding:11px 0}
+  .v4-why .no{grid-column:2/4}
+  .v4-why .pf{grid-column:2}
+  .v4-why b{grid-column:3}
+}
 </style>
 <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
 </head>
@@ -1338,13 +1353,14 @@ footer button:hover,footer a:hover{color:var(--ink);text-decoration:underline}
 <section class="hero v2-hero" id="app" aria-labelledby="h1">
   <div class="wrap">
     <div>
-      <p class="v2-kicker">Das soziale Netzwerk für Closer, Setter und Vertriebler</p>
       <h1 class="display" id="h1"><span>Scrollen, das sich</span> <span>auszahlt.</span></h1>
-      <p class="lead">Salesplace ist Social Media nur für den Vertrieb. Statt Tanzvideos und Promi-News siehst du Abschlüsse, Einwände, Jobs und den Alltag von Leuten, die so arbeiten wie du.</p>
-      <ul class="v3-why">
-        <li><i><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></i><span><b>Vertrieb und echtes Leben:</b> der Abschluss um 21 Uhr, das Gym um 6, die Remote-Woche am Meer.</span></li>
-        <li><i><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9.5 2.5h5"/></svg></i><span><b>Kein Endlos-Sog:</b> Nach 5 Minuten kommt eine Atempause.</span></li>
-        <li><i><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 5 6v5c0 4.5 3 8.2 7 10 4-1.8 7-5.5 7-10V6z"/><path d="m9 12 2 2 4-4"/></svg></i><span><b>Echte Verkäufer statt Fake-Gurus:</b> Abzeichen zeigen, wer wirklich abschließt.</span></li>
+      <p class="lead">Ehrliches Social Media wie vor 10 Jahren, nur für Closer, Setter und Vertriebler. Ohne Brainrot, KI&#8209;Beiträge, Influencer und nackte Haut.</p>
+      <ul class="v3-why v4-why">
+        <li><i><svg class="" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></i><span class="no">Fesselnder Algorithmus</span><svg class="pf" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg><b>Atempause nach 5 Minuten, dann zurück ans Telefon</b></li>
+        <li><i><svg class="" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></i><span class="no">Fake-Gurus und Blender-Angebote</span><svg class="pf" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg><b>Wer unseriöse Inhalte verbreitet, wird nach 3 Verwarnungen gesperrt</b></li>
+        <li><i><svg class="" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></i><span class="no">Ein Feed voller Ablenkung</span><svg class="pf" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg><b>Ein Feed nur für Vertriebler, aus dem du für deine Abschlüsse lernst</b></li>
+        <li><i><svg class="" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></i><span class="no">Jobsuche in zig Gruppen</span><svg class="pf" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg><b>Handverlesene Premium-Jobs und Bewerbungen mit nur einem Klick</b></li>
+        <li><i><svg class="" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></i><span class="no">Ein nichtssagendes Profil</span><svg class="pf" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg><b>Abzeichen, Medaillen und Punkte, die deinen Einsatz zeigen</b></li>
       </ul>
 
       <div class="v2-offer">
