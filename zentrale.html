@@ -1771,27 +1771,32 @@ zProofApprove=async function(pid,btn){ const p=(D.proofs||[]).find(x=>x.id===pid
 let RD=null;
 const loadJs=(src,sri)=>new Promise((ok,no)=>{ if(document.querySelector(`script[src="${src}"]`)) return ok(); const s=document.createElement('script'); s.src=src; if(sri){ s.integrity=sri; s.crossOrigin='anonymous'; } s.onload=ok; s.onerror=()=>no(new Error('Bibliothek konnte nicht geladen werden')); document.head.appendChild(s); });
 async function rdPdf(){ if(!window.pdfjsLib){ await loadJs('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js','sha384-/1qUCSGwTur9vjf/z9lmu/eCUYbpOTgSjmpbMQZ1/CtX2v/WcAIKqRv+U1DUCG6e'); window.pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'; } return window.pdfjsLib; }
-function rdStatus(t){ const e=document.getElementById('rdst'); if(e) e.innerHTML=t; }
+function rdStatus(t){ const e=document.getElementById('rdst'), m=document.getElementById('rdMin'); if(e) e.innerHTML=t; if(RD&&!RD.cur&&m&&m.disabled) rdZoom(); }
+// Bild passt beim Öffnen ganz ins Fenster (bei PDFs die erste Seite), mit + bis zur vollen Breite
+function rdZoom(f){ const w=document.getElementById('rdwrap'), o=document.getElementById('rdov'), k=document.getElementById('rdkopf'); if(!RD||!w||!o) return;
+  const voll=Math.min(980,o.clientWidth-32), ganz=Math.min(voll,Math.max(160,(o.clientHeight-k.offsetHeight-46)*RD.base.width/RD.seite)), alt=w.offsetWidth, mitte=(o.scrollTop+o.clientHeight/2-w.offsetTop)/w.offsetHeight;
+  const neu=f?Math.max(ganz,Math.min(voll,alt*f)):ganz; w.style.width=neu+'px'; if(f) o.scrollTop=w.offsetTop+mitte*w.offsetHeight-o.clientHeight/2;
+  [['rdMin',neu<=ganz+1],['rdMax',neu>=voll-1]].forEach(([i,a])=>{ const b=document.getElementById(i); b.disabled=a; b.style.opacity=a?.4:''; }); }
 async function redEditor(pid){
   const p=(D.proofs||[]).find(x=>x.id===pid); if(!p) return; if(p.art==='ausweis') return awPruef(pid); const mem=(D.members||[]).find(m=>m.id===p.member_id)||{};
   const ov=document.createElement('div'); ov.id='rdov'; ov.style.cssText='position:fixed;inset:0;z-index:200;background:rgba(14,26,43,.85);display:flex;flex-direction:column;align-items:center;padding:16px;overflow:auto';
-  ov.innerHTML=`<div style="background:#fff;border-radius:14px;padding:14px 16px;max-width:980px;width:100%;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:2;box-shadow:0 6px 20px rgba(0,0,0,.25)">
+  ov.innerHTML=`<div id="rdkopf" style="flex:none;background:#fff;border-radius:14px;padding:14px 16px;max-width:980px;width:100%;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:2;box-shadow:0 6px 20px rgba(0,0,0,.25)">
     <div style="min-width:260px;flex:1"><b>${esc(PROOF_ART[p.art]||p.art)} schwärzen</b> <span class="muted" style="font-size:12.5px">· ${esc(mem.name||'')}</span>
       <div id="rdst" class="muted" style="font-size:12.5px;margin-top:2px">Lädt Dokument …</div>
       <div class="muted" style="font-size:12px;margin-top:2px">Prüfen: Fehlt etwas? Mit der Maus einen Balken ziehen. Zu viel geschwärzt? Auf den Balken klicken, dann ist er weg.</div></div>
-    <div class="row" style="gap:8px"><button class="btn sm" onclick="rdUndo()">↶ Rückgängig</button><button class="btn sm" onclick="document.getElementById('rdov').remove();RD=null">Abbrechen</button><button class="btn sm gold-b" id="rdOk" disabled onclick="rdSave(${pid},this)">${p.status==='bestaetigt'?'Speichern':'Geprüft & bestätigen'}</button></div></div>
-    <div id="rdwrap" style="margin-top:14px;position:relative;max-width:980px;width:100%;background:#fff;border-radius:6px;overflow:hidden"></div>`;
+    <div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn sm" id="rdMin" onclick="rdZoom(1/1.4)" aria-label="Bild verkleinern" title="Verkleinern" disabled>−</button><button class="btn sm" id="rdMax" onclick="rdZoom(1.4)" aria-label="Bild vergrößern" title="Vergrößern">+</button><button class="btn sm" onclick="rdUndo()">↶ Rückgängig</button><button class="btn sm" onclick="document.getElementById('rdov').remove();RD=null">Abbrechen</button><button class="btn sm gold-b" id="rdOk" disabled onclick="rdSave(${pid},this)">${p.status==='bestaetigt'?'Speichern':'Geprüft & bestätigen'}</button></div></div>
+    <div id="rdwrap" style="flex:none;margin-top:14px;position:relative;max-width:980px;width:100%;background:#fff;border-radius:6px;overflow:hidden"></div>`;
   document.body.appendChild(ov);
   try{
     const b=await zProofBlob(p); if(!b) throw new Error('Kein Dokument');
-    const W=1400, base=document.createElement('canvas'), x=base.getContext('2d');
+    const W=1400, base=document.createElement('canvas'), x=base.getContext('2d'); let seite=0;
     if(/pdf/.test(b.type)||/\.pdf$/i.test(p.datei_url||'')){
       const lib=await rdPdf(), doc=await lib.getDocument({data:new Uint8Array(await b.arrayBuffer()),isEvalSupported:false}).promise, n=Math.min(doc.numPages,5), pages=[];
       for(let i=1;i<=n;i++){ rdStatus(`Lädt Seite ${i} von ${n} …`); const pg=await doc.getPage(i), vp0=pg.getViewport({scale:1}), vp=pg.getViewport({scale:W/vp0.width}), c=document.createElement('canvas'); c.width=W; c.height=Math.round(vp.height); const cx=c.getContext('2d'); cx.fillStyle='#fff'; cx.fillRect(0,0,W,c.height); await pg.render({canvasContext:cx,viewport:vp}).promise; pages.push(c); }
-      const gap=pages.length>1?16:0; base.width=W; base.height=pages.reduce((s,c)=>s+c.height+gap,0)-gap; x.fillStyle='#D5DCE4'; x.fillRect(0,0,W,base.height); let y=0; pages.forEach(c=>{ x.drawImage(c,0,y); y+=c.height+gap; });
+      const gap=pages.length>1?16:0; seite=pages[0].height; base.width=W; base.height=pages.reduce((s,c)=>s+c.height+gap,0)-gap; x.fillStyle='#D5DCE4'; x.fillRect(0,0,W,base.height); let y=0; pages.forEach(c=>{ x.drawImage(c,0,y); y+=c.height+gap; });
     } else { const bmp=await createImageBitmap(b); base.width=W; base.height=Math.round(W*bmp.height/bmp.width); x.fillStyle='#fff'; x.fillRect(0,0,W,base.height); x.drawImage(bmp,0,0,W,base.height); }
-    RD={base,boxes:[],cur:null,hist:[]};
-    const wrap=document.getElementById('rdwrap'); const c=document.createElement('canvas'); c.id='rdc'; c.width=base.width; c.height=base.height; c.style.cssText='width:100%;display:block;cursor:crosshair;touch-action:none'; wrap.appendChild(c); rdDraw();
+    if(!ov.isConnected) return; RD={base,seite:seite||base.height,boxes:[],cur:null,hist:[]};
+    const wrap=document.getElementById('rdwrap'); const c=document.createElement('canvas'); c.id='rdc'; c.width=base.width; c.height=base.height; c.style.cssText='width:100%;display:block;cursor:crosshair;touch-action:none'; wrap.appendChild(c); rdDraw(); rdZoom();
     const pos=e=>{ const r=c.getBoundingClientRect(); return [(e.clientX-r.left)*c.width/r.width,(e.clientY-r.top)*c.height/r.height]; };
     c.onpointerdown=e=>{ c.setPointerCapture(e.pointerId); const [a,b2]=pos(e); RD.cur=[a,b2,a,b2]; };
     c.onpointermove=e=>{ if(!RD.cur) return; const [a,b2]=pos(e); RD.cur[2]=a; RD.cur[3]=b2; rdDraw(); };
@@ -1800,14 +1805,14 @@ async function redEditor(pid){
       else { const k=RD.boxes.findIndex(q=>a>=q[0]&&a<=q[0]+q[2]&&b2>=q[1]&&b2<=q[1]+q[3]); if(k>=0){ RD.hist.push(RD.boxes.slice()); RD.boxes.splice(k,1); } }
       rdDraw(); };
     await rdAuto(mem);
-  }catch(e){ document.getElementById('rdwrap').innerHTML=`<p style="padding:30px;color:#c0392b">Dokument konnte nicht verarbeitet werden: ${esc(e.message||'Fehler')}</p>`; rdStatus(''); }
+  }catch(e){ if(!ov.isConnected) return; document.getElementById('rdwrap').innerHTML=`<p style="padding:30px;color:#c0392b">Dokument konnte nicht verarbeitet werden: ${esc(e.message||'Fehler')}</p>`; rdStatus(''); }
 }
 async function rdAuto(mem){
-  const ok=document.getElementById('rdOk');
+  const ok=document.getElementById('rdOk'), my=RD;   // my: Fenster inzwischen zu oder anderes Dokument offen → nichts mehr eintragen
   try{
     rdStatus('🔎 Texterkennung läuft … (beim ersten Mal ca. 20 Sekunden)');
     await loadJs('https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js','sha384-GJqSu7vueQ9qN0E9yLPb3Wtpd7OrgK8KmYzC8T1IysG1bcvxvIO4qtYR/D3A991F');
-    const wk=await Tesseract.createWorker('deu+eng'); const {data}=await wk.recognize(RD.base); await wk.terminate();
+    const wk=await Tesseract.createWorker('deu+eng'); const {data}=await wk.recognize(my.base); await wk.terminate(); if(RD!==my) return;
     const words=[], lines=[]; (data.lines||[]).forEach(l=>{ const li=[]; (l.words||[]).forEach(w=>{ const t=String(w.text||'').trim(); if(!t) return; const o={i:words.length,t,b:w.bbox,l:lines.length}; words.push(o); li.push(o); }); if(li.length) lines.push(li); });
     if(!words.length){ rdStatus('Kein Text erkannt. Bitte selbst schwärzen (Balken ziehen).'); ok.disabled=false; return; }
     const mark=new Set(rdRules(words,lines,mem.name||'')); let ki='';
@@ -1816,9 +1821,9 @@ async function rdAuto(mem){
       const r=await fetch(`${SB_URL}/functions/v1/ki-schwaerzen`,{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+await zToken(),'Content-Type':'application/json'},body:JSON.stringify({text,name:mem.name||''})});
       const j=await r.json().catch(()=>({})); if(!r.ok||!Array.isArray(j.ids)) throw new Error(j.error||('Status '+r.status)); j.ids.forEach(i=>mark.add(+i)); ki='KI ✓'; }
     catch(e){ ki='⚠️ KI nicht erreichbar ('+esc(String(e.message||e).slice(0,60))+') – nur Regeln verwendet'; }
-    RD.hist.push(RD.boxes.slice()); RD.boxes.push(...rdMerge(words.filter(w=>mark.has(w.i)))); rdDraw();
+    if(RD!==my) return; RD.hist.push(RD.boxes.slice()); RD.boxes.push(...rdMerge(words.filter(w=>mark.has(w.i)))); rdDraw();
     rdStatus(`<b style="color:#087A4B">${mark.size} Stellen automatisch geschwärzt</b> · ${ki}. Jetzt bitte prüfen.`);
-  }catch(e){ rdStatus('⚠️ Automatisches Schwärzen fehlgeschlagen ('+esc(e.message||'Fehler')+'). Bitte selbst schwärzen.'); }
+  }catch(e){ if(RD!==my) return; rdStatus('⚠️ Automatisches Schwärzen fehlgeschlagen ('+esc(e.message||'Fehler')+'). Bitte selbst schwärzen.'); }
   ok.disabled=false;
 }
 function rdRules(words,lines,name){ const out=[], add=w=>w&&out.push(w.i), nm=String(name).toLowerCase().split(/\s+/).filter(x=>x.length>=3);
