@@ -1,5 +1,27 @@
 {
   "cleanUrls": true,
+  "redirects": [
+    {
+      "source": "/impressum",
+      "destination": "/#impressum",
+      "permanent": true
+    },
+    {
+      "source": "/datenschutz",
+      "destination": "/#datenschutz",
+      "permanent": true
+    },
+    {
+      "source": "/agb",
+      "destination": "/#agb",
+      "permanent": true
+    },
+    {
+      "source": "/widerruf",
+      "destination": "/#widerruf",
+      "permanent": true
+    }
+  ],
   "headers": [
     {
       "source": "/(.*)",
