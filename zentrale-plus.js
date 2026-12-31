@@ -1728,3 +1728,79 @@
   for(const k of ['auftraggeber','stellen']){ const _a=PAGES[k]; if(_a) PAGES[k]=function(){ let h=_a.apply(this,arguments); try{ if(!(clSel&&clById(clSel))) (D.clients||[]).forEach(c=>{ const b=bdg(c), a=`onclick="clSel=${c.id};render()"><td><b>${esc(c.firma)}</b>`; if(b) h=h.replace(a,()=>a+b); }); }catch(e){} return h; }; }
   { const _p=clProfile; clProfile=function(c){ let h=_p.apply(this,arguments); try{ const b=bdg(c), a=pill(clStatus(c.status))+'</h1>'; if(b) h=h.replace(a,()=>a.slice(0,-5)+b+'</h1>'); }catch(e){} return h; }; }
 })();
+
+/* r89: Zweiter Code (Authenticator-App) beim Login der Zentrale. Durchgesetzt wird er in der Datenbank: salesplace-runde89-zentrale-sicher.sql */
+(function(){
+  if(window.ZR89) return; window.ZR89=1;
+  const aal=tok=>{ try{ return JSON.parse(atob(tok.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))).aal||'aal1'; }catch(e){ return 'aal1'; } };
+  const gaa=async(tok,path,method='GET',body)=>{ let r; try{ r=await fetch(`${SB_URL}/auth/v1/${path}`,{method,headers:{apikey:SB_KEY,Authorization:'Bearer '+tok,'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined}); }catch(e){ throw new Error('Keine Verbindung. Bitte nochmal versuchen.'); }
+    const j=await r.json().catch(()=>({})); if(!r.ok){ const e=new Error(j.msg||j.message||j.error_description||('Fehler '+r.status)); e.status=r.status; e.code=j.error_code||j.code||''; throw e; } return j; };
+  const fertig=u=>((u&&u.factors)||[]).filter(f=>f.factor_type==='totp'&&f.status==='verified');
+  const sitz=j=>({access_token:j.access_token,refresh_token:j.refresh_token,expires_at:j.expires_at||(Date.now()/1000+(j.expires_in||3600)),email:j.user&&j.user.email});
+  const text=e=>e.status===429||/rate/i.test(e.code)?'Zu viele Versuche. Warte kurz und probier es dann nochmal.'
+    :/mfa_verification_failed|invalid.*code/i.test(e.code+' '+e.message)?'Der Code stimmt nicht oder ist abgelaufen. Nimm den aktuellen Code aus der App.'
+    :/challenge_expired/i.test(e.code)?'Das hat zu lange gedauert. Gib bitte den aktuellen Code ein.'
+    :/session|jwt|refresh/i.test(e.code)||e.status===401||e.status===403?'Deine Anmeldung ist abgelaufen. Bitte melde dich neu an.':e.message;
+  /* Code gegen alle eingerichteten Geräte prüfen */
+  const pruefen=async(tok,fs,code)=>{ let letzter; for(const f of fs){ try{ const c=await gaa(tok,`factors/${f.id}/challenge`,'POST',{}); return await gaa(tok,`factors/${f.id}/verify`,'POST',{challenge_id:c.id,code}); }catch(e){ letzter=e; if(e.status===429||!e.status) throw e; } } throw letzter||new Error('Kein Gerät eingerichtet.'); };
+  const feld=id=>`<label class="f">Code aus der App<input class="in" id="${id}" inputmode="numeric" autocomplete="one-time-code" maxlength="7" placeholder="6 Ziffern" required style="font-size:22px;letter-spacing:.18em;text-align:center"></label>`;
+  const nurZiffern=i=>{ i.addEventListener('input',()=>{ i.value=i.value.replace(/\D/g,'').slice(0,6); }); i.focus(); };
+
+  /* ---------- Anmelden: nach dem Passwort den Code abfragen. Vorher wird keine Sitzung gespeichert. ---------- */
+  const _auth=auth;
+  auth=async function(grant,body){
+    if(grant!=='password') return _auth.apply(this,arguments);
+    const r=await fetch(`${SB_URL}/auth/v1/token?grant_type=password`,{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:JSON.stringify(body)});
+    const j=await r.json().catch(()=>({})); if(!r.ok) throw new Error(j.error_description||j.msg||j.message||'Login fehlgeschlagen');
+    const fs=fertig(await gaa(j.access_token,'user'));
+    if(!fs.length||aal(j.access_token)==='aal2'){ keepSession(sitz(j)); return; }
+    keepSession(await new Promise(ok=>{
+      $('main').innerHTML=`<div style="max-width:380px;margin:8vh auto" class="card"><h2 style="margin:0 0 6px;font-size:20px">Zweiter Code</h2><p class="muted" style="font-size:13.5px;margin:0 0 14px">Öffne deine Authenticator-App und gib den Code für Salesplace ein.</p>
+        <form id="cf89" class="grid" style="gap:12px">${feld('cf89c')}<p id="cf89e" class="down" role="alert" style="display:none;font-size:13px"></p><button class="btn gold-b" style="justify-content:center;padding:11px">Bestätigen</button><button type="button" id="cf89z" class="btn" style="justify-content:center">Zurück zur Anmeldung</button></form></div>`;
+      nurZiffern($('cf89c')); $('cf89z').onclick=()=>{ keepSession(null); render(); };
+      $('cf89').onsubmit=async e=>{ e.preventDefault(); const b=e.target.querySelector('button'),er=$('cf89e'),c=$('cf89c'); if(b.disabled) return; er.style.display='none';
+        if(c.value.length!==6){ er.textContent='Der Code hat 6 Ziffern.'; er.style.display='block'; return; }
+        b.disabled=true; b.textContent='Prüfe …';
+        try{ const s=await pruefen(j.access_token,fs,c.value); if(document.contains(c)) ok(sitz(s)); }
+        catch(x){ er.textContent=text(x); er.style.display='block'; b.disabled=false; b.textContent='Bestätigen'; c.value=''; c.focus(); } };
+    }));
+  };
+
+  /* ---------- Einrichten und Geräte verwalten ---------- */
+  const M={l:null,db:null,err:''}; let lauf=0;
+  const laden=async()=>{ const t=await zToken(); M.l=fertig(await gaa(t,'user')); M.err=''; M.db=await api('rpc/admin_konto',{method:'POST',body:{}}).then(x=>x===true).catch(()=>false); };
+  const neuZeichnen=()=>{ if(SESSION&&LOADED&&route()==='einstellungen'&&!document.querySelector('.modal.open')) render(); };
+  const holen=()=>laden().catch(e=>{ M.err=text(e); }).then(neuZeichnen);
+  window.z89Neu=async function(){
+    const nr=++lauf; openModal('<h2 style="margin:0 0 8px">Zweiten Code einrichten</h2><p class="muted">Lade …</p>');
+    try{ const t=await zToken(), u=await gaa(t,'user');
+      for(const f of (u.factors||[]).filter(f=>f.factor_type==='totp'&&f.status!=='verified')) await gaa(t,'factors/'+f.id,'DELETE').catch(()=>{});
+      const wann=new Date().toLocaleString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit'});
+      const f=await gaa(t,'factors','POST',{factor_type:'totp',friendly_name:'Gerät vom '+wann,issuer:'Salesplace Zentrale'});
+      if(nr!==lauf||!document.querySelector('.modal.open')) return;
+      const q=String(f.totp.qr_code||''), src=/^data:/.test(q)?q:'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(q);
+      openModal(`<h2 style="margin:0 0 8px">Zweiten Code einrichten</h2>
+        <ol style="margin:0 0 14px;padding-left:20px;font-size:14px;line-height:1.6"><li>Öffne am Handy eine Authenticator-App, zum Beispiel „Passwörter“ auf dem iPhone oder Google Authenticator.</li><li>Füge dort einen neuen Code hinzu und scanne das Bild.</li><li>Gib unten den Code ein, den die App anzeigt.</li></ol>
+        <div style="text-align:center"><img src="${esc(src)}" alt="QR-Code zum Scannen" width="200" height="200" style="background:#fff;padding:10px;border-radius:12px;border:1px solid #DDE2E9"></div>
+        <details style="margin:10px 0 14px;font-size:13px"><summary>Scannen geht nicht?</summary><p class="muted" style="margin:8px 0 4px">Tippe diesen Schlüssel in der App ein. Zeig ihn niemandem.</p><code style="word-break:break-all;user-select:all">${esc(f.totp.secret)}</code></details>
+        <form id="nf89" class="grid" style="gap:12px">${feld('nf89c')}<p id="nf89e" class="down" role="alert" style="display:none;font-size:13px"></p><button class="btn gold-b" style="justify-content:center;padding:11px">Code bestätigen</button></form>`);
+      nurZiffern($('nf89c'));
+      $('nf89').onsubmit=async e=>{ e.preventDefault(); const b=e.target.querySelector('button'),er=$('nf89e'),c=$('nf89c'); if(b.disabled) return; er.style.display='none'; b.disabled=true; b.textContent='Prüfe …';
+        try{ const s=await pruefen(await zToken(),[f],c.value); keepSession({...sitz(s),email:(s.user&&s.user.email)||(SESSION&&SESSION.email)}); await laden().catch(()=>{}); closeModal(); toast('Zweiter Code ist aktiv'); render(); }
+        catch(x){ er.textContent=text(x); er.style.display='block'; b.disabled=false; b.textContent='Code bestätigen'; c.value=''; c.focus(); } };
+    }catch(e){ if(nr===lauf) openModal(`<h2 style="margin:0 0 8px">Das hat nicht geklappt</h2><p>${esc(/insufficient_aal/.test(e.code)?'Melde dich zuerst ab und mit deinem Code neu an. Danach kannst du ein weiteres Gerät hinzufügen.':text(e))}</p>`); }
+  };
+  window.z89Weg=async function(id){ if(!M.l||M.l.length<2) return; if(!confirm('Dieses Gerät entfernen? Seine Codes funktionieren danach nicht mehr.')) return;
+    try{ await gaa(await zToken(),'factors/'+id,'DELETE'); await laden(); toast('Gerät entfernt'); render(); }catch(e){ toast('⚠️ '+text(e)); } };
+  const karte=()=>{ const l=M.l; if(l===null) return `<div class="card" id="sich89"><h3>Zweiter Code beim Anmelden</h3><p class="muted">${M.err?esc(M.err):'Lade …'}</p></div>`;
+    return `<div class="card" id="sich89"><h3>Zweiter Code beim Anmelden</h3><div class="row" style="margin-bottom:8px"><span class="pill ${l.length?'p-ok':'p-warn'}">${l.length?'Aktiv':'Noch nicht eingerichtet'}</span>${M.db?'':'<span class="pill p-warn">SQL von Runde 89 fehlt noch</span>'}</div>
+      ${l.length?l.map(f=>`<div class="item" style="align-items:center;gap:10px"><span style="flex:1;min-width:0">${esc(f.friendly_name||'Gerät')}</span>${l.length>1?`<button class="btn sm" onclick="z89Weg('${esc(f.id)}')">Entfernen</button>`:''}</div>`).join(''):'<p class="muted" style="font-size:13px">Mit dem Code kommt niemand in die Zentrale, der nur dein Passwort kennt.</p>'}
+      ${l.length===1?'<p class="muted" style="font-size:13px;margin-top:8px">Richte ein zweites Gerät ein. Dann kommst du auch rein, wenn dein Handy weg ist.</p>':''}
+      <button class="btn ${l.length?'':'gold-b'}" style="margin-top:12px" onclick="z89Neu()">${l.length?'Weiteres Gerät hinzufügen':'Jetzt einrichten'}</button></div>`; };
+  { const _e=PAGES.einstellungen; PAGES.einstellungen=function(){ let h=_e.apply(this,arguments); if(M.l===null&&!M.err) holen(); const a='<div class="card"><h3>Verbindung</h3>'; return h.includes(a)?h.replace(a,()=>karte()+a):h+karte(); }; }
+
+  /* Einmal pro Sitzung daran erinnern, solange kein Code eingerichtet ist */
+  const warte=setInterval(async()=>{ if(!SESSION||!LOADED||document.querySelector('.modal.open')) return; clearInterval(warte);
+    try{ if(sessionStorage.getItem('z89')) return; await laden(); if(M.l.length||document.querySelector('.modal.open')) return; sessionStorage.setItem('z89','1');
+      openModal(`<h2 style="margin:0 0 8px">Schütze die Zentrale mit einem zweiten Code</h2><p style="line-height:1.55">Beim Anmelden gibst du dann nach dem Passwort noch einen Code aus deinem Handy ein. Das Einrichten dauert etwa eine Minute.</p><div class="row" style="margin-top:16px;gap:10px"><button class="btn gold-b" onclick="z89Neu()">Jetzt einrichten</button><button class="btn" onclick="closeModal()">Später</button></div>`); }catch(e){} },1500);
+})();

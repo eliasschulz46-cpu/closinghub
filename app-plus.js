@@ -39,10 +39,7 @@
   .pl-mi{display:flex!important;align-items:center;gap:8px;width:100%;text-align:left;padding:10px 12px!important;border-radius:10px;font-size:14px!important;color:#fff!important;margin:0!important;background:none}
   .pl-mi:hover{background:rgba(255,255,255,.08)}
   .pl-bd{position:absolute;inset:-6%;width:112%;height:112%;object-fit:cover;filter:blur(28px) brightness(.55) saturate(1.2);pointer-events:none}
-  /* Handy: Plus in der unteren Leiste, Profil, Laufband */
-  .bn-plus{display:flex;align-items:center;justify-content:center}
-  .bn-pl{width:44px;height:34px;border-radius:12px;background:#087A4B;color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 12px rgba(8,122,75,.35)}
-  .bn-plus.on .bn-pl{background:#0E1A2B}
+  /* Handy: Profil, Laufband */
   .pf-set{display:none}
   @media(max-width:767px){
     html[data-r="profile"] #app .flex-1.space-y-2 a[href="#create"]{display:none!important}
@@ -81,6 +78,9 @@
   .st-hell .st-hd b,.st-hell .st-hd button,.st-hell .st-hd span{color:#111!important;text-shadow:0 0 6px rgba(255,255,255,.55)}
   .st-hell .st-hd .text-\\[11px\\]{color:rgba(0,0,0,.62)!important}
   .st-dunkel .st-hd b,.st-dunkel .st-hd button,.st-dunkel .st-hd span{text-shadow:0 1px 4px rgba(0,0,0,.55)}
+  .st-hell .st-hd .rounded-full span{color:#C9D3E3!important;text-shadow:none}
+  .st-schleier::before{content:"";position:absolute;left:0;right:0;top:0;height:120px;z-index:2;pointer-events:none;background:linear-gradient(rgba(0,0,0,.72),rgba(0,0,0,.6) 55%,transparent)}
+  .st-ui .tpl-zitat>i:first-of-type{transform:translateY(56px)}
   .st-hell .st-bars>div{background:rgba(0,0,0,.2)!important}
   .st-hell .st-bars>div>div{background:#111!important}
   #modal .st-ui form .input{background:rgba(0,0,0,.5)!important;border-color:rgba(255,255,255,.3)!important;color:#fff!important}
@@ -154,12 +154,12 @@
   new MutationObserver(ms=>{ if(ms.every(lvOwn)) return; fixSoon(); }).observe(document.body,{childList:true,subtree:true});
   function fixAll(){ try{ fixJobs(); }catch(e){}  try{ fixSeen(); }catch(e){} try{ fixOrt(); }catch(e){}   try{ fixNav(); }catch(e){} try{ fixProfil(); }catch(e){} try{ fixPartners(); }catch(e){} try{ fixSpot(); }catch(e){} try{ fixProfilStory(); }catch(e){} try{ fixPlayerRk(); }catch(e){} try{ fixNwThumbs(); }catch(e){} }
 
-  /* ---------- Handy: Plus-Knopf unten, Profil aufgeräumt, Einstellungen im Profil ---------- */
+  /* ---------- Handy: Nachrichten unten, Profil aufgeräumt, Einstellungen im Profil ---------- */
   function fixNav(){
     const bar=document.querySelector('nav.fixed.bottom-0 .flex.justify-around'); if(!bar) return;
-    let pl=bar.querySelector('.bn-plus');
-    if(!pl){ const feedA=bar.querySelector('a[href="#feed"]'); bar.insertAdjacentHTML('beforeend',`<a href="#create" class="p-2 bn-plus" onclick="S.cmode='beitrag'" aria-label="Beitrag posten"><span class="bn-pl"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span></a>`); pl=bar.querySelector('.bn-plus'); const prof=bar.querySelector('a[href="#profile"]'); if(prof) bar.insertBefore(pl,prof); }
-    pl.classList.toggle('on', route()==='create');
+    let pl=bar.querySelector('.bn-msg');
+    if(!pl){ bar.insertAdjacentHTML('beforeend',`<a href="#${S.user?'messages':'login'}" class="p-2 bn-msg ${S.user?'':'opacity-30'}" aria-label="Nachrichten"><span>${ic('chat')}</span></a>`); pl=bar.querySelector('.bn-msg'); const prof=bar.querySelector('a[href="#profile"]'); if(prof) bar.insertBefore(pl,prof); try{ markMsgs(); }catch(e){} }
+    pl.firstElementChild.classList.toggle('icon-on', route()==='messages');
     let sr=bar.querySelector('.bn-search');
     if(!sr){ bar.insertAdjacentHTML('beforeend',`<a href="#search" class="p-2 bn-search" aria-label="Suche"><span>${ic('search')}</span></a>`); sr=bar.querySelector('.bn-search'); }
     const prof=bar.querySelector('a[href="#profile"],a[href="#login"]:last-child'); if(prof && sr.nextElementSibling!==prof) bar.insertBefore(sr,prof);
@@ -350,6 +350,14 @@
   function colorsIn(str){ const out=[]; String(str||'').replace(/#([0-9a-f]{3,8})\b/gi,(m,h)=>{ if(h.length===3) h=h.split('').map(c=>c+c).join(''); out.push([parseInt(h.slice(0,2),16),parseInt(h.slice(2,4),16),parseInt(h.slice(4,6),16)]); }).replace(/rgba?\(([^)]+)\)/g,(m,a)=>{ const p=a.split(/[ ,/]+/).map(parseFloat); if(p.length>=3&&!(p[3]===0)) out.push(p.slice(0,3)); }); return out; }
   function setTone(box,light){ box.classList.toggle('st-hell',!!light); box.classList.toggle('st-dunkel',!light); }
   function stTone(box,hd){
+    const it=(()=>{ try{ return S.st[S.sv.g].items[S.sv.i]; }catch(e){ return null; } })()||{};
+    box.classList.remove('st-schleier');
+    if(it.medaille||it.abzeichen) return setTone(box,false);   // Bühne für Medaillen und Abzeichen ist immer dunkel
+    if(!it.media_url){   // Vorlage oder Farbe: Die Vorlage weiß selbst, ob sie hell oder dunkel ist
+      const v=it.vorlage&&TPLS.find(x=>x.id===it.vorlage);
+      if(v){ const c=colorsIn(v.c)[0]; return setTone(box, !!c&&lum(...c)<.4); }
+      if(!it.vorlage) return setTone(box, it.farbe===2);
+    }
     const media=box.querySelector('.absolute.inset-0 img, .absolute.inset-0 video');
     const hr=hd.getBoundingClientRect(), br=box.getBoundingClientRect();
     const fromBg = () => { // Hintergrund an der Stelle der Kopfzeile
@@ -363,17 +371,18 @@
       const nw=media.naturalWidth, nh=media.naturalHeight; if(!nw||!nh) return fromBg();
       const sc=Math.min(br.width/nw, br.height/nh), dw=nw*sc, dh=nh*sc, dx=br.left+(br.width-dw)/2, dy=br.top+(br.height-dh)/2;
       const top=Math.max(hr.top,dy), bot=Math.min(hr.bottom,dy+dh), share=Math.max(0,bot-top)/Math.max(1,hr.height);
-      if(share<.25) return setTone(box,false); // Kopfzeile liegt (fast) nur auf dem schwarzen Rand
+      if(share<.02) return setTone(box,false); // Kopfzeile liegt (fast) nur auf dem schwarzen Rand
       const im=new Image(); im.crossOrigin='anonymous';
       im.onload=()=>{ try{ const c=document.createElement('canvas'); c.width=64; c.height=16; const x=c.getContext('2d');
           const sy=(top-dy)/sc, sh=Math.max(1,(bot-top)/sc), sx=Math.max(0,(hr.left-dx)/sc), sw=Math.max(1,Math.min(nw-sx,hr.width/sc));
           x.drawImage(im,sx,sy,sw,sh,0,0,64,16); const d=x.getImageData(0,0,64,16).data; let L=0,n=0; for(let k=0;k<d.length;k+=4){ L+=lum(d[k],d[k+1],d[k+2]); n++; }
-          setTone(box, (L/n)*share>.42); }catch(e){ setTone(box,false); } };
-      im.onerror=()=>setTone(box,false);
+          const l=[]; for(let k=0;k<d.length;k+=4) l.push(lum(d[k],d[k+1],d[k+2])); l.sort((a,b)=>a-b);
+          const breit=dx<=hr.left+1&&dx+dw>=hr.right-1, hell=breit&&share>.95&&l[Math.floor(l.length*.05)]>.32; setTone(box,hell); box.classList.toggle('st-schleier',!hell&&l[Math.floor(l.length*.95)]>.18); }catch(e){ setTone(box,false); box.classList.add('st-schleier'); } };
+      im.onerror=()=>{ setTone(box,false); box.classList.add('st-schleier'); };
       im.src=media.currentSrc||media.src; if(im.complete&&im.naturalWidth) im.onload();
     };
     if(media.complete) go(); else media.addEventListener('load',go,{once:true});
-    function sampleEl(v){ const c=document.createElement('canvas'); c.width=32; c.height=8; const x=c.getContext('2d'); const run=()=>{ try{ x.drawImage(v,0,0,v.videoWidth,v.videoHeight*.15,0,0,32,8); const d=x.getImageData(0,0,32,8).data; let L=0,n=0; for(let k=0;k<d.length;k+=4){ L+=lum(d[k],d[k+1],d[k+2]); n++; } setTone(box,L/n>.42); }catch(e){ setTone(box,false); } }; if(v.readyState>=2) run(); else v.addEventListener('loadeddata',run,{once:true}); }
+    function sampleEl(v){ const c=document.createElement('canvas'); c.width=32; c.height=8; const x=c.getContext('2d'); const run=()=>{ try{ x.drawImage(v,0,0,v.videoWidth,v.videoHeight*.15,0,0,32,8); const d=x.getImageData(0,0,32,8).data; let L=0,n=0; for(let k=0;k<d.length;k+=4){ L+=lum(d[k],d[k+1],d[k+2]); n++; } setTone(box,false); box.classList.add('st-schleier'); }catch(e){ setTone(box,false); box.classList.add('st-schleier'); } }; if(v.readyState>=2) run(); else v.addEventListener('loadeddata',run,{once:true}); }
   }
   function stHold(box){
     const nav=[...box.querySelectorAll(':scope > .absolute.inset-x-0.flex')].find(d=>d.querySelector('[onclick*="stNext"]')); if(!nav) return;
@@ -1852,9 +1861,9 @@ try{ if(typeof MB_ST!=='undefined' && !MB_ST.vergeben) MB_ST.vergeben=['Geschlos
   /* ---------- Forum: Kategorie „Sonstiges“ ---------- */
   try{ if(typeof FCATS!=='undefined' && !FCATS.some(g=>g[1].some(c=>c[1]==='Sonstiges'))) FCATS.push(['Sonstiges',[['<svg class="ci"><use href="#i-idee"/></svg>','Sonstiges',0]]]); }catch(e){}
 
-  /* ---------- Handy: Nachrichten-Symbol oben neben der Glocke ---------- */
+  /* ---------- Handy: Plus oben neben der Glocke (r89, Nachrichten sind jetzt unten) ---------- */
   try{ const _sh=shell; shell=function(){ let h=_sh.apply(this,arguments);
-    if(typeof h==='string' && S.user && h.indexOf('id="hdrmsg"')<0) h=h.replace('<a href="#notifications">',`<a href="#messages" id="hdrmsg" aria-label="Nachrichten">${ic('chat')}</a><a href="#notifications">`);
+    if(typeof h==='string' && S.user && h.indexOf('id="hdrplus"')<0) h=h.replace('<a href="#notifications">',`<a href="#create" id="hdrplus" onclick="S.cmode='beitrag'" aria-label="Beitrag posten"><span class="icbox"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span></a><a href="#notifications">`);
     setTimeout(()=>{ try{ markBell(); }catch(e){} },0);
     return h; }; }catch(e){}
 
@@ -1971,7 +1980,7 @@ try{ if(typeof MB_ST!=='undefined' && !MB_ST.vergeben) MB_ST.vergeben=['Geschlos
   { let n=0; const t=setInterval(()=>{ n++; if(S.member){ clearInterval(t); try{ if('Notification' in window&&Notification.permission==='granted') pushSub(false).catch(()=>{}); }catch(e){} } else if(n>60) clearInterval(t); },1000); }
   try{ navigator.serviceWorker&&navigator.serviceWorker.addEventListener('message',ev=>{ const d=ev.data||{}; if(d.ch==='open'&&d.url){ try{ const u=new URL(d.url,location.origin); if(u.hash) location.hash=u.hash; }catch(e){} } }); }catch(e){}
   // Hinweis-Text in den Einstellungen anpassen, wenn Mitteilungen schon an sind
-  try{ const _nc=notifCard; notifCard=function(){ let h=_nc.apply(this,arguments); if('Notification' in window&&Notification.permission==='granted'&&!(isIOS&&!standalone())) h=h.replace('Mitteilungen auf diesem Gerät erlauben','Mitteilungen auf diesem Gerät sind an · neu verbinden'); else if(isIOS&&!standalone()) h=h.replace('Mitteilungen auf diesem Gerät erlauben','Mitteilungen aufs iPhone einrichten'); return h; }; }catch(e){}
+  try{ const _nc=notifCard; notifCard=function(){ let h=_nc.apply(this,arguments); if(window.Notification&&Notification.permission==='granted'&&!(isIOS&&!standalone())) h=h.replace('Mitteilungen auf diesem Gerät erlauben','Mitteilungen auf diesem Gerät sind an · neu verbinden'); else if(isIOS&&!standalone()) h=h.replace('Mitteilungen auf diesem Gerät erlauben','Mitteilungen aufs iPhone einrichten'); return h; }; }catch(e){}
 
   /* ---------- Jobbörse am PC: breite Übersicht, Klick öffnet den Job im Fenster ---------- */
   const wide=()=>innerWidth>=768;
@@ -3979,4 +3988,12 @@ html,body{-webkit-tap-highlight-color:transparent}
 
   const _rd88=render; render=function(){ const r=_rd88.apply(this,arguments); try{ if(S.setSub==='cv') bilder(); }catch(e){} return r; };
   try{ if(route()==='einstellungen') render(); }catch(e){}
+})();
+
+/* r89: In der App reicht für das Admin-Konto das Passwort. Der zweite Code gilt nur für die Zentrale (salesplace-runde89-zentrale-sicher.sql). */
+(function(){
+  if(window.R89) return; window.R89=1;
+  const _r=rpc; rpc=async function(fn){
+    if(fn==='is_admin'){ try{ return (await _r('admin_konto'))===true; }catch(e){} }   // vor der SQL gibt es admin_konto noch nicht: dann wie bisher
+    return _r.apply(this,arguments); };
 })();
