@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Du bist dabei – Salesplace</title>
+<meta name="description" content="Das Netzwerk für Closer, Setter und Vertriebler mit Feed, Jobs, Forum und Live-Calls">
+<meta name="robots" content="noindex">
+<link rel="canonical" href="https://www.salesplace.de/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Salesplace">
+<meta property="og:locale" content="de_DE">
+<meta property="og:url" content="https://www.salesplace.de/">
+<meta property="og:title" content="Salesplace: Scrollen wie früher">
+<meta property="og:description" content="Das Netzwerk für Closer, Setter und Vertriebler mit Feed, Jobs, Forum und Live-Calls">
+<meta property="og:image" content="https://www.salesplace.de/assets/start/vorschau.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#F2F4F1">
+<link rel="icon" href="/icon-192.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="/assets/fonts/fonts.css">
+<style>
+:root{--paper:#F2F4F1;--ink:#0E1A2B;--ink2:#4A5568;--rule:#D5DAD3;--deal:#087A4B;--nt:#C9D3E3;--mint:#7FD1A8}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{font-family:Archivo,system-ui,sans-serif;color:var(--ink);background:var(--paper);line-height:1.5;-webkit-font-smoothing:antialiased;overflow-x:clip}
+img{display:block;max-width:100%}
+a{color:inherit}
+:focus-visible{outline:3px solid #1F3FBF;outline-offset:3px;border-radius:6px}
+.atem :focus-visible{outline-color:#fff}
+.w{max-width:1160px;margin:0 auto}
+header{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:18px 22px}
+header>span{font-size:14px;color:var(--ink2)}
+.logo{display:inline-flex;align-items:baseline;line-height:1;text-decoration:none}
+.logo i{font:400 30px Parisienne,cursive;margin-right:2px}
+.logo b{font:400 31px "Bebas Neue",sans-serif}
+h1{font-size:46px;line-height:1.02;letter-spacing:-.035em;font-weight:800;overflow-wrap:anywhere}
+h2{font-size:42px;line-height:1.03;letter-spacing:-.035em;font-weight:800;text-wrap:balance}
+p{font-size:18.5px;line-height:1.55;text-wrap:pretty}
+.lead{color:var(--ink2);margin:14px 0 24px}
+.hero{padding:18px 22px 44px}
+.share{background:#fff;border:1px solid var(--rule);border-radius:20px;padding:20px;box-shadow:0 18px 40px -22px rgba(14,26,43,.35)}
+.share h2{font-size:22px;letter-spacing:-.02em;line-height:1.2}
+.share>p{font-size:15.5px;color:var(--ink2);margin:6px 0 16px}
+.share>img{width:100%;height:auto;border-radius:12px;margin-bottom:16px}
+.btn{display:flex;align-items:center;justify-content:center;gap:11px;border:0;border-radius:12px;padding:17px 18px;font:700 18px/1.4 Archivo,system-ui,sans-serif;width:100%;text-decoration:none;cursor:pointer;touch-action:manipulation}
+.btn+.btn{margin-top:10px}
+.btn svg{width:25px;height:25px;flex:none}
+.wa{background:#25D366;color:#06230F}.ig{background:var(--ink);color:#fff}
+.app{background:var(--deal);color:#fff}
+.btn:active{transform:translateY(1px)}
+@media(hover:hover){.wa:hover{background:#1fc45d}.ig:hover{background:#1b2c46}.app:hover{background:#06603B}}
+.copy{display:block;margin:6px auto 0;background:none;border:0;color:inherit;font:600 15px/1.4 Archivo,system-ui,sans-serif;padding:12px 14px;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.info{font-size:15px;line-height:1.45;text-align:center;color:var(--ink2)}
+.info:not(:empty){margin-top:4px;padding-bottom:4px}
+.info a{color:var(--deal);font-weight:600}
+.frueh{background:#fff;padding:60px 22px}
+.frueh .t{margin-top:24px}.frueh .t p+p{margin-top:18px}
+.frueh .t p:last-child{font-weight:700;font-size:21px;line-height:1.4}
+.el{width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;object-position:50% 22%;border-radius:20px;margin-bottom:30px}
+.feed{padding:64px 0 60px;overflow:hidden}
+.feed .x{padding:0 22px}.feed .x p{margin-top:16px;color:var(--ink2)}
+.strip{display:flex;gap:18px;margin-top:34px;padding:0 22px 40px;overflow-x:auto;scroll-snap-type:x proximity;scroll-padding-left:22px;scrollbar-width:none;list-style:none}
+.strip::-webkit-scrollbar{display:none}
+.ph{flex:0 0 278px;border:7px solid #0a0f18;border-radius:38px;overflow:hidden;background:#fff;box-shadow:0 24px 50px -18px rgba(14,26,43,.45);scroll-snap-align:start}
+.ph img{width:100%;height:auto}
+.klein{font-size:13px;color:var(--ink2);padding:0 22px}
+.atem{background:var(--ink);color:#fff;padding:70px 22px 72px;text-align:center}
+.kreis{width:250px;height:250px;margin:0 auto 44px;display:grid;place-items:center;font-size:23px;font-weight:700;position:relative}
+.kreis::before{content:"";position:absolute;inset:0;border-radius:50%;border:1.5px solid var(--mint);box-shadow:0 0 70px rgba(8,122,75,.5),inset 0 0 50px rgba(8,122,75,.35)}
+.kreis.an::before{animation:atmen 10s ease-in-out infinite}
+@keyframes atmen{0%,100%{transform:scale(.7)}40%,50%{transform:scale(1)}}
+.kreis span{position:relative}
+.atem p{color:var(--nt);margin:18px auto 0;max-width:33em}
+.zeit{display:flex;justify-content:center;gap:10px;margin-top:40px}
+.zeit button{background:none;color:#fff;border:1px solid #3a4d6c;border-radius:12px;padding:13px 18px;font:700 17px/1.4 Archivo,system-ui,sans-serif;cursor:pointer}
+.zeit button[aria-pressed=true]{background:var(--mint);color:#06231a;border-color:var(--mint)}
+.atem .k{font-size:16px;margin-top:16px;min-height:3.1em}
+.bild{width:100%;height:330px;object-fit:cover;object-position:50% 60%}
+.frei .t{padding:46px 22px 20px}.frei .t p{margin-top:18px}
+.frei .sig{font:400 62px/1 "Herr Von Muellerhoff",cursive;margin-top:26px}
+.frei .wer{font-size:15px;color:var(--ink2);margin-top:6px}
+.end{padding:44px 22px 64px}.end h2{font-size:34px}.end .lead{margin-bottom:24px}
+.wu{background:var(--ink);color:#fff;padding:56px 22px 60px}
+.wu :focus-visible{outline-color:#fff}
+.wu img{width:148px;height:148px;margin-bottom:22px}
+.wu p{color:var(--nt);margin-top:14px}
+.wu form{margin-top:26px}
+.wu label{display:block;font-weight:700;font-size:17px;margin-bottom:8px}
+.wu textarea{display:block;width:100%;min-height:140px;resize:vertical;border:0;border-radius:12px;padding:15px 16px;font:400 17px/1.45 Archivo,system-ui,sans-serif;color:var(--ink);background:#fff;margin-bottom:12px}
+.wu .btn{background:var(--mint);color:#06231a}.wu .btn:disabled{opacity:.6;cursor:default}
+.wu .fehl{color:#FFC9BF;font-size:16px;min-height:1.5em;margin-top:10px}
+.wu .da{text-align:center;max-width:620px;margin:0 auto}.wu .da img{width:220px;height:220px;margin:0 auto 26px}.wu .da .btn{max-width:360px;margin:26px auto 0}
+.wu .da:focus{outline:none}
+footer{border-top:1px solid var(--rule);padding:22px;font-size:14px;color:var(--ink2);text-align:center}
+footer a{display:inline-block;padding:8px 10px}
+[hidden]{display:none!important}
+@media(max-width:350px){h1,h2{font-size:36px}.zeit button{padding:13px 12px}.kreis{width:220px;height:220px}}
+@media(min-width:900px){
+ header{padding:26px 0}h1{font-size:76px}h2{font-size:66px}p{font-size:20px}
+ .hero{display:grid;grid-template-columns:1fr 440px;gap:70px;align-items:center;padding:36px 0 84px}
+ .wu{padding:96px 0}.wu .g{display:grid;grid-template-columns:1fr 440px;gap:70px;align-items:center}.wu h2{font-size:56px}.wu form{margin:0}.wu img{width:176px;height:176px}
+ .frueh{padding:110px 0}.frueh .w{display:grid;grid-template-columns:430px 1fr;gap:80px;align-items:center}.el{aspect-ratio:4/5;margin:0}.frueh h2{font-size:56px}
+ .feed{padding:110px 0 80px}.feed .x{padding:0;display:grid;grid-template-columns:1fr 1fr;gap:70px;align-items:end}
+ .strip{gap:26px;padding:0 0 106px;margin-top:60px;justify-content:center;overflow:visible}.ph{flex-basis:270px}.ph:nth-child(even){position:relative;top:56px}.klein{padding:0}
+ .atem{padding:120px 0}.kreis{width:330px;height:330px;margin-bottom:60px;font-size:28px}.atem .k{min-height:0}
+ .frei{display:grid;grid-template-columns:1fr 1fr}.bild{height:100%;min-height:640px}.frei .t{padding:110px 80px;max-width:660px}.frei h2{font-size:52px}
+ .end{padding:90px 0 110px}.end .w{display:grid;grid-template-columns:1fr 440px;gap:70px;align-items:center}.end h2{font-size:50px}.end .lead{margin-bottom:0}
+}
+@media(min-width:900px) and (max-width:1220px){.w,.feed .x{padding:0 32px}.hero{padding-left:32px;padding-right:32px;gap:44px;grid-template-columns:1fr 400px}header{padding-left:32px;padding-right:32px}h1{font-size:62px}.hero.w,.w .hero{padding-left:0;padding-right:0}.w>header{padding-left:0;padding-right:0}.strip{padding-left:32px;padding-right:32px;gap:18px}.ph{flex:0 1 250px}.frueh .w{grid-template-columns:360px 1fr;gap:50px}.frei .t{padding:80px 44px}.end .w,.wu .g{grid-template-columns:1fr 400px;gap:44px}}
+@media(prefers-reduced-motion:reduce){.kreis.an::before{animation:none}}
+</style>
+</head>
+<body>
+<div class="w">
+  <header><a class="logo" href="/" aria-label="Salesplace, zur Startseite"><i>sales</i><b>PLACE</b></a><span id="kopf">Start: 3. Januar, 19 Uhr</span></header>
+  <main class="hero">
+    <div><h1 id="h1">Schön, dass du da bist.</h1><p class="lead" id="lead">Salesplace ist das Netzwerk für Closer, Setter und Vertriebler. <a href="/#vertrag">Sichere dir deinen Platz.</a></p></div>
+    <div class="share"><h2>Wen willst du dabeihaben?</h2><p id="sh-p">Die ersten 250 sind ein Jahr gratis dabei. Schick den Link an Leute, die du gern im Feed hättest.</p>
+      <img src="/assets/start/vorschau.jpg" width="1200" height="630" alt="So sieht der Link aus, wenn du ihn teilst: Scrollen wie früher. Mit Leuten aus dem Vertrieb.">
+      <div data-teilen></div></div>
+  </main>
+</div>
+<section class="wu" id="wu" hidden><div class="w">
+  <div class="g" id="wu-g"><div><img src="/assets/start/helping-hand.png" width="420" height="420" alt="Abzeichen Helping Hand"><h2>Was wünschst du dir von Salesplace?</h2><p>Wir bauen gerade die Social-Media-Plattform für Vertriebler. Sag uns, was sie können muss, damit du gern vorbeischaust.</p><p>Setzen wir deinen Wunsch um, bekommst du zum Start das Abzeichen „Helping Hand“ in dein Profil.</p></div>
+    <form id="wu-f" novalidate><label for="wu-t">Dein Wunsch</label><textarea id="wu-t" maxlength="1000" placeholder="Ich wünsche mir …" aria-describedby="wu-e"></textarea><button class="btn" id="wu-b">Wunsch abschicken</button><p class="fehl" id="wu-e" role="alert"></p></form></div>
+  <div class="da" id="wu-d" tabindex="-1" hidden><img src="/assets/start/helping-hand.png" width="420" height="420" alt="Abzeichen Helping Hand"><h2 id="wu-h">Danke.</h2><p>Dein Wunsch ist angekommen und wir schauen ihn uns an. Setzen wir ihn um, wartet zum Start das Abzeichen „Helping Hand“ in deinem Profil auf dich.</p><button class="btn" id="wu-n" type="button">Noch einen Wunsch schicken</button></div>
+</div></section>
+<section class="frueh"><div class="w"><img class="el" src="/assets/start/elias.jpg" width="860" height="860" alt="Elias, Gründer von Salesplace"><div><h2>Weißt du noch, wie Social Media früher war?</h2><div class="t"><p>Du hast kurz reingeschaut und gesehen, was deine Leute machen. Ein Urlaub, ein Abendessen, ein verwackeltes Selfie. Dann warst du durch und hast das Handy weggelegt.</p><p>Heute willst du nur kurz schauen, und eine Stunde später bist du immer noch da. Tanzvideos, Influencer, lauter Fremde. Von deinen Leuten hast du nichts gesehen.</p><p>Ich wollte das Alte zurück. Deshalb baue ich Salesplace.</p></div></div></div></section>
+<section class="feed"><div class="w x"><h2>Scrollen wie früher.</h2><p>Der Sonntag auf dem Balkon, die Woche im Schnee, Pasta mit der Schwester. Im Feed siehst du echtes Leben von Leuten, die denselben Job machen wie du. Manchmal ist auch ein Abschluss dabei.</p></div>
+  <ul class="strip" tabindex="0" aria-label="Beispielansichten aus der App">
+    <li class="ph"><img src="/assets/start/feed-balkon.jpg" width="580" height="1255" loading="lazy" alt="Beitrag im Feed: Frühstück auf dem Balkon"></li>
+    <li class="ph"><img src="/assets/start/feed-ski.jpg" width="580" height="1255" loading="lazy" alt="Beitrag im Feed: Selfie im Skilift"></li>
+    <li class="ph"><img src="/assets/start/feed-pasta.jpg" width="580" height="1255" loading="lazy" alt="Beitrag im Feed: Pasta-Abend mit der Schwester"></li>
+    <li class="ph"><img src="/assets/start/feed-pool.jpg" width="580" height="1255" loading="lazy" alt="Beitrag im Feed: Urlaub am Pool"></li>
+  </ul>
+  <div class="w"><p class="klein">Beispielansichten aus der App</p></div></section>
+<section class="atem"><div class="w"><div class="kreis" id="kreis" aria-hidden="true"><span id="phase">Einatmen</span></div><h2>Nach 5 Minuten atmest du durch.</h2><p>Andere Apps wollen, dass du nie aufhörst. Salesplace hält die Reels nach 5 Minuten an. Dann kommen 30 Sekunden nur für dich: einatmen, halten, ausatmen.</p>
+  <div class="zeit" role="group" aria-label="Timer für die Reels"><button type="button" aria-pressed="false">5 Min.</button><button type="button" aria-pressed="true">10 Min.</button><button type="button" aria-pressed="false">15 Min.</button></div>
+  <p class="k" id="zeit-t" aria-live="polite">Du willst ganz sicher aufhören? Stell den Timer, dann gehen die Reels von selbst aus.</p></div></section>
+<section class="frei"><img class="bild" src="/assets/start/sofa.jpg" loading="lazy" alt=""><div class="t"><h2>Und dann legst du das Handy weg.</h2><p>Das ist meine Vision: ein Ort, an dem du gern vorbeischaust, deine Leute triffst und danach wieder Zeit für dein Leben hast.</p><p>Jobs, Forum und Live-Calls findest du dort auch, wenn du sie brauchst.</p><p class="sig" aria-hidden="true">Elias</p><p class="wer">Elias, Gründer von Salesplace</p></div></section>
+<section class="end"><div class="w"><div><h2 id="e-h">Am 3. Januar geht es los.</h2><p class="lead" id="e-p">Du bekommst eine Mail von uns, tippst auf „Login“ und wählst dein Passwort. Bis dahin: Hol deine Leute dazu.</p></div><div><a class="btn app" id="e-app" href="/app" hidden>Zur App</a><div data-teilen></div></div></div></section>
+<footer><a href="/#impressum">Impressum</a><a href="/#datenschutz">Datenschutz</a><a href="/#agb">AGB</a></footer>
+<script>
+(function(){
+  var $=function(i){return document.getElementById(i)}, LINK='https://www.salesplace.de', BILD='/assets/start/story.jpg';
+  var IWA='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 20.5l1.3-4.4A8.6 8.6 0 1 1 8 19.3z"/><path d="M9 8.3c-.6 3 3.6 7 6.7 6.6l.6-1.7-2-1-.9.9c-1-.4-1.9-1.3-2.3-2.3l.9-.9-1-2z" fill="currentColor" stroke="none"/></svg>',
+      IIG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="16.8" cy="7.2" r="1" fill="currentColor"/></svg>';
+  var MON=['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
+  var tag='3. Januar', live=Date.now()>=Date.parse('2027-01-03T19:00:00+01:00'), voll=false, ich=null;
+  /* Vorname und Plan kommen von der Bestätigung auf der Startseite, nur in diesem Tab. Sie stehen nie in der Adresse. */
+  try{ ich=JSON.parse(sessionStorage.getItem('sp_dabei')||'null'); }catch(e){}
+  /* Aus der Willkommensmail kommt der Schlüssel zum Wünschen hinter dem #. Er wird sofort aus der Adresse genommen. */
+  var WU=/^[1-9]\d{0,14}\.[A-Za-z0-9_-]{20,128}$/, wu='', mw=/^#wunsch=(.+)$/.exec(location.hash), ausMail=false;
+  if(mw&&WU.test(mw[1])){ wu=mw[1]; ausMail=true; try{ sessionStorage.setItem('sp_wunsch',wu); }catch(e){} history.replaceState(null,'',location.pathname+location.search); }
+  else if(ich&&WU.test(ich.wunsch||'')) wu=ich.wunsch;
+  else try{ var sw=sessionStorage.getItem('sp_wunsch')||''; if(WU.test(sw)) wu=sw; }catch(e){}
+  if(ich&&typeof ich.name==='string'&&ich.name){
+    $('h1').textContent='Du bist dabei, '+ich.name.trim().split(/\s+/)[0].slice(0,40)+'.';
+    $('lead').textContent=ich.abo==='dayone'?'Deine E-Mail ist bestätigt und dein Day-One-Platz ist reserviert. Dein erstes Jahr ist gratis.':'Deine E-Mail ist bestätigt und du stehst auf der Warteliste.';
+  }
+  else if(wu) $('lead').textContent='Du stehst auf der Warteliste. Sag uns, was du dir von Salesplace wünschst.';
+  function gratis(){ return !live&&!voll; }
+  function waText(){ return 'Ich bin jetzt bei Salesplace dabei. Das ist Social Media wie früher, nur mit Leuten aus dem Vertrieb. Und nach 5 Minuten Reels erinnert dich die App an eine Pause 😄\n\n'
+    +(gratis()?'Am '+tag+' geht es los und die ersten 250 sind ein Jahr gratis dabei. Hol dir auch einen Platz:':live?'Schau es dir an:':'Am '+tag+' geht es los. Hol dir auch einen Platz:')+'\n'+LINK; }
+  document.querySelectorAll('[data-teilen]').forEach(function(b){
+    b.innerHTML='<a class="btn wa" target="_blank" rel="noopener">'+IWA+'Per WhatsApp teilen</a><button class="btn ig" type="button">'+IIG+'In Instagram teilen</button><button class="copy" type="button">Link kopieren</button><p class="info" role="status"></p>';
+    var info=b.querySelector('.info');
+    b.querySelector('.ig').addEventListener('click',function(){ insta(info); });
+    b.querySelector('.copy').addEventListener('click',function(){ var k=this; kopieren().then(function(ok){ k.textContent=ok?'Link kopiert':'www.salesplace.de'; setTimeout(function(){k.textContent='Link kopieren'},2500); }); });
+  });
+  function zeigen(){
+    document.querySelectorAll('.wa').forEach(function(a){ a.href='https://wa.me/?text='+encodeURIComponent(waText()); });
+    $('kopf').textContent=live?'':'Start: '+tag+', 19 Uhr';
+    $('sh-p').textContent=(gratis()?'Die ersten 250 sind ein Jahr gratis dabei. ':'')+'Schick den Link an Leute, die du gern im Feed hättest.';
+    $('e-h').textContent=live?'Salesplace ist live.':'Am '+tag+' geht es los.';
+    $('e-p').textContent=live?'Tipp in deiner Mail von uns auf „Login“ und wähl dein Passwort. Hast du schon ein Konto, kommst du hier direkt in die App.':'Du bekommst eine Mail von uns, tippst auf „Login“ und wählst dein Passwort. Bis dahin: Hol deine Leute dazu.';
+    $('wu').hidden=live||!wu;   /* nur bis zum Start und nur für Leute von der Warteliste */
+    $('e-app').hidden=!live; $('e-app').style.marginBottom=live?'10px':'';
+  }
+  zeigen();
+
+  /* ---- Link kopieren, auch in älteren Browsern ---- */
+  function alt(){ var t=document.createElement('textarea'); t.value=LINK; t.setAttribute('readonly',''); t.style.cssText='position:fixed;top:0;left:0;opacity:0;font-size:16px'; document.body.appendChild(t); t.select(); t.setSelectionRange(0,99); var ok=false; try{ ok=document.execCommand('copy'); }catch(e){} t.remove(); return ok; }
+  function kopieren(){ if(navigator.clipboard&&navigator.clipboard.writeText) return navigator.clipboard.writeText(LINK).then(function(){return true},alt); return Promise.resolve(alt()); }
+
+  /* ---- Instagram: Story-Bild ins Teilen-Menü geben. Das Bild muss vorher geladen sein, sonst blockt das iPhone. ---- */
+  var datei=null;
+  fetch(BILD).then(function(r){ if(!r.ok) throw 0; return r.blob(); }).then(function(b){ datei=new File([b],'salesplace-story.jpg',{type:'image/jpeg'}); }).catch(function(){});
+  function insta(info){
+    var handy=window.matchMedia&&matchMedia('(pointer:coarse)').matches, kann=false;
+    try{ kann=handy&&datei&&navigator.canShare&&navigator.canShare({files:[datei]}); }catch(e){}
+    var cp=kopieren();
+    if(kann){ info.textContent='Wähl Instagram und dann Story. Der Link ist kopiert, füg ihn als Link-Sticker ein.';
+      navigator.share({files:[datei]}).catch(function(e){ if(e&&e.name==='AbortError') return; laden(info,cp); }); return; }
+    laden(info,cp);
+  }
+  function laden(info,cp){
+    var a=document.createElement('a'); a.href=BILD; a.download='salesplace-story.jpg'; document.body.appendChild(a); a.click(); a.remove();
+    cp.then(function(ok){ info.innerHTML='Das Bild wird gespeichert'+(ok?' und der Link ist kopiert':'')+'. Lade es in deine Instagram-Story und füg '+(ok?'den Link':'www.salesplace.de')+' als Link-Sticker ein. Kein Bild da? <a href="'+BILD+'" target="_blank" rel="noopener">Bild öffnen</a>'; });
+  }
+
+  /* ---- Atemkreis im Takt der App: 4 Sekunden ein, 1 halten, 5 aus. Läuft nur, wenn man ihn sieht. ---- */
+  var ruhig=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches, uhr=0, K=$('kreis');
+  function an(){ if(uhr) return; var t0=Date.now(); K.classList.add('an'); var f=function(){ var c=((Date.now()-t0)/1000)%10, t=c<4?'Einatmen':c<5?'Halten':'Ausatmen'; if($('phase').textContent!==t) $('phase').textContent=t; }; f(); uhr=setInterval(f,100); }
+  function aus(){ clearInterval(uhr); uhr=0; K.classList.remove('an'); }
+  if(!ruhig&&'IntersectionObserver' in window) new IntersectionObserver(function(e){ e[e.length-1].isIntersecting?an():aus(); }).observe(K);
+  var Z=document.querySelectorAll('.zeit button'); Z.forEach(function(b){ b.addEventListener('click',function(){ Z.forEach(function(x){ x.setAttribute('aria-pressed',String(x===b)); }); $('zeit-t').textContent='In der App gehen die Reels dann nach '+parseInt(b.textContent,10)+' Minuten von selbst aus.'; }); });
+
+  /* ---- Wunsch abschicken. Er landet in der Zentrale. ---- */
+  var GR={link:'Dieser Link gilt nicht mehr. Schreib uns deinen Wunsch gern an support@salesplace.de.',laenge:'Schreib bitte mindestens 5 und höchstens 1.000 Zeichen.',limit:'Du kannst höchstens drei Wünsche am Tag schicken. Morgen geht es weiter.',vorbei:'Salesplace ist gestartet. Deinen Vorschlag kannst du jetzt in der App unter „Support“ schicken.'}, TECH='Das hat nicht geklappt. Dein Text ist noch da, bitte versuch es noch einmal.';
+  $('wu-f').addEventListener('submit',function(e){ e.preventDefault(); var b=$('wu-b'), t=$('wu-t'), f=$('wu-e'), x=t.value.trim(); if(b.disabled) return; f.textContent='';
+    if(x.length<5){ f.textContent=GR.laenge; t.focus(); return; }
+    b.disabled=true; b.textContent='Wird abgeschickt …';
+    fetch(FN,{method:'POST',headers:H,body:JSON.stringify({aktion:'wunsch',schluessel:wu,text:x})}).then(function(r){return r.json()}).then(function(j){
+      if(!j||!j.ok){ f.textContent=GR[j&&j.grund]||TECH; return; }
+      var n=ich&&typeof ich.name==='string'?ich.name.trim().split(/\s+/)[0].slice(0,40):''; $('wu-h').textContent=n?'Danke, '+n+'.':'Danke.';
+      t.value=''; $('wu-g').hidden=true; $('wu-d').hidden=false; $('wu-d').focus({preventScroll:true}); $('wu').scrollIntoView({block:'start'});
+    }).catch(function(){ f.textContent=TECH; }).then(function(){ b.disabled=false; b.textContent='Wunsch abschicken'; }); });
+  $('wu-n').addEventListener('click',function(){ $('wu-d').hidden=true; $('wu-g').hidden=false; $('wu-t').focus(); });
+  if(ausMail&&!$('wu').hidden) setTimeout(function(){ $('wu').scrollIntoView({block:'start'}); },60);
+
+  /* ---- Starttermin und freie Plätze aus den Einstellungen der Zentrale. Klappt das nicht, bleiben die Texte oben stehen. ---- */
+  var FN='https://bzcnqggwyfocpbkwqhsy.supabase.co/functions/v1/warteliste', U='https://bzcnqggwyfocpbkwqhsy.supabase.co/rest/v1/', H={apikey:'sb_publishable_97FHvL7dI_g9ueRVwfhE6A_qv07CJ6D','Content-Type':'application/json'};
+  fetch(U+'settings?select=value&key=eq.launch',{headers:H}).then(function(r){return r.json()}).then(function(j){ var m=/^(\d{4})-(\d\d)-(\d\d)$/.exec(j&&j[0]&&j[0].value&&j[0].value.start||''); if(!m) return; tag=(+m[3])+'. '+MON[m[2]-1]; live=Date.now()>=Date.parse(m[0]+'T19:00:00+01:00'); zeigen(); }).catch(function(){});
+  fetch(U+'rpc/waitlist_stats',{method:'POST',headers:H,body:'{}'}).then(function(r){return r.json()}).then(function(j){ if(j&&typeof j.dayone==='number'&&j.dayone>=250){ voll=true; zeigen(); } }).catch(function(){});
+})();
+</script>
+</body>
+</html>

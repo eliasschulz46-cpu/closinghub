@@ -2653,7 +2653,7 @@ try{ if(typeof MB_ST!=='undefined' && !MB_ST.vergeben) MB_ST.vergeben=['Geschlos
     if(t.length<10){ msg('Bitte schreib ein paar Worte mehr (mindestens 10 Zeichen).'); return; }
     b.disabled=true;
     try{ const j=await rpc('ticket_erstellen',{p_kategorie:k,p_text:t});
-      if(!j||!j.ok) throw new Error(j&&j.grund==='limit'?'Du hast heute schon 5 Anfragen geschickt. Bitte schreib uns morgen wieder.':'Senden hat nicht geklappt. Bitte versuch es später noch einmal.');
+      if(!j||!j.ok) throw new Error(j&&j.grund==='limit_vorschlag'?'Du kannst höchstens 3 Vorschläge am Tag schicken. Bitte schick uns den nächsten morgen.':j&&j.grund==='limit'?'Du hast heute schon 5 Anfragen geschickt. Bitte schreib uns morgen wieder.':'Senden hat nicht geklappt. Bitte versuch es später noch einmal.');
       msg('✓ Danke! Deine Anfrage ist bei uns angekommen.'); TK=null; render();
     }catch(e){ b.disabled=false; msg('⚠️ '+e.message); } };
 
@@ -4011,4 +4011,59 @@ html,body{-webkit-tap-highlight-color:transparent}
       else S.loginErr='Dieser Link ist abgelaufen oder wurde schon benutzt. Melde dich an oder lass dir über „Passwort vergessen?“ einen neuen schicken.'; }
     render();
   }catch(e){}
+})();
+
+/* ===== r91 · Login zum Start: Aus der Start-Mail direkt in die App, ohne zweite Bestätigungs-Mail =====
+   Die Function „warteliste“ legt das Konto über den persönlichen Link an. Kennt sie das noch nicht, läuft alles wie bisher. */
+(function(){
+  if(window.R91||typeof inviteView!=='function'||typeof inviteGo!=='function') return; window.R91=1;
+  const $=i=>document.getElementById(i), KNOPF='Zur App'; let schon=false;
+  if(!$('r91css')) document.head.insertAdjacentHTML('beforeend',`<style id="r91css">.r91 .chlogo{font-size:1.9rem}.r91 .input,.r91 .btn-gold{padding:15px 16px;font-size:17px;border-radius:12px}.r91 .btn-gold{border-radius:12px;font-size:18px}.r91 .bz-c{font-size:15px;line-height:1.4;gap:12px;margin:0}.r91 .bz-c input{width:23px;height:23px}.r91 .bz-c button{text-decoration:underline;text-underline-offset:2px}.r91 details summary{cursor:pointer;font-size:14px;padding:6px 0;color:rgb(var(--muted))}</style>`);
+  const _ac=authCall; authCall=async function(path,body){
+    const v=S.invite; if(path!=='signup'||!v||v.st!=='ok'||!body||body.email!==v.email) return _ac.apply(this,arguments);
+    let j=null; schon=false;
+    try{ const r=await fetch(`${SB_URL}/functions/v1/warteliste`,{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:JSON.stringify({aktion:'konto',token:v.token,passwort:body.password,zustimmung:true})}); j=await r.json(); }catch(e){}
+    if(j&&(j.ok||j.grund==='konto')){ schon=!j.ok; return _ac.call(this,'token?grant_type=password',{email:v.email,password:body.password}); }
+    if(j&&j.grund==='passwort') throw new Error('Dieses Passwort ist zu schwach. Nimm mindestens 8 Zeichen, die niemand leicht errät.');
+    if(j&&j.grund==='passwort_lang') throw new Error('Das Passwort ist zu lang. Nimm höchstens 72 Zeichen.');
+    if(j&&j.grund==='link') throw new Error('Dieser Link gilt nicht mehr. Schreib uns an support@salesplace.de, dann helfen wir dir.');
+    return _ac.apply(this,arguments);
+  };
+  const _iv=inviteView; inviteView=function(){ const h=_iv.apply(this,arguments), v=S.invite; if(!v||v.st!=='ok') return h;
+    const d=document.createElement('div'); d.innerHTML=h; const c=d.querySelector('.card'), p=d.querySelector('#ivP'), k=d.querySelector('#su18'); if(!c||!p||!k) return h;
+    c.classList.add('r91'); const l=c.querySelector('h1'); if(l) l.classList.remove('text-center');
+    const t=c.querySelector('.font-serif'); if(t) t.parentNode.outerHTML=`<div><p style="font-size:30px;line-height:1.12;letter-spacing:-.03em;font-weight:800;overflow-wrap:anywhere">Willkommen, ${esc(String(v.name||'').trim().split(/\s+/)[0])}.</p><p class="text-muted" style="font-size:17px;margin-top:12px">Wähle dein Passwort, dann bist du drin.</p></div>`;
+    c.querySelector('input[type=email]').setAttribute('aria-label','Deine E-Mail'); p.setAttribute('aria-label','Passwort, mindestens 8 Zeichen'); d.querySelector('#ivP2').setAttribute('aria-label','Passwort wiederholen'); d.querySelector('#ivErr').setAttribute('role','alert');
+    const pc=d.querySelector('#ivC'); if(pc){ const f=pc.parentNode, x=document.createElement('details'); f.replaceWith(x); x.innerHTML='<summary>Partner-Code eingeben (freiwillig)</summary>'; x.appendChild(f); }
+    const s=k.parentNode.querySelector('span'); if(s) s.innerHTML=`Ich bin mindestens 18 und stimme den <button type="button" onclick="legalOpen('agb')">AGB</button> zu. Die <button type="button" onclick="legalOpen('datenschutz')">Datenschutzerklärung</button> habe ich gelesen.`;
+    d.querySelector('#ivBtn').textContent=KNOPF; return d.innerHTML; };
+  const _ig=inviteGo; inviteGo=async function(){ const er=$('ivErr'), b=$('ivBtn'), k=$('su18'), p=$('ivP'), p2=$('ivP2'), sag=x=>{ if(er) er.textContent=x; };
+    if(!b||b.disabled) return; sag('');
+    if(p&&p.value.length<8){ p.focus(); return sag('Nimm mindestens 8 Zeichen.'); } if(p&&p2&&p.value!==p2.value){ p2.focus(); return sag('Die Passwörter stimmen nicht überein.'); }
+    if(k&&!k.checked){ k.focus(); return sag('Bitte setz das Häkchen. Ohne deine Zustimmung können wir dein Konto nicht anlegen.'); }
+    schon=false; await _ig.apply(this,arguments);
+    const e2=$('ivErr'), b2=$('ivBtn'); if(!S.invite||!e2) return; if(b2) b2.textContent=KNOPF;
+    if(schon&&/falsch/i.test(e2.textContent)) e2.innerHTML='Zu dieser E-Mail gibt es schon ein Konto. Gib dein bisheriges Passwort zweimal ein oder <button type="button" class="underline" onclick="R91_neu(this)">setz es zurück</button>.'; };
+  window.R91_neu=async b=>{ const v=S.invite, e=$('ivErr'); if(!v||b.disabled) return; b.disabled=true;
+    try{ const r=await fetch(`${SB_URL}/auth/v1/recover?redirect_to=${encodeURIComponent(location.origin+location.pathname)}`,{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:JSON.stringify({email:v.email})}); if(!r.ok) throw 0;
+      if(e){ e.style.color='#087A4B'; e.textContent='Der Link ist unterwegs. Wähle dort ein neues Passwort und tipp danach noch einmal auf „Login“ in unserer Mail.'; } }
+    catch(x){ if(e) e.textContent='Das hat nicht geklappt. Bitte warte ein paar Minuten und versuch es noch einmal.'; } };
+  if(S.invite&&S.invite.st==='ok') render();
+})();
+
+
+/* ===== r92 · Absage zu einem Vorschlag: Mitteilung mit Knopf „Weiteren Vorschlag geben“, öffnet Einstellungen → Support ===== */
+(function(){
+  if(window.APLUS_r92||typeof window.APLUS_noteOpen!=='function') return; window.APLUS_r92=1; const _n=window.APLUS_noteOpen;
+  window.APLUS_noteOpen=function(l){ if(String(l||'').replace(/^#+/,'')==='support') return APLUS_vorschlag(); return _n.apply(this,arguments); };
+  window.APLUS_vorschlag=function(){ S.setSub='support'; go('einstellungen'); setTimeout(()=>{ const k=document.getElementById('supK'), t=document.getElementById('supT'); if(!k||!t||t.value) return; k.value='Verbesserungsvorschlag'; t.scrollIntoView({block:'center'}); t.focus({preventScroll:true}); },80); };
+  // salesplace.de/app#support (Push): Support öffnen, sobald angemeldet
+  function hashSup(){ if(String(location.hash||'').replace(/^#+/,'')!=='support') return;
+    try{ history.replaceState(null,'',location.pathname+location.search+'#feed'); }catch(e){}
+    try{ S.route='feed'; render(); }catch(e){}
+    const t0=Date.now(); (function w(){ if(S.member) return APLUS_vorschlag(); if(Date.now()-t0<600000) setTimeout(w,500); })(); }
+  hashSup(); window.addEventListener('hashchange',hashSup);
+  try{ const _nr=notesReal; notesReal=function(){ const h=_nr.apply(this,arguments); if(!Array.isArray(S.notes)||!S.notes.some(n=>n&&n.link==='support')) return h;
+    let i=0; return h.replace(/<a ([^>]*?)class="[^"]*text-sm flex gap-3 items-(?:start|center)[\s\S]*?<\/a>/g,blk=>{ const n=S.notes[i++]; if(!n||n.link!=='support'||!/class="card p-4/.test(blk)) return blk;
+      return `<div class="card p-0" style="${n.gelesen?'':'border-color:#087A4B'}">${blk.replace('class="card p-4','class="p-4 pb-2').replace(/style="(?:border-color:#087A4B)?"/,'')}<div style="padding:0 16px 14px 68px"><button class="btn-gold text-xs" style="padding:9px 14px;border-radius:999px" onclick="APLUS_vorschlag()">Weiteren Vorschlag geben</button></div></div>`; }); }; }catch(e){}
 })();

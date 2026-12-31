@@ -73,7 +73,7 @@
     ['Übersicht',            ['dashboard','mitteilungen']],
     ['Launch & Wachstum',    ['gewinnspiel','affiliate','partner','news','anfragen']],
     ['Community & Feed',     ['live','feedx','mitmachx','marktx','punktex','moderation']],
-    ['Mitglieder & Support', ['member','support']],
+    ['Mitglieder & Support', ['member','vorschlaege','support']],
     ['Geschäft',             ['auftraggeber','rechnungen','laufband']],
     ['System',               ['inhalte','einstellungen']]
   ];
@@ -105,9 +105,9 @@
   /* ---------- Live-Aktualisierung ---------- */
   const fmtReq = r=>({ id:r.id, type:r.typ==='werbung'?'Werbung':r.typ==='sonstiges'?'Sonstiges':'Auftraggeber', name:r.firma ? `${r.firma} · ${r.name}` : r.name, email:r.email, text:r.nachricht||'', at:fmtAt(r.created_at), st:r.status });
   const SRC = [
-    ['wl',   ()=>api('waitlist?select=*&order=created_at.desc'), r=>{ D.waitlist=r.map(w=>({ id:w.id, name:w.name, email:w.email, abo:w.abo, at:w.created_at, quelle:w.quelle||'', token:w.invite_token||null, member:w.member_id||null })); }],
+    ['wl',   ()=>api('waitlist?select=*&order=created_at.desc'), r=>{ D.waitlist=r.map(w=>({ id:w.id, name:w.name, email:w.email, abo:w.abo, at:w.created_at, quelle:w.quelle||'', token:w.invite_token||null, member:w.member_id||null, gemailt:w.eingeladen_at||null })); }],
     ['cr',   ()=>api('contact_requests?select=*&order=created_at.desc'), r=>{ D.requests=r.map(fmtReq); }],
-    ['tix',  ()=>api('tickets?select=*&order=created_at.desc'), r=>{ D.tickets=r.map(t=>({ id:t.id, from:t.from_name, email:t.email, topic:t.topic, prio:t.prio, st:t.status, msgs:t.messages||[] })); }],
+    ['tix',  ()=>api('tickets?select=*&order=created_at.desc'), r=>{ D.tickets=r.filter(t=>t.kategorie!=='Verbesserungsvorschlag'||!t.member_id||t.status==='gelöst').map(t=>({ id:t.id, from:t.from_name, email:t.email, topic:t.topic, prio:t.prio, st:t.status, msgs:t.messages||[] })); }],
     ['inv',  ()=>api('invoices?select=*&order=created_at.desc'), r=>{ D.invoices=r.map(i=>({ id:i.id, no:i.no, date:i.created_at.slice(0,10), cust:i.customer, email:i.email||'', item:i.item, net:+i.net, vat:+i.vat, st:i.status, client_id:i.client_id??null, kA:i.kunde_adresse||null, kL:i.kunde_land||null, kU:i.kunde_ust_id||null, top_lauf:i.top_lauf??null, gesendet_at:i.gesendet_at||null })); }],
     ['ai',   ()=>api('ai_suggestions?select=*&order=created_at.desc'), r=>{ D.ai=r.map(a=>({ id:a.id, area:a.area||'Allgemein', title:a.title, text:a.text||'', why:a.why||'', impact:a.impact||'', st:a.status, t:fmtAt(a.created_at), regel:a.regel||'' })); }],
     ['jobs', ()=>api('jobs?select=*&order=created_at.desc'), r=>{ D.jobs=r; }],
@@ -1803,4 +1803,59 @@
   const warte=setInterval(async()=>{ if(!SESSION||!LOADED||document.querySelector('.modal.open')) return; clearInterval(warte);
     try{ if(sessionStorage.getItem('z89')) return; await laden(); if(M.l.length||document.querySelector('.modal.open')) return; sessionStorage.setItem('z89','1');
       openModal(`<h2 style="margin:0 0 8px">Schütze die Zentrale mit einem zweiten Code</h2><p style="line-height:1.55">Beim Anmelden gibst du dann nach dem Passwort noch einen Code aus deinem Handy ein. Das Einrichten dauert etwa eine Minute.</p><div class="row" style="margin-top:16px;gap:10px"><button class="btn gold-b" onclick="z89Neu()">Jetzt einrichten</button><button class="btn" onclick="closeModal()">Später</button></div>`); }catch(e){} },1500);
+})();
+
+/* ===== r91 · Start-Mail mit Login-Knopf an die Warteliste (Function „warteliste“, Aktion „start“) ===== */
+(function(){
+  if(window.Z91||typeof invCard!=='function') return; window.Z91=1; let laeuft=false;
+  const GR={zugang:'Bitte melde dich neu an.',gesperrt:'Die App ist noch mit dem App-Passwort gesperrt. Schalte die Sperre zuerst aus.',eingabe:'Die Function „warteliste“ ist noch nicht aktualisiert.',technik:'Das hat nicht geklappt. Bitte versuch es noch einmal.'};
+  const ruf=async x=>{ const r=await fetch(`${SB_URL}/functions/v1/warteliste`,{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+await zToken(),'Content-Type':'application/json'},body:JSON.stringify({aktion:'start',...x})}); return r.json(); };
+  const offen=()=>(D.waitlist||[]).filter(w=>!w.member&&!w.gemailt).length, raus=()=>(D.waitlist||[]).filter(w=>w.gemailt).length;
+  const _c=invCard; invCard=function(){ const n=offen(), h=_c.apply(this,arguments), i=h.lastIndexOf('</div>'); if(i<0) return h;
+    return h.slice(0,i)+`<div style="border-top:1px solid var(--line,#D5DAD3);margin-top:16px;padding-top:14px"><b>Start-Mail mit Login-Knopf</b><p class="muted" style="font-size:12.5px;margin:4px 0 10px">Jeder bekommt eine Mail mit seinem persönlichen Link und wählt in der App nur noch sein Passwort. ${raus()?`${raus()} schon verschickt, `:''}${n} noch offen.</p><div class="row" style="flex-wrap:wrap;gap:8px"><button class="btn sm" onclick="z91Test(this)">Testmail an mich</button><button class="btn gold-b sm" onclick="z91Frage()" ${n?'':'disabled'}>Start-Mail verschicken</button></div></div>`+h.slice(i); };
+  window.z91Test=async b=>{ b.disabled=true; try{ const j=await ruf({test:true}); toast(j.ok?'Testmail ist unterwegs an '+j.an:GR[j.grund]||GR.technik); }catch(e){ toast(GR.technik); } b.disabled=false; };
+  window.z91Frage=()=>{ const n=offen(); openModal(`<h2 style="margin:0 0 8px">Start-Mail an ${n} ${n===1?'Person':'Personen'} schicken?</h2><p style="line-height:1.55">Die Mails gehen sofort raus und lassen sich nicht zurückholen. Lass dieses Fenster offen, bis alle verschickt sind.</p><p id="z91s" role="status" style="min-height:1.5em;margin-top:10px"></p><div class="row" style="margin-top:12px;gap:10px"><button class="btn gold-b" id="z91b" onclick="z91Los()">Jetzt verschicken</button><button class="btn" onclick="closeModal()">Abbrechen</button></div>`); };
+  window.z91Los=async()=>{ if(laeuft) return; laeuft=true; const b=$('z91b'), s=x=>{ const e=$('z91s'); if(e) e.textContent=x; }; if(b) b.disabled=true; let ok=0, weg=0, ab=0, grund='';
+    s('Mails werden verschickt …');
+    try{ for(let i=0;i<200;i++){ const j=await ruf({ab}); if(!j.ok){ grund=GR[j.grund]||GR.technik; break; } ok+=j.gesendet; weg+=j.fehler; s(`${ok} verschickt …`); if(j.fertig||!(j.ab>ab)) break; ab=j.ab; } }catch(e){ grund=GR.technik; }
+    laeuft=false; LOADED=false; try{ await render(); }catch(e){}
+    s(`${ok} verschickt.${weg?` Bei ${weg} hat es nicht geklappt, sie bleiben offen. Versuch es später noch einmal.`:''}${grund?' '+grund:''}`); };
+})();
+
+
+/* ===== r92 · Vorschläge aus der App (Support) und von der Warteliste in einer Liste: Haken = umgesetzt (mit „Helping Hand“), X = wird nicht umgesetzt ===== */
+(function(){
+  if(window.Z92||typeof PAGES!=='object'||typeof PAGES.dashboard!=='function') return; const Z=window.Z92={l:null,fehlt:false,at:0,busy:false,nr:0,zu:new Set()};
+  const rpc=(f,b={})=>api('rpc/'+f,{method:'POST',body:b}), key=x=>x.art+'-'+x.id, zahl=()=>(Z.l||[]).length;
+  const wann=t=>new Date(t).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+  const zeile=x=>`<div class="item" id="v92-${esc(key(x))}" style="display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start">
+    <div style="flex:1 1 240px;min-width:0"><div style="white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.5">${esc(x.text)}</div>
+      <div class="muted" style="font-size:12px;margin-top:6px;overflow-wrap:anywhere"><span class="pill ${x.art==='app'?'p-ok':''}">${x.art==='app'?'Mitglied':'Warteliste'}</span> ${esc(x.name||'')}${x.email?` · <a href="mailto:${esc(x.email)}?subject=${encodeURIComponent('Dein Vorschlag für Salesplace')}">${esc(x.email)}</a>`:''} · ${wann(x.at)}</div></div>
+    <div class="row" style="gap:8px;flex:none"><button class="btn sm gold-b" onclick="z92('${esc(key(x))}',true)">✓ Umgesetzt</button><button class="btn sm" onclick="z92('${esc(key(x))}',false)">✕ Nicht umsetzen</button></div></div>`;
+  PAGES.vorschlaege=function(){ if(Z.l===null&&Date.now()-Z.at>15000) laden(true); const l=Z.l;
+    return `<div><h1 class="h1">Vorschläge</h1><p class="sub">Verbesserungsvorschläge aus der App und Wünsche von der Warteliste. Das Älteste steht oben.</p></div>
+      <div class="card" id="v92"><p class="muted" style="font-size:12.5px;margin-bottom:6px"><b>✓ Umgesetzt:</b> Die Person bekommt „Helping Hand“. Von der Warteliste kommt das Abzeichen, sobald das Konto angelegt ist.<br><b>✕ Nicht umsetzen:</b> Die Person bekommt eine Absage als Mitteilung in der App. Von der Warteliste kommt sie, sobald das Konto angelegt ist.</p>
+      ${l===null?`<p class="muted" style="padding:14px 0">${Z.fehlt?'Die Vorschläge lassen sich gerade nicht laden.':'Lädt …'}</p>`:l.length?l.map(zeile).join(''):'<p class="muted" style="padding:14px 0">Gerade ist nichts offen.</p>'}</div>`; };
+  const ruhig=()=>{ const a=document.activeElement; return !document.querySelector('.modal.open')&&!(a&&a.closest&&a.closest('#main')&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)); };
+  const malen=()=>{ drawNav(); if(['vorschlaege','dashboard'].includes(route())&&ruhig()) render(); };
+  async function laden(still){
+    if(Z.busy||!SESSION||!LOADED) return; Z.busy=true; Z.at=Date.now(); const nr=Z.nr, vorher=Z.fehlt;
+    try{ const r=await rpc('vorschlaege_liste'); if(!Array.isArray(r)) Z.fehlt=true; else if(nr===Z.nr){ const alt=Z.l, neu=r.filter(x=>!Z.zu.has(key(x))); Z.fehlt=false;
+        if(JSON.stringify(alt)!==JSON.stringify(neu)){ Z.l=neu; const n=alt?neu.filter(x=>!alt.some(y=>key(y)===key(x))).length:0; if(n&&!still) toast(n===1?'Neuer Vorschlag':n+' neue Vorschläge'); malen(); } } }
+    catch(e){ Z.fehlt=true; } finally{ Z.busy=false; if(Z.fehlt&&!vorher&&Z.l===null&&route()==='vorschlaege') malen(); }
+  }
+  window.z92=async(k,ja)=>{
+    const x=(Z.l||[]).find(y=>key(y)===k); if(!x||x.los) return; const app=x.art==='app';
+    if(!confirm(ja?`Vorschlag von ${x.name||'dieser Person'} als umgesetzt abhaken? ${app||x.konto?'„Helping Hand“ wird sofort vergeben.':'„Helping Hand“ kommt, sobald das Konto angelegt ist.'}`
+      :`${x.name||'Die Person'} bekommt ${app||x.konto?'sofort':'in der App, sobald das Konto angelegt ist,'} die Mitteilung, dass der Vorschlag leider nicht umgesetzt wird. Fortfahren?`)) return;
+    x.los=true; const kn=[...document.querySelectorAll('#v92-'+CSS.escape(k)+' button')]; kn.forEach(b=>b.disabled=true); Z.nr++;
+    try{ const j=await rpc('vorschlag_entscheiden',{p_art:x.art,p_id:x.id,p_ja:ja}); if(!j||(!j.ok&&j.grund!=='weg')) throw 0;
+      Z.nr++; Z.zu.add(k); Z.l=Z.l.filter(y=>key(y)!==k); if(ja) D.hh51=undefined;
+      toast(!j.ok?'Dieser Vorschlag war schon erledigt':!ja?(app||x.konto?'Erledigt. Die Absage ist verschickt':'Erledigt. Die Absage kommt mit dem Konto'):j.abzeichen?'Umgesetzt. Helping Hand ist vergeben':app?'Umgesetzt. Helping Hand war schon da':'Umgesetzt. Helping Hand kommt mit dem Konto'); malen(); }
+    catch(e){ delete x.los; kn.forEach(b=>b.disabled=false); toast('⚠️ Das hat nicht geklappt. Bitte versuch es noch einmal.'); }
+  };
+  { const _d=PAGES.dashboard; PAGES.dashboard=function(){ const h=_d.apply(this,arguments), i=h.indexOf('<div class="grid g4'); if(!zahl()||i<0) return h;
+      return h.slice(0,i)+`<div class="card row between" id="v92d" style="margin-bottom:14px;gap:12px"><b>${zahl()===1?'Ein Vorschlag wartet':zahl()+' Vorschläge warten'} auf dich</b><a class="btn sm gold-b" href="#vorschlaege">Ansehen</a></div>`+h.slice(i); }; }
+  if(!NAV.some(x=>x[0]==='vorschlaege')) NAV.push(['vorschlaege','Vorschläge','spark',()=>zahl()]);
+  setInterval(()=>{ if(!document.hidden&&Date.now()-Z.at>(Z.l===null&&!Z.fehlt?0:30000)) laden(); },2000);
 })();

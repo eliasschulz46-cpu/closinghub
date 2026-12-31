@@ -310,7 +310,7 @@ async function loadAll(){
     api('jobs?select=*&order=created_at.desc').then(r=>{LOADERR.jobs='';return r;}).catch(e=>{LOADERR.jobs=e.message;return [];}),
     api('clients?select=*&order=created_at.desc').then(r=>{LOADERR.clients='';return r;}).catch(e=>{LOADERR.clients=e.message;return [];})
   ]);
-  D.waitlist = wl.map(w=>({ id:w.id, name:w.name, email:w.email, abo:w.abo, at:w.created_at, quelle:w.quelle||'', token:w.invite_token||null, member:w.member_id||null }));
+  D.waitlist = wl.map(w=>({ id:w.id, name:w.name, email:w.email, abo:w.abo, at:w.created_at, quelle:w.quelle||'', token:w.invite_token||null, member:w.member_id||null, gemailt:w.eingeladen_at||null }));
   D.requests = cr.map(r=>({ id:r.id, type:r.typ==='werbung'?'Werbung':r.typ==='sonstiges'?'Sonstiges':'Auftraggeber', name:r.firma ? `${r.firma} · ${r.name}` : r.name, email:r.email, text:r.nachricht||'', at:fmtAt(r.created_at), st:r.status }));
   const S = Object.fromEntries(st.map(x=>[x.key,x.value]));
   const p=S.preise||{}, d1=S.dayone||{}, li=S.limits||{}, h=S.hero||{}; D.recht=S.recht||{}; D.gate=S.app_gate||{}; fxLoad(S); setTimeout(()=>{ mxLoad(); meldLoad(); ptzLoad(); paLoad(); },600); D.markt=(S.markt&&Array.isArray(S.markt.services)&&S.markt.services.length)?S.markt.services:MARKT_DEFAULT.slice();
@@ -319,7 +319,7 @@ async function loadAll(){
     features:{ ...DEFAULT_SETTINGS.features, ...(S.features||{}) } };
   D.ticker = tk.map(t=>({ id:t.id, title:t.title, offer:t.offer, partner:t.partner||'', price:+t.price||0, until:t.until||'', on:t.active, sort:t.sort, link:t.link||'' }));
   D.invoices = inv.map(i=>({ id:i.id, no:i.no, date:i.created_at.slice(0,10), cust:i.customer, email:i.email||'', item:i.item, net:+i.net, vat:+i.vat, st:i.status, client_id:i.client_id??null, kA:i.kunde_adresse||null, kL:i.kunde_land||null, kU:i.kunde_ust_id||null, top_lauf:i.top_lauf??null, gesendet_at:i.gesendet_at||null }));
-  D.tickets = tix.map(t=>({ id:t.id, from:t.from_name, email:t.email, topic:t.topic, prio:t.prio, st:t.status, msgs:t.messages||[] }));
+  D.tickets = tix.filter(t=>t.kategorie!=='Verbesserungsvorschlag'||!t.member_id||t.status==='gelöst').map(t=>({ id:t.id, from:t.from_name, email:t.email, topic:t.topic, prio:t.prio, st:t.status, msgs:t.messages||[] }));
   D.ai = ai.map(a=>({ id:a.id, area:a.area||'Allgemein', title:a.title, text:a.text||'', why:a.why||'', impact:a.impact||'', st:a.status, t:fmtAt(a.created_at) }));
   D.jobs = jb||[]; D.clients = cl||[]; setTimeout(autoPrep,50);
   { const mb=await api('members?select=*&order=created_at.desc').catch(()=>null); D.members=mb; D.proofs = mb===null ? [] : ((await api('member_proofs?select=*&order=created_at.desc').catch(()=>[]))||[]); await mbAutoRise(); }
