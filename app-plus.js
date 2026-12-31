@@ -4148,3 +4148,107 @@ html,body{-webkit-tap-highlight-color:transparent}
     c.insertAdjacentHTML('beforeend',`<div class="card p-4 text-sm space-y-3" id="r93e"><p class="font-semibold">Nutzungsmessung: ${ja?'an':'aus'}</p><p class="text-muted">${ja?'Wir zählen, wie lange und in welchen Bereichen du Salesplace nutzt. Schaltest du sie aus, trennen wir deine bisherigen Zeiten sofort von deinem Konto. Es bleiben nur anonyme Tageswerte.':TEXT} ${MEHR}</p><button type="button" class="btn-ghost w-full a" onclick="R93_antwort(${!ja})">${ja?'Ausschalten':'Zustimmen'}</button></div>`);
     return d.innerHTML; };
 })();
+
+
+/* ===== r95 · Messenger (nur eine Sprachnachricht gleichzeitig, Haken), Moments (Balken, Pause-Zeichen), rechte Spalte ===== */
+(function(){
+  if(window.R95||typeof window.msgsHtml!=='function') return;
+  const $=i=>document.getElementById(i), R=window.R95={el:null,an:false}, ART='audio.chat-aud,video.chat-media';
+  document.addEventListener('play',e=>{ const n=e.target; if(!n.matches||!n.matches(ART)) return;
+    if(R.el&&R.el!==n) R.el.pause(); document.querySelectorAll(ART).forEach(x=>{ if(x!==n&&!x.paused) x.pause(); }); R.el=n; R.an=true; },true);
+  ['pause','ended'].forEach(t=>document.addEventListener(t,e=>{ if(e.target===R.el&&R.el.paused) R.an=false; },true));
+  /* Kommt eine neue Nachricht, zeichnet der Chat neu. Was gerade läuft, spielt dann an derselben Stelle weiter. Chat verlassen: Stopp. */
+  new MutationObserver(()=>{ const a=R.el; if(!a||a.isConnected) return; const lief=R.an, neu=[...document.querySelectorAll(ART)].find(x=>x.src===a.src);
+    if(neu){ neu.replaceWith(a); if(lief){ const p=a.play(); if(p) p.catch(()=>{}); } } else { a.pause(); R.el=null; R.an=false; } }).observe(document.body,{childList:true,subtree:true});
+
+  /* Haken: gesendet = einer, gelesen = zwei, die ineinandergreifen */
+  const H=(b,p)=>`<svg viewBox="0 0 ${b} 11" width="${b}" height="11" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+  const EINS=H(12,'<path d="M1.2 6.1 4.3 9.2 10.8 1.8"/>'), ZWEI=H(17,'<path d="M1.2 6.1 4.3 9.2 10.8 1.8"/><path d="M8.2 8.1 9.3 9.2 15.8 1.8"/>');
+  const _m=window.msgsHtml; window.msgsHtml=function(){ return _m.apply(this,arguments).replace(/<span class="cx-r( on)?" title="(Gelesen|Gesendet)">[\s\S]*?<\/span>/g,(x,on,t)=>`<span class="cx-r${on||''}" role="img" title="${t}" aria-label="${t}">${on?ZWEI:EINS}</span>`); };
+  /* Wird die Seite neu gezeichnet, während ein Chat offen ist (z. B. Nacht-Modus), wurde der Chat leer: gemerkten Stand verwerfen */
+  const _dm=window.drawMsgs; window.drawMsgs=function(scroll){ const c=$('cmc'), l=$('cml'), leer=!!S.cur&&!$('cmlist'); if(c&&c._k&&leer){ c._k=null; c._s=null; } if(l&&l._h&&!l.firstElementChild) l._h=null;
+    const oben=leer&&R.cur===S.cur&&!R.unten&&S.cmsg?R.top:0, letzte=S.cmsg&&S.cmsg.length?S.cmsg[S.cmsg.length-1].id:0;
+    _dm.call(this,scroll&&!(R.cur===S.cur&&!R.unten&&R.letzte===letzte)); R.letzte=letzte; liste(oben); };
+  /* Der Chat steht beim Öffnen ganz unten und bleibt dort, auch wenn Bilder, Audios oder die Tastatur die Höhe nachträglich ändern. Nur wer selbst hochwischt, bleibt oben. */
+  R.unten=true; R.top=0; R.cur=null;
+  const runter=()=>{ const l=$('cmlist'); if(l&&R.unten){ l.scrollTop=l.scrollHeight; R.top=l.scrollTop; R.h=l.scrollHeight; R.ch=l.clientHeight; } };
+  const ro=typeof ResizeObserver==='function'?new ResizeObserver(runter):null;
+  function liste(oben){ const l=$('cmlist'); if(!l){ if(!S.cur) R.cur=null; return; }
+    if(R.cur!==S.cur){ R.cur=S.cur; R.unten=true; }
+    if(l!==R.l||l.firstElementChild!==R.erst||l.childElementCount!==R.anz){ R.l=l; R.erst=l.firstElementChild; R.anz=l.childElementCount; l.onscroll=null;
+      if(ro){ ro.disconnect(); ro.observe(l); [...l.children].forEach(x=>ro.observe(x)); } }
+    if(oben) l.scrollTop=R.top=oben; else if(!R.unten&&l.scrollHeight-l.scrollTop-l.clientHeight<4) R.unten=true;
+    R.h=l.scrollHeight; R.ch=l.clientHeight; l.dataset.atBottom=R.unten?'1':'0'; runter(); }
+  document.addEventListener('scroll',e=>{ const l=e.target; if(!l||l.id!=='cmlist') return; const y=l.scrollTop, rest=l.scrollHeight-y-l.clientHeight;
+    if(rest<40) R.unten=true; else if(y<R.top-1&&l.scrollHeight===R.h&&l.clientHeight===R.ch) R.unten=false;
+    R.top=y; R.h=l.scrollHeight; R.ch=l.clientHeight; l.dataset.atBottom=R.unten?'1':'0'; },true);
+
+  /* Chat-Kopf: Tipp auf Bild oder Name öffnet das Profil, auch bei Partnern und bei ganz neuen Chats */
+  if(typeof startChat==='function'){ const _sc=startChat; startChat=function(mid){ R.neuMid=+mid||0; return _sc.apply(this,arguments); }; }
+  { const _ch=window.convHead; window.convHead=function(){ const h=_ch.apply(this,arguments); if(!h||h.mid||h.auftraggeber||h.partner||!R.neuMid||S.cur!=='m'+S.newChat) return h;
+      const p=S.mp&&S.mp.p&&+S.mp.p.id===R.neuMid?S.mp.p:null; return Object.assign({},h,{mid:R.neuMid},p?{name:p.name,av:p.avatar_url,rang:p.rang}:{}); }; }
+  { const _cv=window.convHtml; window.convHtml=function(){ const h=_cv.apply(this,arguments); if(!S.cur||S.cur[0]!=='p') return h; const p=(PARTNERS||[]).find(x=>'p'+x.pid===S.cur), m=p&&+p.mid;
+      const w=m?`openProfile(${m})`:"go('partner')"; return h.replace('<span class="cx-av sm pt "',()=>`<span class="cx-av sm pt cursor-pointer" onclick="${w}"`).replace('<span class="flex-1 min-w-0 "',()=>`<span class="flex-1 min-w-0 cursor-pointer" onclick="${w}"`); }; }
+
+  /* Wisch am unteren Balken öffnet die Nachrichten. Bricht das iPhone den Wisch ab (Entsperren, App-Wechsel), darf er nicht beim nächsten Tipp nachwirken. */
+  const griffWeg=()=>{ try{ hY=null; }catch(e){} };
+  document.addEventListener('touchstart',griffWeg,{capture:true,passive:true}); document.addEventListener('touchcancel',griffWeg,true);
+  ['pagehide','pageshow','blur'].forEach(t=>window.addEventListener(t,griffWeg)); document.addEventListener('visibilitychange',griffWeg);
+
+  /* Symbole oben und unten: ein Tipp reicht immer, auch wenn die Seite im selben Moment neu zeichnet oder noch ausrollt */
+  let tippAt=0; const LEISTE='nav.fixed a[href^="#"],header a[href^="#"]';
+  document.addEventListener('touchstart',e=>{ const a=e.touches.length===1&&e.target.closest&&e.target.closest(LEISTE); if(!a) return;
+    const z=e.target, t=e.touches[0], x=t.clientX, y=t.clientY, um=Date.now(), h=a.getAttribute('href').slice(1);
+    const aus=()=>{ z.removeEventListener('touchend',ende); z.removeEventListener('touchcancel',aus); };
+    const ende=v=>{ aus(); const p=v.changedTouches[0]; if(v.touches.length||Date.now()-um>700||Math.abs(p.clientX-x)>12||Math.abs(p.clientY-y)>12) return;
+      if(v.cancelable) v.preventDefault(); tippAt=Date.now(); if(a.isConnected) a.click(); else { S._act=Date.now(); go(h||'feed'); } };
+    z.addEventListener('touchend',ende,{passive:false}); z.addEventListener('touchcancel',aus); },{capture:true,passive:true});
+  document.addEventListener('click',e=>{ if(e.isTrusted&&Date.now()-tippAt<500&&e.target.closest&&e.target.closest(LEISTE)){ e.preventDefault(); e.stopPropagation(); } },true);
+
+  /* Moments: Balken läuft mit jedem Bild statt in Sprüngen. Weiterblättern macht wie bisher der alte Takt. */
+  const DAUER=10000;   // Bild, Text, Abzeichen: 10 Sekunden. Videos laufen bis zum Ende.
+  if(typeof stDraw==='function'){ const _sd=stDraw; stDraw=function(){ const r=_sd.apply(this,arguments), nr=R.st=(R.st||0)+1; let alt=-1, ab=0, max=0;
+    clearInterval(S.svT); const film=$('stv');
+    S.svT=setInterval(()=>{ const s=S.sv; if(!s) return clearInterval(S.svT); if(s.hold!=null||Date.now()-s.t0<DAUER) return; if(!film||film.error||film.readyState<2) stNext(); },60);   // Video lädt nicht: nach 10 Sekunden weiter
+    if(film){ const p=film.play(); if(p) p.catch(()=>{ if(film.isConnected&&S.sv&&S.sv.hold==null&&!film.error){ film.muted=true; film.play().catch(()=>{}); } }); }
+    const lauf=()=>{ const s=S.sv, b=s&&nr===R.st&&$('stb'+s.i); if(!b) return; const v=$('stv'), jetzt=performance.now();
+      if(s.hold==null||!max){ let p; if(v){ if(v.currentTime!==alt){ alt=v.currentTime; ab=jetzt; } p=v.duration>0?(alt+(v.paused?0:Math.min(.3,(jetzt-ab)/1000)))/v.duration:0; } else p=((s.hold!=null?s.hold:Date.now()-s.t0))/DAUER;
+        max=Math.max(max,Math.min(1,p)); }
+      b.classList.add('r95l'); b.style.transform=`scaleX(${max})`; requestAnimationFrame(lauf); }; lauf(); return r; }; }
+  /* Moments wie bei Instagram: nach dem letzten Moment geht es zur nächsten Person mit ungesehenen Moments, sonst schließt das Fenster.
+     Alles gesehen: Person rückt nach rechts, ohne Ring und in Grau. Sortiert wird nie, während gerade ein Moment offen ist. */
+  if(typeof stNext==='function'&&typeof storiesReal==='function'){
+    const platz=g=>g.ich?0:g.ungesehen?1:2, sortiere=()=>{ if(!S.sv&&Array.isArray(S.st)) S.st.sort((a,b)=>platz(a)-platz(b)); };
+    stNext=function(){ const s=S.sv; if(!s) return; const g=S.st[s.g]; if(s.i<g.items.length-1) s.i++;
+      else { const n=S.st.findIndex((x,k)=>k>s.g&&!x.ich&&x.ungesehen); if(n<0) return stClose(); s.g=n; s.i=Math.max(0,S.st[n].items.findIndex(x=>!x.gesehen)); }
+      s.t0=Date.now(); s.p=0; s.hold=null; stDraw(); };
+    const _sr=storiesReal; storiesReal=function(){ sortiere(); return _sr.apply(this,arguments).replace(/<button onclick="stOpen\((\d+)\)" class="flex/g,(m,i)=>S.st&&S.st[i]&&!S.st[i].ich&&!S.st[i].ungesehen?m.replace('class="','class="r95g '):m); };
+    const _sl=stLoad; stLoad=function(){ return Promise.resolve(_sl.apply(this,arguments)).then(x=>{ sortiere(); return x; }); };
+    /* App im Hintergrund: Zeit steht, damit nichts ungesehen durchläuft */
+    let weg=null; document.addEventListener('visibilitychange',()=>{ const s=S.sv, v=$('stv'); if(document.hidden){ if(s&&s.hold==null){ s.hold=Date.now()-s.t0; weg=s; if(v) v.pause(); } }
+      else { if(weg&&weg===s&&s.hold!=null){ s.t0=Date.now()-s.hold; s.hold=null; if(v) v.play().catch(()=>{}); } weg=null; } });
+  }
+  if(typeof openStory==='function') openStory=function(i){ S.story={i,t:0}; drawStory(); clearInterval(STT); STT=setInterval(()=>{ if(!S.story) return clearInterval(STT); S.story.t+=.1; if(S.story.t>=10) return nextStory(); const b=$('sb'+S.story.i); if(b) b.style.width=S.story.t*10+'%'; },100); };
+
+  /* Beiträge: Zeitbalken und Sekunden nur bei Videos */
+  if(typeof drawPlayer==='function'){ const _dp=drawPlayer; drawPlayer=function(){ const r=_dp.apply(this,arguments); try{ const p=S.player, x=p&&PL()[p.i];
+      if(p&&!(x&&p.i<limit()&&(x.video||x.vid!==undefined))) ['pbar','ptime'].forEach(k=>{ const e=$(k); if(e) e.parentElement.style.display='none'; }); }catch(e){} return r; }; }
+
+  /* Laufband nur im Feed (auch der rote Hinweis darin). Der Chat nutzt den frei gewordenen Platz. */
+  if(typeof shell==='function'){ const _sh=shell; shell=function(){ document.documentElement.classList.toggle('r95nl',route()!=='feed'); return _sh.apply(this,arguments); }; }
+  document.documentElement.classList.toggle('r95nl',route()!=='feed');
+
+  if(typeof drawStory==='function'){ const _ds=drawStory; drawStory=function(){ const r=_ds.apply(this,arguments), b=S.story&&$('sb'+S.story.i); if(b) b.style.transition='width .11s linear'; return r; }; }
+
+  /* Rechte Spalte: Impressum, Datenschutz und AGB nur noch dort zeigen, wo sie nicht schon links stehen */
+  if(typeof rightRail==='function'){ const _rr=rightRail; rightRail=function(){ const l=LEGAL()+' · '; return _rr.apply(this,arguments).replace(l,()=>`<span class="xl:hidden">${l}</span>`); }; }
+
+  /* Jobbörse am Handy: „Meine Bewerbungen“ ist zugeklappt, damit die Top-Jobs weiter oben stehen. Freischaltung und Einstellung stehen auch zugeklappt da. */
+  if(typeof myAppsCard==='function'){ const _ma=myAppsCard, KOPF='<p class="text-xs uppercase tracking-wider text-muted mb-2">Meine Bewerbungen</p>';
+    myAppsCard=function(){ const h=_ma.apply(this,arguments), i=h.indexOf(KOPF); if(i<0||innerWidth>=768||!JOBS.some(x=>x.live)) return h;
+      const l=(S.mb&&S.mb.liste)||[], n=k=>l.filter(x=>x.status===k).length, gut=[[n('eingestellt'),'eingestellt'],[n('freigeschaltet'),'freigeschaltet']].filter(x=>x[0]).map(x=>x.join(' ')).join(' · ');
+      return `<div class="card mt-4 mb95"><button type="button" class="mb95k" aria-expanded="${!!S.mbAuf}" aria-controls="mb95l" onclick="R95_mb(this)"><span class="min-w-0"><b>Meine Bewerbungen</b> <span class="text-muted">${l.length}</span>${gut?`<span class="block text-xs text-gold font-semibold">${gut}</span>`:''}</span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><div id="mb95l" class="px-4 pb-2" ${S.mbAuf?'':'hidden'}>${h.slice(i+KOPF.length,h.lastIndexOf('</div>'))}</div></div>`; };
+    window.R95_mb=b=>{ S.mbAuf=!S.mbAuf; b.setAttribute('aria-expanded',S.mbAuf); const l=$('mb95l'); if(l) l.hidden=!S.mbAuf; }; }
+
+  document.head.insertAdjacentHTML('beforeend','<style id="r95css">.cx-row.me .cx-m{opacity:1;color:rgba(255,255,255,.8)}.cx-r{display:inline-block;letter-spacing:0;margin-left:3px;line-height:0;vertical-align:-1px}.cx-r svg{display:block}.cx-r.on{color:#A8F0CD}.r95l{width:100%!important;transform-origin:left center;will-change:transform}.st-pz svg{box-sizing:content-box;width:34px;height:34px;padding:21px;border-radius:50%;background:rgba(14,26,43,.66);filter:none!important}@media(hover:none){a:hover>span:not(.icon-on)>.icbox:not(.navava),button:not(.icon-on):hover>.icbox{border-color:rgb(var(--icl))}}html.r95nl div:has(> .perk-label){display:none!important}html.r95nl .cmbox{height:calc(100dvh - 143px)}@media(max-width:767px){html[data-r=messages] #app .pb-24{padding-bottom:86px}}@media(min-width:768px){html.r95nl .cmbox{height:100vh}}.r95g>div:first-child{background:none!important}.r95g>div:first-child>div{filter:grayscale(1);opacity:.75}.mb95k{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:50px;padding:10px 16px;text-align:left;font-size:14px}.mb95k svg{flex:none;transition:transform .2s}.mb95k[aria-expanded=true] svg{transform:rotate(180deg)}@media(prefers-reduced-motion:reduce){.mb95k svg{transition:none}}</style>');
+})();
