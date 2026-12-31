@@ -3997,3 +3997,18 @@ html,body{-webkit-tap-highlight-color:transparent}
     if(fn==='is_admin'){ try{ return (await _r('admin_konto'))===true; }catch(e){} }   // vor der SQL gibt es admin_konto noch nicht: dann wie bisher
     return _r.apply(this,arguments); };
 })();
+
+/* r90: Link aus der Bestätigungs-Mail (#access_token…&type=signup) landet in der App. Angemeldet wird erst mit dem Passwort, damit Einladung und Partner sauber zugeordnet bleiben. */
+(function(){
+  if(window.R90) return; window.R90=1;
+  try{ const h=location.hash||'', mail=/type=signup/.test(h)&&/access_token=/.test(h), fehl=/(^#|&)error(_code)?=/.test(h); if(!mail&&!fehl) return;
+    let d={}; if(mail) try{ const t=new URLSearchParams(h.slice(1)).get('access_token').split('.')[1].replace(/-/g,'+').replace(/_/g,'/'); d=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(t),c=>c.charCodeAt(0))))||{}; }catch(e){}
+    const u=d.user_metadata||{}, ziel=SES?'feed':'login';
+    history.replaceState(null,'',location.pathname+location.search+'#'+ziel); S.route=ziel;
+    if(mail&&u.rolle==='auftraggeber'){ location.replace('/portal'); return; }
+    if(mail&&!SES&&/^[a-f0-9]{32}$/.test(u.einladung||'')){ location.replace(location.pathname+'?einladung='+u.einladung); return; }
+    if(!SES){ if(mail){ S.loginMail=String(d.email||'').slice(0,120); S.loginErr=''; S.loginInfo='Deine E-Mail ist bestätigt. Melde dich jetzt mit deinem Passwort an.'; }
+      else S.loginErr='Dieser Link ist abgelaufen oder wurde schon benutzt. Melde dich an oder lass dir über „Passwort vergessen?“ einen neuen schicken.'; }
+    render();
+  }catch(e){}
+})();

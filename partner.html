@@ -124,7 +124,8 @@ let VOR, VED=null, CAL, CAL10;   // Runde 48: eigene Vorträge (VED: null = kein
 
 // Link aus der Mail „Passwort zurücksetzen“: erst nach dem neuen Passwort ist man angemeldet
 let RESET=null, RMAIL='';
-(function(){ const h=location.hash||''; if(!/type=recovery|error_code=|error=/.test(h)) return;
+(function(){ const h=location.hash||''; if(/type=signup/.test(h)){ history.replaceState(null,'',location.pathname+location.search); authMode='login'; MSG=['ok','Deine E-Mail ist bestätigt. Melde dich jetzt mit deinem Passwort an.']; return; }
+  if(!/type=recovery|error_code=|error=/.test(h)) return;
   const q=new URLSearchParams(h.slice(1)), at=q.get('access_token'); history.replaceState(null,'',location.pathname+location.search);
   if(at){ RESET={access_token:at,refresh_token:q.get('refresh_token'),expires_in:+q.get('expires_in')||3600}; authMode='neu'; }
   else { authMode='vergessen'; MSG=['bad','Dieser Link ist abgelaufen oder wurde schon benutzt. Lass dir hier einen neuen schicken.']; } })();
@@ -203,7 +204,7 @@ async function doWelcome(ev){
   $('a-btn').disabled=true;
   try{
     INVITE.email=$('w-mail').value.trim().toLowerCase();
-    const j=await authCall('signup',{email:INVITE.email,password:pw});
+    const j=await authCall('signup?redirect_to='+encodeURIComponent(location.origin+location.pathname),{email:INVITE.email,password:pw});
     if(!takeSession(j)){ MSG=['ok','Fast geschafft: Wir haben dir zur Sicherheit eine E-Mail geschickt. Bestätige den Link darin und melde dich danach hier mit deinem Passwort an.']; authMode='login'; return render(); }
     MSG=''; ME=null; render._loaded=false; await render();
   }catch(e){
