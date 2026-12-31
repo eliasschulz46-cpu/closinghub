@@ -70,7 +70,7 @@
   if(!navItem('live')) NAV.push(['live','Live-Calls','bell',()=>lvOffen()]);
 
   const LAYOUT = [
-    ['Übersicht',            ['dashboard','mitteilungen']],
+    ['Übersicht',            ['dashboard','analyse','mitteilungen']],
     ['Launch & Wachstum',    ['gewinnspiel','affiliate','partner','news','anfragen']],
     ['Community & Feed',     ['live','feedx','mitmachx','marktx','punktex','moderation']],
     ['Mitglieder & Support', ['member','vorschlaege','support']],
@@ -1858,4 +1858,81 @@
       return h.slice(0,i)+`<div class="card row between" id="v92d" style="margin-bottom:14px;gap:12px"><b>${zahl()===1?'Ein Vorschlag wartet':zahl()+' Vorschläge warten'} auf dich</b><a class="btn sm gold-b" href="#vorschlaege">Ansehen</a></div>`+h.slice(i); }; }
   if(!NAV.some(x=>x[0]==='vorschlaege')) NAV.push(['vorschlaege','Vorschläge','spark',()=>zahl()]);
   setInterval(()=>{ if(!document.hidden&&Date.now()-Z.at>(Z.l===null&&!Z.fehlt?0:30000)) laden(); },2000);
+})();
+
+
+/* ===== r93 · Analysedaten: wie lange und wo Mitglieder die App nutzen (nur Mitglieder, die zugestimmt haben) ===== */
+(function(){
+  if(window.Z93||typeof PAGES!=='object'||typeof api!=='function') return;
+  const Z=window.Z93={d:null,key:'',at:0,nr:0,fehler:'',zr:'7',von:'',bis:'',ev:'',eb:'',paket:'',geraet:'',tag:null};
+  const rpc=(f,b={})=>api('rpc/'+f,{method:'POST',body:b});
+  const BER=[['feed','Feed'],['jobs','Jobbörse'],['player','Player (Videos)'],['moments','Moments'],['nachrichten','Nachrichten'],['forum','Forum'],['partner_live','Partner & Live'],['profil','Profil'],['einstellungen','Einstellungen'],['sonstiges','Sonstiges']], NAME=Object.fromEntries(BER);
+  const PAK=[['','Alle Pakete'],['basic','Basic'],['plus','Plus'],['premium','Premium'],['dayone','Day One']], GER=[['','Alle Geräte'],['web','Web (Computer)'],['ios','iOS (iPhone)'],['android','Android']];
+  const ZR=[['heute','Heute'],['gestern','Gestern'],['7','7 Tage'],['30','30 Tage'],['eigen','Eigener Zeitraum']];
+  const heute=()=>new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Berlin'});
+  const plus=(d,n)=>{ const x=new Date(d+'T12:00:00Z'); x.setUTCDate(x.getUTCDate()+n); return x.toISOString().slice(0,10); };
+  const dt=(d,j)=>d.slice(8,10)+'.'+d.slice(5,7)+'.'+(j?d.slice(0,4):'');
+  const z1=(v,n=1)=>(+v||0).toLocaleString('de-DE',{minimumFractionDigits:n,maximumFractionDigits:n});
+  const minT=s=>{ const m=s/60; return m>=60?`${Math.floor(Math.round(m)/60).toLocaleString('de-DE')} Std. ${Math.round(m)%60} Min.`:`${z1(m,m>=10||m===0?0:1)} Min.`; };
+  const spanne=()=>{ const h=heute(); return Z.zr==='heute'?[h,h]:Z.zr==='gestern'?[plus(h,-1),plus(h,-1)]:Z.zr==='eigen'?[Z.von,Z.bis]:[plus(h,1-Z.zr),h]; };
+  const text=()=>{ const [v,b]=spanne(); return Z.zr==='heute'?'heute':Z.zr==='gestern'?'gestern':Z.zr==='eigen'?(v===b?`am ${dt(v,1)}`:`${dt(v,1)} bis ${dt(b,1)}`):`in den letzten ${Z.zr} Tagen`; };
+  const frage=csv=>{ const [p_von,p_bis]=spanne(); return {p_von,p_bis,p_paket:Z.paket||null,p_geraet:Z.geraet||null,p_csv:!!csv}; };
+  const malen=()=>{ if(route()==='analyse'&&!document.querySelector('.modal.open')&&!(document.activeElement&&document.activeElement.type==='date')) $('main').innerHTML=PAGES.analyse(); };
+
+  async function laden(){
+    if(!SESSION||!LOADED) return; const f=frage(), k=JSON.stringify(f), nr=++Z.nr; if(k!==Z.key){ Z.key=k; Z.d=null; Z.tag=null; } Z.at=Date.now();
+    try{ const r=await rpc('analyse_daten',f); if(nr!==Z.nr) return; if(!r||!r.ok) throw 0; Z.d=r; Z.fehler=''; }
+    catch(e){ if(nr!==Z.nr) return; if(!Z.d) Z.fehler='Die Analysedaten lassen sich gerade nicht laden.'; }
+    malen();
+  }
+  const kachel=(l,v,s)=>`<div class="card kpi"><div class="l">${l}</div><div class="v">${v}</div><div class="s">${s}</div></div>`;
+  const wahl=(n,k,o)=>`<label class="muted" style="font-size:12px;display:grid;gap:4px">${n}<select class="btn" style="font-size:13px" onchange="Z93_set('${k}',this.value)">${o.map(([w,t])=>`<option value="${w}" ${Z[k]===w?'selected':''}>${t}</option>`).join('')}</select></label>`;
+
+  function balken(d){ const l=BER.map(([k,n])=>[n,+d.bereiche[k]||0]).sort((a,b)=>b[1]-a[1]), mx=l[0][1]||1, ges=+d.sek||0;
+    return `<div class="card" style="margin-top:14px"><h3>Zeit je Bereich</h3>${ges?l.map(([n,s])=>`<div class="z93b"><span>${esc(n)}</span><span class="b"><i style="width:${s/mx*100}%"></i></span><span class="w"><b>${z1(s/60,s&&s<600?1:0)} Min.</b> <span class="muted">${z1(s/ges*100)} %</span></span></div>`).join(''):`<p class="muted" style="padding:10px 0">Für diesen Zeitraum gibt es keine Nutzungszeit.</p>`}</div>`; }
+
+  function linie(d){ const t=d.tage||[], v=t.map(x=>x.nutzer?x.sek/x.nutzer/60:null), da=v.filter(x=>x!==null); if(!da.length) return '';
+    const mx=Math.max(...da), roh=mx/4||1, p=10**Math.floor(Math.log10(roh)), st=[1,2,2.5,5,10].map(x=>x*p).find(x=>x>=roh), top=st*4, eng=innerWidth<700, W=eng?380:1000, H=230, L=eng?34:48, R=eng?362:975, O=18, U=192;
+    const X=i=>t.length===1?(L+R)/2:L+i*(R-L)/(t.length-1), Y=k=>U-k/top*(U-O), bw=t.length===1?R-L:(R-L)/(t.length-1), jede=Math.ceil(t.length/(eng?5:9)), sel=Z.tag===null||v[Z.tag]===null||Z.tag>=t.length?v.length-1-[...v].reverse().findIndex(x=>x!==null):Z.tag;
+    let w='', auf=false; v.forEach((k,i)=>{ if(k===null){ auf=false; return; } w+=(auf?'L':'M')+X(i).toFixed(1)+','+Y(k).toFixed(1); auf=true; });
+    return `<div class="card" style="margin-top:14px"><div class="row between" style="gap:10px;flex-wrap:wrap"><h3 style="margin:0">Ø Zeit pro Nutzer und Tag, in Minuten</h3><span class="muted" id="z93t" style="font-size:13px" aria-live="polite">${ablesen(t[sel])}</span></div>
+      <svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block;margin-top:8px" role="img" aria-label="Verlauf der durchschnittlichen Nutzungszeit, ${esc(text())}">
+      ${[0,1,2,3,4].map(g=>`<line x1="${L}" x2="${R}" y1="${Y(g*st)}" y2="${Y(g*st)}" stroke="#E1E5DF"/><text x="${L-10}" y="${Y(g*st)+4}" text-anchor="end" font-size="12" fill="#5B6576">${(g*st).toLocaleString('de-DE',{maximumFractionDigits:2})}</text>`).join('')}
+      <path d="${w}" fill="none" stroke="#087A4B" stroke-width="2" stroke-linejoin="round"/>
+      ${v.map((k,i)=>(k===null||t.length>45&&i!==sel&&!(v[i-1]==null&&v[i+1]==null)?'':`<circle cx="${X(i)}" cy="${Y(k)}" r="4.5" fill="#087A4B" stroke="#fff" stroke-width="2"/>`)+((t.length-1-i)%jede===0?`<text x="${X(i)}" y="216" text-anchor="middle" font-size="12" fill="#5B6576">${dt(t[i].tag)}</text>`:'')).join('')}
+      <line id="z93l" x1="${X(sel)}" x2="${X(sel)}" y1="${O}" y2="${U}" stroke="#5B6576" stroke-dasharray="3 3"/>
+      ${t.map((x,i)=>`<rect x="${X(i)-bw/2}" y="0" width="${bw}" height="${H}" fill="transparent" onmouseenter="Z93_tag(${i},${X(i)})" onclick="Z93_tag(${i},${X(i)})"/>`).join('')}</svg></div>`; }
+  const ablesen=x=>x?`${dt(x.tag,1)}: <b style="color:var(--fg)">${x.nutzer?z1(x.sek/x.nutzer/60)+' Min.':'keine Nutzung'}</b>${x.nutzer?` · ${x.nutzer} ${x.nutzer===1?'aktive Person':'aktive Personen'}`:''}`:'';
+  window.Z93_tag=(i,x)=>{ Z.tag=i; const t=$('z93t'), l=$('z93l'); if(t&&Z.d) t.innerHTML=ablesen(Z.d.tage[i]); if(l){ l.setAttribute('x1',x); l.setAttribute('x2',x); } };
+
+  PAGES.analyse=function(){
+    if(Z.key!==JSON.stringify(frage())||Date.now()-Z.at>60000) setTimeout(laden,0);
+    const d=Z.key===JSON.stringify(frage())?Z.d:null, h=heute(), nt=d?+d.nutzertage:0;
+    const kopf=`<style>.z93b{display:grid;grid-template-columns:130px 1fr 150px;gap:14px;align-items:center;font-size:13px;min-height:29px}.z93b i{display:block;height:14px;background:#087A4B;border-radius:0 4px 4px 0}.z93b .w{text-align:right;font-variant-numeric:tabular-nums}.z93b .w .muted{display:inline-block;width:56px}@media(max-width:640px){.z93b{grid-template-columns:1fr auto;gap:2px 10px;padding:6px 0}.z93b .b{grid-column:1/-1;grid-row:2}}</style>
+      <div class="row between" style="gap:12px;flex-wrap:wrap;margin-bottom:14px"><div><h1 class="h1">Analysedaten</h1><p class="sub" style="margin-bottom:0">Wie lange und wo Mitglieder Salesplace nutzen. Gezählt werden nur Mitglieder, die zugestimmt haben.</p></div><button class="btn" onclick="Z93_csv(this)" ${nt?'':'disabled style="opacity:.5"'}>Als CSV laden</button></div>
+      <div class="row between" style="gap:14px;flex-wrap:wrap;margin-bottom:14px;align-items:flex-end"><div class="tabs" style="margin:0">${ZR.map(([k,n])=>`<button class="${Z.zr===k?'on':''}" onclick="Z93_set('zr','${k}')">${n}</button>`).join('')}</div><div class="row" style="gap:10px">${wahl('Paket','paket',PAK)}${wahl('Gerät','geraet',GER)}</div></div>
+      ${Z.zr==='eigen'?`<div class="card row" style="gap:12px;flex-wrap:wrap;align-items:flex-end;margin-bottom:14px"><label class="muted" style="font-size:12px;display:grid;gap:4px">Von<input class="btn" type="date" id="z93v" max="${h}" value="${Z.ev}" oninput="Z93.ev=this.value"></label><label class="muted" style="font-size:12px;display:grid;gap:4px">Bis<input class="btn" type="date" id="z93b" max="${h}" value="${Z.eb}" oninput="Z93.eb=this.value"></label><button class="btn gold-b" onclick="Z93_eigen()">Anzeigen</button></div>`:''}`;
+    if(!d) return kopf+`<div class="card"><p class="muted" style="padding:14px 0">${Z.fehler||'Lädt …'}</p></div>`;
+    const an=!!d.an, stand=`${d.ja} zugestimmt · ${d.nein} abgelehnt`;
+    return kopf+`<div class="card row between" style="gap:12px;flex-wrap:wrap;margin-bottom:14px"><div><b>Messung ist ${an?'an':'aus'}</b><div class="muted" style="font-size:13px;margin-top:2px">${an?stand:`Erst einschalten, wenn der Anwalt freigegeben hat und der Absatz in der Datenschutzerklärung steht.${+d.ja||+d.nein?' '+stand:''}`}</div></div><button class="btn sm" onclick="Z93_schalter(${!an},this)">${an?'Ausschalten':'Einschalten'}</button></div>
+      <div class="grid g4">${kachel('Aktive Nutzer heute',d.aktiv_heute,`7 Tage: ${d.aktiv_7} · 30 Tage: ${d.aktiv_30}`)}${kachel('Gesamtzeit heute',minT(+d.sek_heute),'alle zusammen')}${kachel('Ø Zeit pro Nutzer und Tag',nt?z1(d.sek/nt/60)+' Min.':'–',text())}${kachel('Ø Öffnungen pro Person und Tag',nt?z1(d.oeffnungen/nt):'–',text())}</div>
+      ${balken(d)}${linie(d)}
+      <p class="muted" style="font-size:12.5px;margin-top:12px">Grundlage ${esc(text())}: ${nt.toLocaleString('de-DE')} ${nt===1?'Nutzungstag':'Nutzungstage'}. Ein Nutzungstag ist ein Tag, an dem eine Person die App geöffnet hat. Schaltet jemand die Messung aus, bleiben die alten Werte anonym erhalten. Partner, Auftraggeber, Testkonten und dein Konto zählen nicht mit.</p>`;
+  };
+  window.Z93_set=(k,v)=>{ if(k==='zr'&&v==='eigen'&&Z.zr!=='eigen'){ const s=spanne(); Z.von=Z.ev=s[0]; Z.bis=Z.eb=s[1]; } Z[k]=v; Z.fehler=''; if(document.activeElement) document.activeElement.blur(); malen(); };
+  window.Z93_eigen=()=>{ const v=$('z93v').value, b=$('z93b').value; if(!v||!b) return toast('Bitte beide Tage wählen'); if(v>b) return toast('„Von“ muss vor „Bis“ liegen'); if(b>heute()) return toast('„Bis“ darf nicht in der Zukunft liegen'); if((new Date(b)-new Date(v))/864e5>366) return toast('Höchstens ein Jahr auf einmal');
+    Z.von=v; Z.bis=b; Z.fehler=''; if(document.activeElement) document.activeElement.blur(); malen(); };
+  window.Z93_schalter=async(an,b)=>{ if(!confirm(an?'Messung einschalten? Mitglieder werden dann in der App nach ihrer Zustimmung gefragt. Bitte nur, wenn der Anwalt freigegeben hat und der Absatz in der Datenschutzerklärung steht.':'Messung ausschalten? Es wird nichts Neues mehr gezählt. Die bisherigen Zahlen bleiben.')) return;
+    b.disabled=true; let ok=false; try{ const j=await rpc('analyse_schalter',{p_an:an}); ok=!!(j&&j.ok); }catch(e){} toast(ok?(an?'Messung ist an':'Messung ist aus'):'⚠️ Das hat nicht geklappt. Bitte versuch es noch einmal.'); b.disabled=false; if(ok) laden(); };
+  window.Z93_csv=async b=>{ b.disabled=true; const f=frage(true), n=(l,k)=>(l.find(x=>x[0]===k)||l[0])[1], pak=n(PAK,Z.paket), ger=n(GER,Z.geraet);
+    try{ const r=await rpc('analyse_daten',f); if(!r||!r.ok) throw 0; const k=x=>String(Math.round(x*100)/100).replace('.',',');
+      const rows=[['Datum','Bereich','Aktive Nutzer','Minuten','Öffnungen','Paket','Gerät'],...r.zeilen.map(z=>[dt(z[0],1),NAME[z[1]]||z[1],z[2],k(z[3]/60),z[4],pak,ger])];
+      const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob(['\uFEFF'+rows.map(x=>x.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(';')).join('\r\n')],{type:'text/csv;charset=utf-8'})); a.download=`salesplace-analysedaten-${f.p_von}-bis-${f.p_bis}.csv`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),5000); }
+    catch(e){ toast('⚠️ Die Datei ließ sich nicht erstellen. Bitte versuch es noch einmal.'); } b.disabled=false; };
+  // Handy: die Knöpfe oben lassen sich seitlich wischen, statt die ganze Seite breiter zu machen
+  document.head.insertAdjacentHTML('beforeend','<style id="z93css">@media(max-width:1100px){.top{overflow-x:auto;scrollbar-width:none}.top::-webkit-scrollbar{display:none}.top>*{flex:none}.top .sp{flex:1}.top .btn{white-space:nowrap}}</style>');
+  if(typeof I==='object'&&!I.kurve) I.kurve='<path d="M3 3v18h18"/><path d="M7 15l4-5 3 3 5-7"/>';
+  if(!NAV.some(x=>x[0]==='analyse')) NAV.push(['analyse','Analysedaten','kurve',()=>0]);
+  setInterval(()=>{ if(!document.hidden&&route()==='analyse'&&Z.at&&Date.now()-Z.at>60000) laden(); },5000);
+  if(SESSION&&LOADED){ drawNav(); if(route()==='analyse') render(); }
 })();

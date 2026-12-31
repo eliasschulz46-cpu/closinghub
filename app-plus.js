@@ -4067,3 +4067,84 @@ html,body{-webkit-tap-highlight-color:transparent}
     let i=0; return h.replace(/<a ([^>]*?)class="[^"]*text-sm flex gap-3 items-(?:start|center)[\s\S]*?<\/a>/g,blk=>{ const n=S.notes[i++]; if(!n||n.link!=='support'||!/class="card p-4/.test(blk)) return blk;
       return `<div class="card p-0" style="${n.gelesen?'':'border-color:#087A4B'}">${blk.replace('class="card p-4','class="p-4 pb-2').replace(/style="(?:border-color:#087A4B)?"/,'')}<div style="padding:0 16px 14px 68px"><button class="btn-gold text-xs" style="padding:9px 14px;border-radius:999px" onclick="APLUS_vorschlag()">Weiteren Vorschlag geben</button></div></div>`; }); }; }catch(e){}
 })();
+
+
+/* ===== r93 · Nutzungsmessung: nur mit Zustimmung und nur, wenn sie in der Zentrale eingeschaltet ist =====
+   Gezählt wird, solange die App sichtbar ist. 15 Sekunden ohne Tippen, Wischen oder Mausbewegung: Pause. Laufende Videos und Live-Calls zählen weiter.
+   Gemeldet werden nur Sekunden und Öffnungen je Bereich. Auf dem Gerät wird dafür nichts gespeichert. */
+(function(){
+  if(window.R93||typeof rpc!=='function'||typeof PAGES!=='object'||window.CH_DEMO) return;
+  const PAUSE=15000, MELDEN=60000, $=i=>document.getElementById(i);
+  const A=window.R93={id:null,st:null,um:0,laedt:false,z:{},o:{},vor:0,letzte:Date.now(),da:Date.now(),an:0,v:null,vAb:0,busy:false,nr:0,stopp:false};
+  const misst=()=>!!(!A.stopp&&A.st&&A.st.an&&A.st.zaehlt&&A.st.antwort===true&&S.member&&S.member.id===A.id);
+  const ORT={feed:'feed',jobs:'jobs',forum:'forum',messages:'nachrichten',partner:'partner_live',markt:'partner_live',profile:'profil',mitglied:'profil',einstellungen:'einstellungen'};
+  const offen=()=>!!(($('modal')||{}).childElementCount);
+  const schreibt=()=>{ const a=document.activeElement; return !!a&&(/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)||a.isContentEditable); };
+  const bereich=()=>$('chlvo')?'partner_live':(S.sv||S.story)&&offen()?'moments':S.player?'player':ORT[route()]||'sonstiges';
+
+  /* Eingaben. Mausbewegung nur, wenn sich die Maus wirklich bewegt: Browser melden sie auch, wenn sich nur die Seite darunter ändert. */
+  let mx=null,my=null; const da=()=>{ A.letzte=Date.now(); };
+  ['pointerdown','touchstart','touchmove','wheel','keydown','input'].forEach(e=>document.addEventListener(e,da,{passive:true,capture:true}));
+  document.addEventListener('pointermove',e=>{ if(e.screenX===mx&&e.screenY===my) return; mx=e.screenX; my=e.screenY; da(); },{passive:true,capture:true});
+
+  /* Läuft gerade ein Video? Endlosschleifen zählen nach der letzten Eingabe nur einen Durchlauf. */
+  function video(jetzt){
+    if(document.querySelector('#chlvo #lvo-v iframe')) return true;
+    const v=[...document.querySelectorAll('video')].find(x=>!x.paused&&!x.ended&&x.readyState>2&&(x.closest('#modal')||!x.muted)&&x.getClientRects().length);
+    const k=v?v.currentSrc:null; if(k!==A.v){ A.v=k; A.vAb=jetzt; }
+    return !!v&&(!v.loop||jetzt-Math.max(A.letzte,A.vAb)<(isFinite(v.duration)?v.duration*1000:0)+PAUSE);
+  }
+  const summe=()=>Object.values(A.z).reduce((a,b)=>a+b,0);
+  function oeffnung(){ if(document.hidden||!misst()) return; const b=bereich(); A.o[b]=(A.o[b]||0)+1; A.an=Date.now()-MELDEN+5000; }   // erste Meldung nach 5 Sekunden, damit auch kurze Besuche ankommen
+
+  async function status(){
+    if(A.laedt||!S.member) return; A.laedt=true; const id=S.member.id, war=misst(), nr=A.nr; A.um=Date.now();
+    try{ const j=await rpc('analyse_status'); if(S.member&&S.member.id===id&&nr===A.nr&&j&&typeof j==='object'){ A.st=j; if(!war&&misst()){ A.an=Date.now(); A.vor=performance.now(); oeffnung(); } } }catch(e){}
+    A.laedt=false;
+  }
+  async function melden(ende){
+    if(!misst()||A.busy) return; const id=A.id, z={}, o=A.o; let n=0;
+    for(const k in A.z){ const s=Math.floor(A.z[k]); if(s>0){ z[k]=s; n+=s; } } if(!n&&!Object.keys(o).length) return;
+    A.an=Date.now(); A.busy=true; for(const k in z) A.z[k]-=z[k]; A.o={};
+    try{ const t=ende?(SES&&Date.now()<SES.exp?SES.access_token:null):await sesToken(); if(!t) throw 0; if(A.id!==id||!S.member||S.member.id!==id) return;
+      const r=await fetch(`${SB_URL}/rest/v1/rpc/analyse_melden`,{method:'POST',keepalive:true,headers:{apikey:SB_KEY,'Content-Type':'application/json',Authorization:'Bearer '+t},body:JSON.stringify({p_zeiten:z,p_oeffnungen:o})});
+      if(!r.ok) throw 0; const j=await r.json(); if(j&&j.ok===false&&A.id===id){ A.st=null; A.z={}; A.o={}; status(); } }
+    catch(e){ if(A.id===id){ if(summe()+n<=180) for(const k in z) A.z[k]=(A.z[k]||0)+z[k]; for(const k in o) A.o[k]=(A.o[k]||0)+o[k]; } }
+    finally{ A.busy=false; }
+  }
+  setInterval(()=>{ const jetzt=Date.now(), p=performance.now(), s=Math.min(3,Math.max(0,(p-A.vor)/1000)); A.vor=p;
+    const id=S.member?S.member.id:null; if(id!==A.id){ A.id=id; A.st=null; A.z={}; A.o={}; A.da=Date.now(); A.stopp=false; if(id) status(); }
+    else if(id&&!A.st&&jetzt-A.um>60000) status();   // Abfrage gescheitert: jede Minute noch einmal
+    karte(); if(document.hidden||!misst()) return;
+    const lauf=video(jetzt); if(lauf||jetzt-A.letzte<PAUSE){ const b=bereich(); A.z[b]=(A.z[b]||0)+s; }
+    if(jetzt-A.an>=MELDEN) melden(false); },1000);
+  document.addEventListener('visibilitychange',()=>{ if(document.hidden){ melden(true); return; } A.vor=performance.now(); da(); if(misst()) oeffnung(); if(A.id&&Date.now()-A.um>600000) status(); });
+  window.addEventListener('pagehide',()=>melden(true));
+
+  /* Frage: klein, unten im Feed, erst nach 45 Sekunden. Beide Knöpfe gleich, „Später“ gibt 7 Tage Ruhe. Sie blockiert nichts. */
+  document.head.insertAdjacentHTML('beforeend',`<style id="r93css">#r93{position:fixed;z-index:42;left:12px;right:12px;bottom:calc(92px + env(safe-area-inset-bottom));max-width:420px;max-height:calc(100vh - 170px);overflow:auto;margin:0 auto;padding:16px;background:rgb(var(--panel));color:rgb(var(--fg));border:1px solid rgb(var(--line));border-radius:12px;box-shadow:0 14px 40px rgba(14,26,43,.22);font-size:14px;line-height:1.45}
+    #r93 b{display:block;font-size:16px;line-height:1.3;margin-bottom:4px;padding-right:64px} #r93 .x{position:absolute;top:4px;right:4px;min-height:44px;padding:0 12px;font-size:14px;text-decoration:underline;text-underline-offset:2px} #r93 .k{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px} #r93 .k button{min-height:44px;border:1px solid rgb(var(--fg));border-radius:8px;font-weight:700;font-size:15px} #r93 .k button:disabled{opacity:.5} #r93 .l,#r93e .l{text-decoration:underline;text-underline-offset:2px}
+    @media(min-width:768px){#r93{left:auto;right:24px;bottom:24px;margin:0;width:400px;max-height:calc(100vh - 48px)}}</style>`);
+  const WARTEN=45000;   // erst ankommen lassen, dann fragen
+  const TEXT='Wenn du zustimmst, zählen wir, wie lange und in welchen Bereichen du Salesplace nutzt, mit welcher Geräteart und welchem Plan. So verbessern wir die App und nennen in der Werbung echte Durchschnittszahlen. Inhalte und einzelne Klicks erfassen wir nicht. In der Werbung steht nie dein Name.';
+  const MEHR='<button type="button" class="l" onclick="legalOpen(\'datenschutz\')">Datenschutzerklärung</button>';
+  function karte(){ const frei=A.st&&A.st.fragen&&S.member&&Date.now()-A.da>WARTEN&&route()==='feed'&&!S.player&&!S.sv&&!$('chlvo')&&!offen(), e=$('r93');
+    if(!frei||schreibt()){ if(e) e.remove(); return; } if(e) return;
+    const d=document.createElement('section'); d.id='r93'; d.setAttribute('aria-label','Nutzungsmessung');
+    d.innerHTML=`<button type="button" class="x" onclick="R93_antwort(null)">Später</button><b>Dürfen wir deine Nutzungszeit messen?</b>Für eine bessere App und echte Durchschnittszahlen in unserer Werbung. Freiwillig und jederzeit änderbar. <button type="button" class="l" aria-expanded="false" onclick="this.nextElementSibling.hidden=false;this.remove()">Was genau?</button><p hidden style="margin-top:8px">${TEXT} Ändern kannst du es unter Einstellungen → Konto. ${MEHR}</p><div class="k"><button type="button" onclick="R93_antwort(false)">Ablehnen</button><button type="button" onclick="R93_antwort(true)">Zustimmen</button></div>`;
+    document.body.appendChild(d); }
+  window.R93_antwort=async ja=>{ if(A.sendet||!A.st) return; A.sendet=true; A.nr++; const id=A.id, alt=Object.assign({},A.st); document.querySelectorAll('#r93 .k button,#r93e button.a').forEach(b=>b.disabled=true); let j=null;
+    if(ja===null){ A.st.fragen=false; karte(); try{ await rpc('analyse_antwort',{p_ja:null}); }catch(e){} A.sendet=false; return; }
+    if(!ja){ A.stopp=true; A.st.antwort=A.st.antwort===null?null:false; A.z={}; A.o={}; }
+    try{ j=await rpc('analyse_antwort',{p_ja:ja}); }catch(e){} A.sendet=false; if(A.id!==id) return;
+    if(j&&j.ok){ A.st=Object.assign({},A.st,{antwort:ja,fragen:false}); A.stopp=false; if(ja){ A.z={}; A.o={}; A.an=Date.now(); da(); oeffnung(); } karte(); if(route()==='einstellungen') render(); }
+    else { A.st=null; await status(); if(!A.st) A.st=alt;   // ohne Netz: Karte und Fehlertext bleiben stehen
+      if(route()==='einstellungen') render(); document.querySelectorAll('#r93 .k button,#r93e button.a').forEach(b=>b.disabled=false);
+      document.querySelectorAll('#r93,#r93e').forEach(e=>{ if(!e.querySelector('.f')) e.insertAdjacentHTML('beforeend','<p class="f" role="alert" style="margin-top:10px;color:#C0392B">Das hat nicht geklappt. Bitte versuch es noch einmal.</p>'); }); } };
+
+  /* Einstellungen → Konto: jederzeit ändern */
+  const _e=PAGES.einstellungen; PAGES.einstellungen=function(){ const h=_e.apply(this,arguments); if(S.setSub!=='konto'||!A.st||!A.st.zaehlt||!(A.st.an||A.st.antwort===true)) return h;
+    const d=document.createElement('div'); d.innerHTML=h; const c=d.firstElementChild, ja=A.st.antwort===true; if(!c) return h;
+    c.insertAdjacentHTML('beforeend',`<div class="card p-4 text-sm space-y-3" id="r93e"><p class="font-semibold">Nutzungsmessung: ${ja?'an':'aus'}</p><p class="text-muted">${ja?'Wir zählen, wie lange und in welchen Bereichen du Salesplace nutzt. Schaltest du sie aus, trennen wir deine bisherigen Zeiten sofort von deinem Konto. Es bleiben nur anonyme Tageswerte.':TEXT} ${MEHR}</p><button type="button" class="btn-ghost w-full a" onclick="R93_antwort(${!ja})">${ja?'Ausschalten':'Zustimmen'}</button></div>`);
+    return d.innerHTML; };
+})();
