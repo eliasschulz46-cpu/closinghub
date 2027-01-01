@@ -1453,7 +1453,7 @@ function fxLoad(S){
 /* Eingaben auf dieser Seite sofort merken: sonst gehen Startdatum & Co. verloren, wenn sich die Seite neu zeichnet, bevor gespeichert ist */
 document.addEventListener('input',e=>{ const id=e.target&&e.target.id||''; if(!D.battle||!/^[bs]x-/.test(id)||id==='bx-new') return; D.fxOffen=true;
   if(id==='bx-start') D.battle.start=e.target.value; else if(id==='bx-hour'){ if(e.target.value!=='') D.battle.hour=+e.target.value; } else if(/^bx-q\d+$/.test(id)) D.battle.queue[+id.slice(4)]=e.target.value; else if($('sx-min')) sxSync(); });
-const bxHeute=()=>{ const n=new Date(), z=new Date(n.getTime()-n.getTimezoneOffset()*6e4).toISOString().slice(0,10); return z>'2027-01-03'?z:'2027-01-03'; };   // frühestens zum Start der Plattform
+const bxHeute=()=>{ const n=new Date(), z=new Date(n.getTime()-n.getTimezoneOffset()*6e4).toISOString().slice(0,10); return z>'2027-01-10'?z:'2027-01-10'; };   // frühestens zum Start der Plattform
 async function bxNeu(b){ bxSync(); D.battle.start=bxHeute(); D.battle.on=true; D.fxOffen=true; b.disabled=true; try{ await setKey('battle',D.battle); D.fxOffen=false; render(); toast(bxStand()); }catch(e){ b.disabled=false; } }
 function bxStand(){ const b=D.battle, i=bxInfo(); return !b.on?'Gespeichert. Das Battle ist ausgeschaltet.':!b.start?'Gespeichert, aber ohne Startdatum läuft das Battle nicht.':i.i<0?`Gespeichert. Das Battle startet am ${i.st.toLocaleDateString('de-DE')} um ${i.h} Uhr.`:i.i<b.queue.length?`Gespeichert. Das Battle läuft, heute Nr. ${i.i+1}.`:'Gespeichert, aber das Battle läuft nicht: Alle Einwände sind nach dem Startdatum schon vorbei. Setz ein neues Startdatum.'; }
 function bxInfo(){
@@ -1942,7 +1942,7 @@ function gewinnspiel(){ if(D.gwT===undefined){ D.gwT=null; gwzLoad(); }
   return `<div><h1 class="h1">Start & Gewinnspiel</h1><p class="sub">Launch-Datum, Liftoff-Abzeichen, Feed-Video und die Auslosung des Start-Gewinnspiels.</p>
   <div class="card"><h3 style="margin:0 0 6px">Launch</h3><p class="muted" style="font-size:12.5px;margin:0 0 12px">Ab dem Startdatum läuft die 14-Tage-Challenge für alle. Wer in den ersten Tagen Plus oder Premium nimmt, bekommt automatisch das Abzeichen „Liftoff“.</p>
     <div class="row" style="gap:12px;flex-wrap:wrap;align-items:flex-end">
-      <label style="font-size:12px">Start (Livestream)<br><input type="date" class="in" id="ln-start" value="${esc(L.start||'2027-01-03')}"></label>
+      <label style="font-size:12px">Start (Livestream)<br><input type="date" class="in" id="ln-start" value="${esc(L.start||'2027-01-10')}"></label>
       <label style="font-size:12px">Liftoff-Zeitraum (Tage)<br><input type="number" class="in" id="ln-tage" min="1" max="30" style="width:90px" value="${+L.gruender_tage||7}"></label>
       <label style="font-size:12px">Gewinnspiel-Ende<br><input type="date" class="in" id="ln-ende" value="${esc(L.gewinnspiel_ende||'')}"></label>
       <label style="font-size:12px;flex:1;min-width:240px">Video oben im Feed während des Gewinnspiels (YouTube- oder Video-Link)<br><input class="in" id="ln-video" placeholder="https://youtube.com/shorts/…" value="${esc(L.video||'')}"></label>
@@ -1974,7 +1974,7 @@ gewinnspiel=function(){ if(D.gwT===undefined){ D.gwT=null; gwzLoad(); }
   return `<div><h1 class="h1">Start & Gewinnspiel</h1><p class="sub">Launch-Datum, Liftoff-Abzeichen, Feed-Video und die Auslosung des Start-Gewinnspiels.</p>
   <div class="card"><h3 style="margin:0 0 6px">Launch</h3><p class="muted" style="font-size:12.5px;margin:0 0 12px">Ab dem Startdatum läuft die 14-Tage-Challenge für alle. Wer in den ersten Tagen Plus oder Premium nimmt, bekommt automatisch das Abzeichen „Liftoff“.</p>
     <div class="row" style="gap:12px;flex-wrap:wrap;align-items:flex-end">
-      <label style="font-size:12px">Start (Livestream)<br><input type="date" class="in" id="ln-start" value="${esc(L.start||'2027-01-03')}"></label>
+      <label style="font-size:12px">Start (Livestream)<br><input type="date" class="in" id="ln-start" value="${esc(L.start||'2027-01-10')}"></label>
       <label style="font-size:12px">Liftoff-Zeitraum (Tage)<br><input type="number" class="in" id="ln-tage" min="1" max="30" style="width:90px" value="${+L.gruender_tage||7}"></label>
       <label style="font-size:12px">Gewinnspiel-Ende<br><input type="date" class="in" id="ln-ende" value="${esc(L.gewinnspiel_ende||'')}"></label>
       <label style="font-size:12px">Euer Instagram-Account<br><input class="in" id="ln-insta" placeholder="getsalesplace" style="width:160px" value="${esc(L.insta||'')}"></label>
