@@ -2238,6 +2238,7 @@ function grWeek(){ return new Date().toLocaleDateString('sv-SE',{timeZone:'Europ
 function grDemoDone(){ try{ return localStorage.getItem('ch_gr_demo')===grWeek(); }catch(e){ return false; } }
 function grFields(){ const f=S.gr&&S.gr.felder||[]; return f.length?f.map(x=>({id:x.id,t:x.t})):GR_DEMO.map((t,i)=>({id:'d'+i,t,demo:1})); }
 function wheelCard(){
+  return '<div id="grcard" hidden></div>'; // r97: altes Glücksrad aus – app-plus.js setzt den Bonus-Lauf ein (sonst blitzt beim Neuladen kurz das Rad auf)
   if(!grFriday()) return ''; const real=S.gr&&S.gr.felder&&S.gr.felder.length, demo=!real;
   if(!demo&&!S.gr.offen) return '';
   if(!S.grJust&&(demo?grDemoDone():S.gr.gedreht)) return '';  // nach dem Drehen ausgeblendet bis nächsten Freitag
