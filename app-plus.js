@@ -1841,6 +1841,7 @@ try{ if(typeof MB_ST!=='undefined' && !MB_ST.vergeben) MB_ST.vergeben=['Geschlos
   .rv-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px}
   .rv-chip{display:inline-flex;align-items:center;gap:6px;border:1px solid rgb(var(--line));border-radius:999px;padding:6px 12px;font-size:13px;line-height:1}
   .rv-chip:hover{border-color:#087A4B}
+  .rv-chip .rvkl{display:inline-flex;align-items:center;gap:inherit}.rv-chip .rvgr{display:none}
   .rv-st{color:#E0A82E;letter-spacing:1px;white-space:nowrap}
   .rv-pick{display:flex;gap:6px;justify-content:center;margin:6px 0 2px}
   .rv-pick button{font-size:34px;line-height:1;color:rgb(var(--line));transition:transform .1s}
@@ -1909,7 +1910,7 @@ try{ if(typeof MB_ST!=='undefined' && !MB_ST.vergeben) MB_ST.vergeben=['Geschlos
   const rvLine=(mid,own)=>{ const r=S.rv[mid]; if(!r||r==='l'){ if(!r) rvLoad(mid).then(()=>{ const el=$('rvrow'+mid); if(el) el.outerHTML=rvLine(mid,own); }); return `<div id="rvrow${mid}" class="rv-row"><span class="rv-chip" style="visibility:hidden" aria-hidden="true">…</span></div>`; }
     const n=+r.anzahl||0, st='<svg class="ci" aria-hidden="true"><use href="#i-stern_voll"/></svg>', da=n>=5&&r.schnitt!=null, note=da?String(r.schnitt).replace('.',','):'', bew=!own&&S.member&&!n;
     const lab=da?`${note} von 5 Sternen, ${n} Bewertungen ansehen`:n?`${n} ${n===1?'Bewertung':'Bewertungen'}, Sterne ab 5. Ansehen`:bew?'Mitglied bewerten':'Noch keine Bewertungen';
-    return `<div id="rvrow${mid}" class="rv-row"><button type="button" class="rv-chip" aria-label="${lab}" title="${lab}" onclick="APLUS_rvOpen(${mid}${bew?',1':''})">${st}${da?`<b>${note}</b><span class="text-muted">(${n}) ›</span>`:n?`<span class="text-muted">${n} ${n===1?'Stimme':'Stimmen'} ›</span>`:bew?'<b>Bewerten</b>':'<span class="text-muted">Noch keine</span>'}</button></div>`; };
+    return `<div id="rvrow${mid}" class="rv-row"><button type="button" class="rv-chip" aria-label="${lab}" title="${lab}" onclick="APLUS_rvOpen(${mid}${bew?',1':''})"><span class="rvkl">${st}${da?`<b>${note}</b><span class="text-muted">(${n}) ›</span>`:n?`<span class="text-muted">${n} ${n===1?'Stimme':'Stimmen'} ›</span>`:bew?'<b>Bewerten</b>':'<span class="text-muted">Noch keine</span>'}</span><span class="rvgr"><b>${da?st+note:n||(bew?st:'0')}</b><span>${bew&&!n?'Bewerten':(da?n+' ':'')+(n===1?'Bewertung':'Bewertungen')}</span></span></button></div>`; };
   window.APLUS_rvLine=rvLine;
   window.APLUS_rvOpen=async function(mid,form){ const r=await rvLoad(mid,true), own=S.member&&mid===S.member.id, n=+r.anzahl||0;
     const blockBasic=!own&&typeof isBasic==='function'&&isBasic();
@@ -3178,7 +3179,6 @@ html:not(.light) .sp54-win{background:rgba(92,199,149,.1)!important;border-left-
     Stefan:[['Dranbleiber',3],['Erfolgsnachweis',2],['Helfer',2]],Sofia:[['Dranbleiber',2],['Creator',2],['Kommentator',1]],Jonas:[['Creator',3],['Kommentator',2],['Top-Beitrag',1]],
     Felix:[['Dranbleiber',3],['Creator',1]],Daniel:[['Dranbleiber',2],['Erfolgsnachweis',1]],Minh:[['Dranbleiber',2]],Marco:[['Creator',1]],Laura:[['Kommentator',1]],Hannah:[['Lernstunde',2]],Kevin:[['Dranbleiber',1]]};
   const PKT={Starter:[180,60],Rising:[1150,240],Performer:[3400,610],Dealmaker:[8900,1320]};
-  const SEIT={Lena:'Dezember 2026',Tobias:'Dezember 2026',Stefan:'Dezember 2026',Sofia:'Dezember 2026'};
   window.APLUS_DP={DP,MED,PKT,rangVon};   // r98: für die Demo als angemeldetes Mitglied
   window.APLUS_demoProfil=function(n){
     if(!S.user&&n===ME.name){ closeModal(); go('profile'); return; }
@@ -3198,7 +3198,6 @@ html:not(.light) .sp54-win{background:rgba(92,199,149,.1)!important;border-left-
         <div class="min-w-0"><div class="text-xl">${nameRank(n,rang)}</div>
           <div class="flex gap-5 text-sm mt-2"><span><b>${fo}</b> Follower</span><span><b>${ge}</b> gefolgt</span><span><b>${list.length}</b> Beiträge</span></div></div></div>
         <p class="text-sm mt-4">${line.join(' · ')}</p><p class="text-sm text-muted mt-1">${E(bio)}</p>
-        <p class="text-xs text-muted mt-2">Dabei seit ${SEIT[n]||'Dezember 2026'}${s?` · <svg class="ci"><use href="#i-flamme"/></svg> ${s} Tage Streak`:''}</p>
         ${stats}${bm}
         <div class="grid grid-cols-3 gap-2 mt-5"><a href="#login" class="btn-gold text-center">Folgen</a><a href="#login" class="btn-ghost text-center">Nachricht</a><a href="#login" class="btn-ghost text-center">Teilen</a></div></div>
       <div class="flex gap-6 border-b border-line mt-8"><span class="pb-2 text-sm font-semibold" style="border-bottom:2px solid #087A4B">Beiträge</span></div>
@@ -4615,15 +4614,23 @@ html,body{-webkit-tap-highlight-color:transparent}
       <div class="k99z text-sm">${zahl(o.id,'follower',o.fo,'Follower')}${zahl(o.id,'gefolgt',o.ge,'gefolgt')}<span><b>${z(o.pu)}</b> Punkte</span>${APLUS_rvLine(+o.id,!!o.eigen)}</div>`; }
   document.head.insertAdjacentHTML('beforeend',`<style id="r99css">
     .k99n{display:flex;flex-wrap:wrap;align-items:baseline;gap:1px 7px;line-height:1.3}.k99n .rkb{font-size:1em;line-height:inherit}.k99n>span{min-width:0;overflow-wrap:anywhere}
-    .k99z{display:grid;grid-template-columns:max-content max-content;gap:7px 18px;align-items:center;white-space:nowrap;margin-top:7px!important}
-    .k99z .rv-row{margin:0 0 0 -9px;display:flex;flex-wrap:nowrap}.k99z .rv-chip{padding:5px 9px;gap:4px;font-size:12.5px;white-space:nowrap}
-    .k99z .rv-chip .ci{color:#E0A82E}
+    /* Große Zahlen mit Beschriftung darunter, Bewertung im selben Stil. Handy: Reihe über die ganze Breite unter Bild und Name. PC: Reihe neben dem Bild mit feinen Linien */
+    .k99k{display:grid!important;grid-template-columns:auto minmax(0,1fr);row-gap:20px!important}.k99k>.flex-1{display:contents}.k99k .k99n{font-size:22px}
+    .k99z{grid-column:1/-1;display:flex;justify-content:space-between;margin:0!important;white-space:nowrap}
+    .k99z>*{display:flex;flex-direction:column;justify-content:center;align-items:flex-start;margin:0;border-radius:3px;font-size:12px;line-height:1.35;color:rgb(var(--fg) / .68)}
+    .k99z>*>b,.k99z .rvgr>b{display:flex;align-items:center;gap:4px;min-height:23px;font-size:18px;line-height:1.25;font-weight:700;color:rgb(var(--fg));font-variant-numeric:tabular-nums}
+    .k99z .rv-chip{display:block;padding:0;border:0;border-radius:3px;font-size:inherit;line-height:inherit;text-align:left;color:inherit}.k99z .rvkl{display:none}.k99z .rvgr{display:block}.k99z .rvgr .ci{width:.85em;height:.85em;margin:0;color:#E0A82E}
+    .k99z .rv-chip:hover .rvgr>span,.k99z .fl-cnt:hover{text-decoration:underline;text-underline-offset:3px}.k99z .rv-chip:focus-visible{outline:2px solid #087A4B;outline-offset:4px}
+    @media (min-width:768px){.k99k{display:flex!important}.k99k>.flex-1{display:block}.k99k .k99n{font-size:24px}
+      .k99z{justify-content:flex-start;align-items:stretch;margin-top:16px!important}.k99z>*{padding:0 26px;border-radius:0;border-left:1px solid rgb(var(--fg) / .14);font-size:13px}.k99z>*:first-child{padding-left:0;border-left:0}.k99z .rv-row{padding-right:0}
+      .k99z>*>b,.k99z .rvgr>b{gap:5px;min-height:25px;font-size:20px}}
+    @media (min-width:768px) and (max-width:900px){.k99z>*{padding:0 16px}}
     .k99b{display:flex;gap:8px;max-width:480px}.k99b button{flex:1 1 0;min-width:0;height:46px;padding:0 10px;border:0;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;gap:8px;font-size:15px;font-weight:600;line-height:1;white-space:nowrap;color:rgb(var(--fg));background:rgb(var(--fg) / .07);transition:background-color .15s,transform .15s}
     .k99b svg{flex:none}.k99b .k99t{flex:0 0 46px;padding:0}.k99b #mmBtn{background:#087A4B;color:#fff}.k99b #mmBtn.an{background:rgba(8,122,75,.12);color:#087A4B}html:not(.light) .k99b #mmBtn.an{background:rgba(76,195,138,.16);color:#5FD39B}
     .k99b button:active{transform:scale(.97)}.k99b button:disabled{opacity:.6}.k99b button:focus-visible{outline:2px solid #087A4B;outline-offset:2px}
     @media (hover:hover){.k99b button:hover{background:rgb(var(--fg) / .12)}.k99b #mmBtn:hover{background:#066B41}.k99b #mmBtn.an:hover{background:rgba(8,122,75,.18)}}
     @media (prefers-reduced-motion:reduce){.k99b button{transition:none}.k99b button:active{transform:none}}
-    @media (max-width:374px){.k99z{column-gap:11px}.k99k{gap:12px!important}.k99k .sk{--s:92px!important}}
+    @media (max-width:374px){.k99z>*{font-size:11.5px}.k99z>*>b,.k99z .rvgr>b{font-size:16px}.k99k{column-gap:12px!important}.k99k .sk{--s:92px!important}}
   </style>`);
 
   /* Follower-Zahl nach „Folgen“ neu zeichnen, sobald die Antwort da ist */
@@ -4634,7 +4641,7 @@ html,body{-webkit-tap-highlight-color:transparent}
       const c0=h.indexOf('<div class="card p-5 md:p-6"'), c1=c0<0?-1:ende(h,c0); if(c1<0) return h;
       let innen=h.slice(h.indexOf('>',c0)+1,c1-6), kopfAlt, abz, tail=h.slice(c1).replace(/<\/div>\s*$/,'');
       [innen,kopfAlt]=teil(innen,'<div class="flex items-center gap-5">'); if(!kopfAlt) return h;
-      [innen,abz]=teil(innen,'<div class="bm-row mt-4">'); [innen]=teil(innen,'<div id="rvrow');
+      [innen,abz]=teil(innen,'<div class="bm-row mt-4">'); [innen]=teil(innen,'<div id="rvrow'); innen=innen.replace(/<p class="text-xs text-muted mt-2">Dabei seit [\s\S]*?<\/p>/,'');
       const bild=kopfAlt.slice(kopfAlt.indexOf('>')+1,kopfAlt.indexOf('<div class="min-w-0">')).replace('--s:96px','--s:112px');
       const m=innen.indexOf('<button class="text-[11px] text-muted mt-3" onclick="fReport('), melden=m<0?'':innen.slice(m); if(m>=0) innen=innen.slice(0,m);
       return h.slice(0,c0).replace('max-w-2xl','max-w-3xl')+`<div class="flex items-center gap-5 k99k"><div class="relative shrink-0">${bild}</div><div class="flex-1 min-w-0">${kopf({id:p.id,name:String(p.name||'').split(' ')[0],rang:RANKS[(p.rang||1)-1],fo:p.follower,ge:p.gefolgt,pu:p.punkte})}</div></div>`
@@ -4646,8 +4653,7 @@ html,body{-webkit-tap-highlight-color:transparent}
   const _pr=PAGES.profile; PAGES.profile=function(){ const h=_pr.apply(this,arguments);
     try{ const m=S.member; if(typeof h!=='string'||!m||m.partner) return h;
       const s='<div class="flex-1 space-y-2 min-w-0">', a=h.indexOf(s), e=a<0?-1:ende(h,a); if(e<0) return h;
-      const post=(h.slice(a,e).match(/<a href="#create"[\s\S]*?<\/a>/)||[''])[0];
-      return h.slice(0,a).replace(/<div class="flex items-center gap-5">(?![\s\S]*<div class="flex items-center gap-5">)/,'<div class="flex items-center gap-5 k99k">')+s+kopf({id:m.id,name:ME.name,rang:ME.rank,fo:ME.followers,ge:ME.following,pu:S.pt?S.pt.punkte:m.punkte,eigen:1})+post+'</div>'+h.slice(e);
+      return h.slice(0,a).replace(/<div class="flex items-center gap-5">(?![\s\S]*<div class="flex items-center gap-5">)/,'<div class="flex items-center gap-5 k99k">')+s+kopf({id:m.id,name:ME.name,rang:ME.rank,fo:ME.followers,ge:ME.following,pu:S.pt?S.pt.punkte:m.punkte,eigen:1})+'</div>'+h.slice(e);
     }catch(e){ return h; } };
 })();
 
