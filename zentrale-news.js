@@ -26,7 +26,10 @@
   function preview(t){
     if(isHtml(t)){
       const h=t.replaceAll('[Vorname]','Max').replaceAll('[Abmeldelink]','#');
-      return `<iframe sandbox style="width:100%;height:640px;border:0;border-radius:8px;background:#fff" srcdoc="${esc(h)}"></iframe>`;
+      window.__nwPv=h;
+      queueMicrotask(()=>{ const el=document.getElementById('nw_pv'); if(!el) return;
+        const sr=el.shadowRoot||el.attachShadow({mode:'open'}); if(sr.__h!==h){ sr.innerHTML=h; sr.__h=h; } });
+      return `<div id="nw_pv" style="max-height:640px;overflow:auto;border-radius:8px;background:#fff"></div>`;
     }
     return esc(t.replaceAll('[Vorname]','Max').replaceAll('[Abmeldelink]','(Abmeldelink)'))
       .replace(/\[[^\]]+\]/g, m=>`<mark style="background:#ffe08a;padding:0 3px;border-radius:3px">${m}</mark>`)
@@ -69,7 +72,8 @@
         <button class="btn sm" onclick="document.getElementById('nw_file').click()">📄 HTML-Datei laden</button>
         <input type="file" id="nw_file" accept=".html,.htm,text/html" style="display:none" onchange="newsDatei(this)">
         <button class="btn sm" onclick="newsZahl()">[ZAHL] → ${aktiv()} einsetzen</button>
-        <button class="btn sm" onclick="newsTest()">✉️ Testmail an ${esc(SESSION&&SESSION.email||'mich')}</button>
+        <input class="in" id="nw_te" type="email" value="${esc(N.testTo||(SESSION&&SESSION.email)||'')}" placeholder="Test-Adresse" style="width:220px;padding:6px 10px" oninput="NEWS.testTo=this.value">
+        <button class="btn sm" onclick="newsTest()">✉️ Testmail senden</button>
         <button class="btn sm red" onclick="newsLoeschen()">Entwurf löschen</button></div>`}
     </div>`;
     const right = `<div class="card"><h3>Vorschau</h3><div style="font-size:14px;line-height:1.55;max-height:420px;overflow:auto;padding:12px;border:1px solid var(--line);border-radius:10px"><b>${esc(a.betreff)}</b><br><br>${preview(a.text||'')}</div></div>
@@ -111,8 +115,10 @@
     const j = await r.json().catch(()=>({})); if(!r.ok) throw new Error(j.error||('Fehler '+r.status)); return j;
   }
   window.newsTest = async () => {
-    const a=cur(); if(!a) return; await newsSpeichern(true);
-    const to = prompt('Testmail an:', SESSION&&SESSION.email||''); if(!to) return;
+    const a=cur(); if(!a) return;
+    const to = (($('nw_te')&&$('nw_te').value)||N.testTo||(SESSION&&SESSION.email)||'').trim();
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)) return toast('⚠️ Bitte eine gültige Test-Adresse eintragen');
+    N.testTo=to; await newsSpeichern(true); toast('Testmail wird verschickt …');
     try{ await fn({id:a.id,test:true,test_email:to}); a.test_gesendet_am=new Date().toISOString(); render(); toast('Testmail verschickt – bitte im Postfach prüfen'); }
     catch(e){ toast('⚠️ '+e.message); }
   };

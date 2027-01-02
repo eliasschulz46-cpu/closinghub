@@ -143,7 +143,7 @@
   }
   function canRedraw(){
     if(document.querySelector('.modal.open')) return false;
-    if(['einstellungen','inhalte'].includes(route())) return false;
+    if(['einstellungen','inhalte','news'].includes(route())) return false;
     const a=document.activeElement; if(a && a.closest && a.closest('#main') && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return false;
     const s=window.getSelection && getSelection(); if(s && String(s).trim() && s.anchorNode && $('main').contains(s.anchorNode)) return false;
     if(Date.now()-ZP.typed<15000 || Date.now()-ZP.click<1500) return false;

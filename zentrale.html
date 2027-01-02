@@ -2014,7 +2014,7 @@ async function render(){
   drawNav(); $('main').innerHTML=(PAGES[route()]||dashboard)();
 }
 window.addEventListener('hashchange',()=>{ render(); window.scrollTo(0,0); });
-setInterval(()=>{ if(SESSION && LOADED && !(D.fxOffen&&route()==='feedx') && document.visibilityState==='visible' && !document.querySelector('.modal.open') && !['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName)){ loadAll().then(()=>{ if(!document.querySelector('.modal.open')){ drawNav(); $('main').innerHTML=(PAGES[route()]||dashboard)(); } }).catch(()=>{}); } }, 60000);
+setInterval(()=>{ if(SESSION && LOADED && !(D.fxOffen&&route()==='feedx') && route()!=='news' && document.visibilityState==='visible' && !document.querySelector('.modal.open') && !['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName)){ loadAll().then(()=>{ if(!document.querySelector('.modal.open')){ drawNav(); $('main').innerHTML=(PAGES[route()]||dashboard)(); } }).catch(()=>{}); } }, 60000);
 render();
 
 
