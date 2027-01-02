@@ -21,7 +21,13 @@
     if(LOADED && route()==='news') render();
   }
 
+  const isHtml = t => /^\s*</.test(t||'');
+  const plainOf = t => (t||'').replace(/<style[\s\S]*?<\/style>/gi,'').replace(/<br\s*\/?>/gi,'\n').replace(/<\/(p|h1|h2|h3|div|tr)>/gi,'\n').replace(/<[^>]+>/g,'').replace(/&nbsp;/g,' ').replace(/&amp;/g,'&');
   function preview(t){
+    if(isHtml(t)){
+      const h=t.replaceAll('[Vorname]','Max').replaceAll('[Abmeldelink]','#');
+      return `<iframe sandbox style="width:100%;height:640px;border:0;border-radius:8px;background:#fff" srcdoc="${esc(h)}"></iframe>`;
+    }
     return esc(t.replaceAll('[Vorname]','Max').replaceAll('[Abmeldelink]','(Abmeldelink)'))
       .replace(/\[[^\]]+\]/g, m=>`<mark style="background:#ffe08a;padding:0 3px;border-radius:3px">${m}</mark>`)
       .replace(/\n/g,'<br>');
@@ -33,7 +39,7 @@
       [!!(a.betreff||'').trim(), 'Betreff ausgefüllt'],
       [t.includes('[Vorname]'), 'Persönliche Anrede mit [Vorname]'],
       [o.length===0, o.length ? 'Offene Platzhalter: '+o.join(', ') : 'Keine offenen Platzhalter'],
-      [/Freundliche Grüße\s*\n\s*Elias Schulz\s*\n\s*Salesplace/.test(t), 'Grußformel: Freundliche Grüße / Elias Schulz / Salesplace'],
+      [/Freundliche Grüße\s*\n\s*Elias Schulz\s*\n\s*Salesplace/.test(isHtml(t)?plainOf(t):t), 'Grußformel: Freundliche Grüße / Elias Schulz / Salesplace'],
       [!!a.test_gesendet_am, a.test_gesendet_am ? 'Testmail verschickt ('+fmt(a.test_gesendet_am)+')' : 'Testmail an dich noch nicht verschickt'],
     ];
     return items;
@@ -60,6 +66,8 @@
         <textarea class="in" id="nw_t" rows="22" style="font-family:inherit;line-height:1.5;resize:vertical" ${lock?'disabled':''} oninput="newsDirty()">${esc(a.text)}</textarea></label>
       ${lock?'':`<div class="row" style="gap:8px;margin-top:12px;flex-wrap:wrap">
         <button class="btn sm" onclick="newsSpeichern()">💾 Speichern</button>
+        <button class="btn sm" onclick="document.getElementById('nw_file').click()">📄 HTML-Datei laden</button>
+        <input type="file" id="nw_file" accept=".html,.htm,text/html" style="display:none" onchange="newsDatei(this)">
         <button class="btn sm" onclick="newsZahl()">[ZAHL] → ${aktiv()} einsetzen</button>
         <button class="btn sm" onclick="newsTest()">✉️ Testmail an ${esc(SESSION&&SESSION.email||'mich')}</button>
         <button class="btn sm red" onclick="newsLoeschen()">Entwurf löschen</button></div>`}
@@ -72,6 +80,11 @@
   };
 
   let dirty=false;
+  window.newsDatei = (inp) => { const f=inp.files&&inp.files[0]; if(!f) return; const r=new FileReader();
+    r.onload=()=>{ const a=cur(); if(!a) return; a.text=String(r.result||''); if($('nw_t')) $('nw_t').value=a.text; if($('nw_b')) a.betreff=$('nw_b').value;
+      const m=a.text.match(/<title>([^<]+)<\/title>/i); if(m && (!a.betreff||/– $/.test(a.betreff))){ a.betreff=m[1].trim(); }
+      dirty=true; newsSpeichern(); };
+    r.readAsText(f,'utf-8'); inp.value=''; };
   window.newsDirty = () => { dirty=true; const a=cur(); if(a){ a.betreff=$('nw_b').value; a.text=$('nw_t').value; } };
   window.newsSpeichern = async (quiet) => {
     const a=cur(); if(!a) return;
