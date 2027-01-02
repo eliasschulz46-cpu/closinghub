@@ -2305,16 +2305,16 @@ document.fonts&&document.fonts.ready.then(sizePad);
   fit(); if(window.ResizeObserver) new ResizeObserver(fit).observe(w);
   f.addEventListener('load',()=>setTimeout(()=>w.classList.add('ready'),400));
   let pend=null, mt=0;
-  const momEnde=win=>{ clearTimeout(mt); try{ win.document.documentElement.classList.remove('nur-notes'); win.eval('if(S.story) closeStory()'); }catch(e){} };
+  const momEnde=win=>{ clearTimeout(mt); try{ win.document.documentElement.classList.remove('nur-notes'); win.APLUS_tour.zu(); }catch(e){} };
   /* Moments und Notes: erst einen Moment oeffnen, danach Moments-Leiste und Notes ohne die uebrigen Karten zeigen */
   const momNotes=win=>{ const d=win.document;
     if(!d.getElementById('nnCss')){ const c=d.createElement('style'); c.id='nnCss';
       c.textContent='.nur-notes section.py-6.space-y-6>*:not(.storyrow):not(#cpBox):not([data-flid="301"]):not([data-flid="302"]):not([data-flid="303"]){display:none!important}'; d.head.appendChild(c); }
-    d.documentElement.classList.add('nur-notes'); win.scrollTo(0,0); win.eval('openStory(0)');
-    mt=setTimeout(()=>{ try{ win.eval('if(S.story) closeStory()'); win.scrollTo(0,0); }catch(e){} },4200); };
+    d.documentElement.classList.add('nur-notes'); win.scrollTo(0,0); win.APLUS_tour.auf(0);
+    mt=setTimeout(()=>{ try{ win.APLUS_tour.zu(); win.scrollTo(0,0); }catch(e){} },4200); };
   const show=(h,el)=>{ try{ const win=f.contentWindow; if(!win||!win.document||!win.document.getElementById('app')) { pend=[h,el]; return; }
       momEnde(win);
-      const th=el&&el.startsWith('thread:')?el.slice(7):null; try{ win.eval('S.thread='+(th?JSON.stringify(th):'null')); }catch(e){}
+      const th=el&&el.startsWith('thread:')?el.slice(7):null; try{ win.APLUS_tour.thread(th); }catch(e){}
       if(win.location.hash!==h) win.location.hash=h; else if(win.render) win.render();
       if(th){ setTimeout(()=>{ try{ win.scrollTo(0,0); }catch(e){} },350); return; }
       mt=setTimeout(()=>{ try{ const d=win.document; const to=e=>{ if(e) win.scrollTo(0,e.getBoundingClientRect().top+win.scrollY-70); };

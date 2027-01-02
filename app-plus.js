@@ -158,7 +158,7 @@
   function fixNav(){
     const bar=document.querySelector('nav.fixed.bottom-0 .flex.justify-around'); if(!bar) return;
     let pl=bar.querySelector('.bn-msg');
-    if(!pl){ bar.insertAdjacentHTML('beforeend',`<a href="#${S.user?'messages':'login'}" class="p-2 bn-msg ${S.user?'':'opacity-30'}" aria-label="Nachrichten"><span>${ic('chat')}</span></a>`); pl=bar.querySelector('.bn-msg'); const prof=bar.querySelector('a[href="#profile"]'); if(prof) bar.insertBefore(pl,prof); try{ markMsgs(); }catch(e){} }
+    if(!pl){ bar.insertAdjacentHTML('beforeend',`<a href="#${S.user||window.CH_DEMO?'messages':'login'}" class="p-2 bn-msg ${S.user||window.CH_DEMO?'':'opacity-30'}" aria-label="Nachrichten"><span>${ic('chat')}</span></a>`); pl=bar.querySelector('.bn-msg'); const prof=bar.querySelector('a[href="#profile"]'); if(prof) bar.insertBefore(pl,prof); try{ markMsgs(); }catch(e){} }
     pl.firstElementChild.classList.toggle('icon-on', route()==='messages');
     let sr=bar.querySelector('.bn-search');
     if(!sr){ bar.insertAdjacentHTML('beforeend',`<a href="#search" class="p-2 bn-search" aria-label="Suche"><span>${ic('search')}</span></a>`); sr=bar.querySelector('.bn-search'); }
@@ -1905,12 +1905,12 @@ try{ if(typeof MB_ST!=='undefined' && !MB_ST.vergeben) MB_ST.vergeben=['Geschlos
   S.rv=S.rv||{};
   const stars=(n,big)=>{ n=Math.round(+n||0); return `<span class="rv-st"${big?' style="font-size:18px"':''}>${'★'.repeat(n)}<span style="opacity:.28">${'★'.repeat(5-n)}</span></span>`; };
   async function rvLoad(mid,force){ if(!force&&S.rv[mid]&&S.rv[mid]!=='l') return S.rv[mid]; S.rv[mid]='l'; let r=null; try{ r=await rpc('bewertungen_laden',{p_member:mid}); }catch(e){} S.rv[mid]=r||{anzahl:0,liste:[]}; return S.rv[mid]; }
-  const rvLine=(mid,own)=>{ const r=S.rv[mid]; if(!r||r==='l'){ if(!r) rvLoad(mid).then(()=>{ const el=$('rvrow'+mid); if(el) el.outerHTML=rvLine(mid,own); }); return `<div id="rvrow${mid}" class="rv-row text-sm text-muted">Bewertungen laden …</div>`; }
-    const n=+r.anzahl||0;
-    const chip=n>=5&&r.schnitt!=null?`<button type="button" class="rv-chip" onclick="APLUS_rvOpen(${mid})">${stars(r.schnitt)}<b>${String(r.schnitt).replace('.',',')}</b><span class="text-muted">· ${n} Bewertungen ›</span></button>`
-      :`<button type="button" class="rv-chip text-muted" onclick="APLUS_rvOpen(${mid})">${n?`${n} ${n===1?'Bewertung':'Bewertungen'} · Sterne ab 5`:'Noch keine Bewertungen'}</button>`;
-    const btn=!own&&S.member?`<button type="button" class="btn-ghost text-sm" style="padding:6px 14px" onclick="APLUS_rvOpen(${mid},1)">${r.meine?'Deine Bewertung ändern':'★ Bewerten'}</button>`:'';
-    return `<div id="rvrow${mid}" class="rv-row">${chip}${btn}</div>`; };
+  // r99: kurze Fassung, steht im Profilkopf rechts neben den Punkten
+  const rvLine=(mid,own)=>{ const r=S.rv[mid]; if(!r||r==='l'){ if(!r) rvLoad(mid).then(()=>{ const el=$('rvrow'+mid); if(el) el.outerHTML=rvLine(mid,own); }); return `<div id="rvrow${mid}" class="rv-row"><span class="rv-chip" style="visibility:hidden" aria-hidden="true">…</span></div>`; }
+    const n=+r.anzahl||0, st='<svg class="ci" aria-hidden="true"><use href="#i-stern_voll"/></svg>', da=n>=5&&r.schnitt!=null, note=da?String(r.schnitt).replace('.',','):'', bew=!own&&S.member&&!n;
+    const lab=da?`${note} von 5 Sternen, ${n} Bewertungen ansehen`:n?`${n} ${n===1?'Bewertung':'Bewertungen'}, Sterne ab 5. Ansehen`:bew?'Mitglied bewerten':'Noch keine Bewertungen';
+    return `<div id="rvrow${mid}" class="rv-row"><button type="button" class="rv-chip" aria-label="${lab}" title="${lab}" onclick="APLUS_rvOpen(${mid}${bew?',1':''})">${st}${da?`<b>${note}</b><span class="text-muted">(${n}) ›</span>`:n?`<span class="text-muted">${n} ${n===1?'Stimme':'Stimmen'} ›</span>`:bew?'<b>Bewerten</b>':'<span class="text-muted">Noch keine</span>'}</button></div>`; };
+  window.APLUS_rvLine=rvLine;
   window.APLUS_rvOpen=async function(mid,form){ const r=await rvLoad(mid,true), own=S.member&&mid===S.member.id, n=+r.anzahl||0;
     const blockBasic=!own&&typeof isBasic==='function'&&isBasic();
     S.rvPick=(r.meine&&r.meine.sterne)||0;
@@ -2756,8 +2756,8 @@ html:not(.light) .sp54-win{background:rgba(92,199,149,.1)!important;border-left-
   /* ---------- 2) Gäste: Feld „Was gibt's Neues?“ und ein laufendes Einwand-Battle als Vorschau ---------- */
   function cpGuest(){ if(S.user||S.onePost) return '';
     return `<div class="card p-3 flex items-center gap-3" id="cpBox"><span class="rounded-full overflow-hidden shrink-0 inline-block" style="width:40px;height:40px;background:rgb(var(--line))">${avatar(ME.name)}</span>
-      <button type="button" class="flex-1 text-left rounded-full border border-line px-4 py-2.5 text-sm text-muted" style="background:rgb(var(--panel))" onclick="go('login')">Teile etwas als Note …</button>
-      <button type="button" class="p-2 text-muted" aria-label="Bild hinzufügen" onclick="go('login')">${IC('bild')}</button></div>`; }
+      <button type="button" class="flex-1 text-left rounded-full border border-line px-4 py-2.5 text-sm text-muted" style="background:rgb(var(--panel))" onclick="go(window.CH_DEMO?'create':'login')">Teile etwas als Note …</button>
+      <button type="button" class="p-2 text-muted" aria-label="Bild hinzufügen" onclick="go(window.CH_DEMO?'create':'login')">${IC('bild')}</button></div>`; }
   function btDemo(){ if(S.user) return; try{ if(bState()) return; const d=new Date(); d.setDate(d.getDate()-1);
     FX.battle=Object.assign({},FX.battle,{on:true,hour:0,start:d.toLocaleDateString('sv-SE'),
       queue:['Meine Katze ist dagegen.','Ich entscheide nichts vor meinem dritten Kaffee.','Kann ich auch in Pokémon-Karten zahlen?']}); }catch(e){} }
@@ -3179,6 +3179,7 @@ html:not(.light) .sp54-win{background:rgba(92,199,149,.1)!important;border-left-
     Felix:[['Dranbleiber',3],['Creator',1]],Daniel:[['Dranbleiber',2],['Erfolgsnachweis',1]],Minh:[['Dranbleiber',2]],Marco:[['Creator',1]],Laura:[['Kommentator',1]],Hannah:[['Lernstunde',2]],Kevin:[['Dranbleiber',1]]};
   const PKT={Starter:[180,60],Rising:[1150,240],Performer:[3400,610],Dealmaker:[8900,1320]};
   const SEIT={Lena:'Dezember 2026',Tobias:'Dezember 2026',Stefan:'Dezember 2026',Sofia:'Dezember 2026'};
+  window.APLUS_DP={DP,MED,PKT,rangVon};   // r98: für die Demo als angemeldetes Mitglied
   window.APLUS_demoProfil=function(n){
     if(!S.user&&n===ME.name){ closeModal(); go('profile'); return; }
     if(!DP[n]){ if(!S.user) go('login'); return; }
@@ -4374,7 +4375,7 @@ html,body{-webkit-tap-highlight-color:transparent}
   document.addEventListener('click',e=>{ if(iss&&Date.now()-klick<600){ iss=0; if(feld(e.target)){ e.preventDefault(); e.stopPropagation(); } return; }
     if(!e.isTrusted&&!window.R96_TEST) return; const z=feld(e.target); if(!z){ tap=null; return; } const jetzt=Date.now(), dop=tap&&tap.id===z.id&&jetzt-tap.at<320&&Math.hypot(e.clientX-tap.x,e.clientY-tap.y)<60;
     if(z.pl){ e.stopPropagation(); e.preventDefault(); }
-    if(dop){ clearTimeout(tap.t); tap=null; if(!S.user){ if(!z.pl) return; return go('login'); } if(!S.liked[z.id]) toggleLike(z.id,z.pl?'player':'feed'); herz(z,e); return; }
+    if(dop){ clearTimeout(tap.t); tap=null; if(!S.user&&!window.CH_DEMO){ if(!z.pl) return; return go('login'); } if(!S.liked[z.id]) toggleLike(z.id,z.pl?'player':'feed'); herz(z,e); return; }
     tap={id:z.id,at:jetzt,x:e.clientX,y:e.clientY,t:z.pl&&istVideo(z.post)?setTimeout(()=>{ if(S.player&&PL()[S.player.i]===z.post) togglePause(); },325):0}; },true);
   document.addEventListener('contextmenu',e=>{ if((matchMedia('(pointer:coarse)').matches||modus==='h')&&(feld(e.target)||(e.target.closest&&e.target.closest('.wa96')))) e.preventDefault(); },true);
   document.addEventListener('dragstart',e=>{ if(e.target.closest&&(feld(e.target)||e.target.closest('.wa96'))) e.preventDefault(); },true);
@@ -4594,4 +4595,200 @@ html,body{-webkit-tap-highlight-color:transparent}
   @media(max-width:767px){.kl96{place-items:end center}.kl96 .bl{width:100%;border-radius:28px 28px 0 0;border-width:1px 0 0;padding:18px 20px calc(24px + env(safe-area-inset-bottom));animation-name:kl96h}.kl96 .zu{display:none}.kl96 .bi{width:56px;height:56px}.kl96 .ko{padding-right:0}.kl96 .wer{display:inline}.kl96 .gr{display:none}.kl96 .kl{display:inline}.kl96 .wer:after{content:", "}@keyframes kl96h{from{transform:translateY(60%)}}}
   @media(prefers-reduced-motion:reduce){.sl96,.kl96 .bl,.wa96.lad>div{transition:none!important;animation:none!important}}
   </style>`);
+})();
+
+/* ===== r99 · Profile: fremde Profile im selben Aufbau wie das eigene (ohne Rahmen). Kopf überall gleich: Rang als Wort vor dem Namen,
+   darunter Follower und gefolgt, dann Punkte und rechts daneben die Bewertungen. Partnerprofile bleiben, wie sie sind ===== */
+(function(){
+  if(window.APLUS_R99||typeof PAGES!=='object'||!window.APLUS_rvLine) return; window.APLUS_R99=1;
+  const ende=(h,i)=>{ const re=/<div\b|<\/div>/g; re.lastIndex=i; let n=0,m; while((m=re.exec(h))){ n+=m[0]==='</div>'?-1:1; if(!n) return re.lastIndex; } return -1; };
+  const teil=(h,s)=>{ const a=h.indexOf(s), e=a<0?-1:ende(h,a); return e<0?[h,'']:[h.slice(0,a)+h.slice(e),h.slice(a,e)]; };
+  const z=n=>(+n||0).toLocaleString('de-DE'), E=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const zahl=(id,art,n,wort)=>`<span data-fl="${art}" data-mid="${+id}" role="button" tabindex="0" class="fl-cnt"><b>${z(n)}</b> ${wort}</span>`;
+  /* Folgen und Nachricht als runde Knöpfe mit Symbol, Teilen nur als Symbol. Wer schon folgt, sieht den hellen Knopf */
+  const sym=d=>`<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+  const IC={plus:sym('<circle cx="10" cy="8" r="4"/><path d="M3 20c.6-4 3.3-6 7-6 1.6 0 3 .4 4.1 1.1M18.5 14v6M15.5 17h6"/>'),ok:sym('<circle cx="10" cy="8" r="4"/><path d="M3 20c.6-4 3.3-6 7-6 1.3 0 2.5.25 3.5.75M15.5 18l2 2 4-4.5"/>'),chat:sym('<path d="M20.5 11.5a8 8 0 0 1-11.7 7.1L4 20l1.4-4.5a8 8 0 1 1 15.1-4z"/>'),teil:sym('<path d="M12 15V4M8 7.5l4-4 4 4M5 12.5V18a2.5 2.5 0 0 0 2.5 2.5h9A2.5 2.5 0 0 0 19 18v-5.5"/>')};
+  function knoepfe(h,p){ const s='<div class="grid grid-cols-3 gap-2 mt-5">', a=h.indexOf(s), e=a<0?-1:ende(h,a); if(e<0||h.slice(a,e).indexOf('id="mmBtn"')<0) return h; const id=+p.id, an=!!p.folge;
+    return h.slice(0,a)+`<div class="k99b mt-5"><button type="button" id="mmBtn" class="${an?'an':''}" aria-pressed="${an}" onclick="mpFollow(${id},this)">${an?IC.ok+'Gefolgt':IC.plus+'Folgen'}</button><button type="button" onclick="startChat(${id},this)">${IC.chat}Nachricht</button><button type="button" class="k99t" aria-label="Profil teilen" title="Profil teilen" onclick="shareAny('m',${id})">${IC.teil}</button></div>`+h.slice(e); }
+  function kopf(o){ const k=RANKS.indexOf(o.rang)+1;
+    return `<div class="k99n text-xl">${k?`<span class="rkb r${k}" title="Rang ${k} von 5: ${o.rang}"><span class="t">${o.rang}</span></span>`:''}${nameRank(E(o.name),null,null,o.id)}</div>
+      <div class="k99z text-sm">${zahl(o.id,'follower',o.fo,'Follower')}${zahl(o.id,'gefolgt',o.ge,'gefolgt')}<span><b>${z(o.pu)}</b> Punkte</span>${APLUS_rvLine(+o.id,!!o.eigen)}</div>`; }
+  document.head.insertAdjacentHTML('beforeend',`<style id="r99css">
+    .k99n{display:flex;flex-wrap:wrap;align-items:baseline;gap:1px 7px;line-height:1.3}.k99n .rkb{font-size:1em;line-height:inherit}.k99n>span{min-width:0;overflow-wrap:anywhere}
+    .k99z{display:grid;grid-template-columns:max-content max-content;gap:7px 18px;align-items:center;white-space:nowrap;margin-top:7px!important}
+    .k99z .rv-row{margin:0 0 0 -9px;display:flex;flex-wrap:nowrap}.k99z .rv-chip{padding:5px 9px;gap:4px;font-size:12.5px;white-space:nowrap}
+    .k99z .rv-chip .ci{color:#E0A82E}
+    .k99b{display:flex;gap:8px;max-width:480px}.k99b button{flex:1 1 0;min-width:0;height:46px;padding:0 10px;border:0;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;gap:8px;font-size:15px;font-weight:600;line-height:1;white-space:nowrap;color:rgb(var(--fg));background:rgb(var(--fg) / .07);transition:background-color .15s,transform .15s}
+    .k99b svg{flex:none}.k99b .k99t{flex:0 0 46px;padding:0}.k99b #mmBtn{background:#087A4B;color:#fff}.k99b #mmBtn.an{background:rgba(8,122,75,.12);color:#087A4B}html:not(.light) .k99b #mmBtn.an{background:rgba(76,195,138,.16);color:#5FD39B}
+    .k99b button:active{transform:scale(.97)}.k99b button:disabled{opacity:.6}.k99b button:focus-visible{outline:2px solid #087A4B;outline-offset:2px}
+    @media (hover:hover){.k99b button:hover{background:rgb(var(--fg) / .12)}.k99b #mmBtn:hover{background:#066B41}.k99b #mmBtn.an:hover{background:rgba(8,122,75,.18)}}
+    @media (prefers-reduced-motion:reduce){.k99b button{transition:none}.k99b button:active{transform:none}}
+    @media (max-width:374px){.k99z{column-gap:11px}.k99k{gap:12px!important}.k99k .sk{--s:92px!important}}
+  </style>`);
+
+  /* Follower-Zahl nach „Folgen“ neu zeichnen, sobald die Antwort da ist */
+  if(typeof mpFollow==='function'){ const _mf=mpFollow; mpFollow=function(){ const p=S.mp&&S.mp.p, alt=p&&p.follower, r=_mf.apply(this,arguments); let i=0; const t=setInterval(()=>{ if(++i>240||!p||S.mp&&S.mp.p!==p) return clearInterval(t); if(p.follower!==alt){ clearInterval(t); if(route()==='mitglied') render(); } },25); return r; }; }
+
+  const _mg=PAGES.mitglied; PAGES.mitglied=function(){ const h=_mg.apply(this,arguments);
+    try{ const p=S.mp&&S.mp.p; if(typeof h!=='string'||!S.member||!p||p.partner_info) return h;
+      const c0=h.indexOf('<div class="card p-5 md:p-6"'), c1=c0<0?-1:ende(h,c0); if(c1<0) return h;
+      let innen=h.slice(h.indexOf('>',c0)+1,c1-6), kopfAlt, abz, tail=h.slice(c1).replace(/<\/div>\s*$/,'');
+      [innen,kopfAlt]=teil(innen,'<div class="flex items-center gap-5">'); if(!kopfAlt) return h;
+      [innen,abz]=teil(innen,'<div class="bm-row mt-4">'); [innen]=teil(innen,'<div id="rvrow');
+      const bild=kopfAlt.slice(kopfAlt.indexOf('>')+1,kopfAlt.indexOf('<div class="min-w-0">')).replace('--s:96px','--s:112px');
+      const m=innen.indexOf('<button class="text-[11px] text-muted mt-3" onclick="fReport('), melden=m<0?'':innen.slice(m); if(m>=0) innen=innen.slice(0,m);
+      return h.slice(0,c0).replace('max-w-2xl','max-w-3xl')+`<div class="flex items-center gap-5 k99k"><div class="relative shrink-0">${bild}</div><div class="flex-1 min-w-0">${kopf({id:p.id,name:String(p.name||'').split(' ')[0],rang:RANKS[(p.rang||1)-1],fo:p.follower,ge:p.gefolgt,pu:p.punkte})}</div></div>`
+        +knoepfe(innen,p)
+        +(abz?`<div class="mt-7"><p class="text-xs uppercase tracking-wider text-muted mb-3">Abzeichen und Medaillen</p>${abz.replace('bm-row mt-4','bm-row')}</div>`:'')
+        +tail+(melden?`<div class="mt-6">${melden}</div>`:'')+'</div>';
+    }catch(e){ return h; } };
+
+  const _pr=PAGES.profile; PAGES.profile=function(){ const h=_pr.apply(this,arguments);
+    try{ const m=S.member; if(typeof h!=='string'||!m||m.partner) return h;
+      const s='<div class="flex-1 space-y-2 min-w-0">', a=h.indexOf(s), e=a<0?-1:ende(h,a); if(e<0) return h;
+      const post=(h.slice(a,e).match(/<a href="#create"[\s\S]*?<\/a>/)||[''])[0];
+      return h.slice(0,a).replace(/<div class="flex items-center gap-5">(?![\s\S]*<div class="flex items-center gap-5">)/,'<div class="flex items-center gap-5 k99k">')+s+kopf({id:m.id,name:ME.name,rang:ME.rank,fo:ME.followers,ge:ME.following,pu:S.pt?S.pt.punkte:m.punkte,eigen:1})+post+'</div>'+h.slice(e);
+    }catch(e){ return h; } };
+})();
+
+/* ===== r98 · „Dein Moment“ rutscht am PC nicht mehr links aus der Moments-Leiste ===== */
+document.head.insertAdjacentHTML('beforeend','<style>#strow>div{scroll-snap-align:start}</style>');
+
+/* ===== r98 · Demo wie die echte App: „David“ ist als Beispiel-Mitglied angemeldet (Nachrichten, Posten, Profil, Einstellungen,
+   Mitteilungen, Mitgliederprofile, Forum, Moments). Alle Inhalte sind die bisherigen Demo-Inhalte. Nichts geht an die Datenbank.
+   Läuft nur mit ?demo=1, die echte App bleibt unberührt ===== */
+if(window.CH_DEMO) (function(){
+  if(window.APLUS_R98||typeof rpc!=='function'||typeof PAGES!=='object'||!window.APLUS_DP) return; window.APLUS_R98=1;
+  const $=id=>document.getElementById(id), {DP,MED,PKT,rangVon}=APLUS_DP, ICH=499, NAMEN=Object.keys(DP), STD=36e5;
+  const idVon=n=>n===ME.name?ICH:NAMEN.includes(n)?500+NAMEN.indexOf(n):null, nameVon=i=>+i===ICH?ME.name:NAMEN[+i-500]||null;
+  const AV=n=>n==='Salesplace'?null:(typeof DEMO_AV==='object'&&DEMO_AV[n])||(PROFIL.includes(n)?`assets/app/profil/${n.toLowerCase()}.jpg`:null);
+  const rg=r=>Math.max(1,RANKS.indexOf(r)+1), vor=h=>new Date(Date.now()-h*STD).toISOString(), ok=x=>Object.assign({ok:true},x||{});
+  const BEW={anzahl:REVIEWS.reduce((s,g)=>s+g.n,0),schnitt:ME.rating||4.9}; ME.rating=null;
+  const BEW_L=[['','Top Closer, sehr strukturiert!',5],...REVIEWS.flatMap(g=>g.list)].map((x,i)=>({id:i+1,sterne:x[2],text:x[1],at:new Date(Date.now()-(2+i*120)*STD).toISOString()}));
+  const STREAK=47, MPKT=[15400,1980];
+  const DM={id:ICH,name:ME.name,email:'',rolle:ME.role,abo:'premium',status:'aktiv',rang:rg(ME.rank),punkte:MPKT[0],erfahrung:ME.years,land:ME.country,sprachen:ME.langs,bio:ME.bio,follower:ME.followers,gefolgt:ME.following,avatar_url:AV(ME.name),abzeichen:ME.badges.slice(),partner:null};
+  S.avatar=DM.avatar_url;
+
+  /* ---------- Angemeldet: auf den Mitglieder-Seiten und in der Leiste. Feed, Suche, Partner und Vorteile bleiben wie bisher ---------- */
+  const MITGL=['messages','create','profile','einstellungen','notifications','mitglied','forum']; let zwang=null;
+  const an=()=>zwang!==null?zwang===true:(!!S.sv||MITGL.includes(route()));
+  const wert=(k,get)=>Object.defineProperty(S,k,{configurable:true,enumerable:true,get,set(){}});
+  const mit=(z,f)=>{ const a=zwang; zwang=z; try{ return f(); } finally{ zwang=a; } };
+  ['feed','search','partner','markt','vorteile','live'].forEach(r=>{ const f=PAGES[r]; if(typeof f==='function') PAGES[r]=function(){ return mit(false,()=>f.apply(this,arguments)); }; });
+  { const f=shell; shell=function(c){ return mit(true,()=>f.call(this,c)); }; }
+  S.abAt=Date.now()+9e9; S._mDone=true; S.unread=3;
+  wert('member',()=>an()?DM:null); wert('user',()=>an()||zwang==='lokal'||(zwang===null&&route()==='jobs'));
+  /* Battle und Kommentare im Feed: mitmachen klappt, bleibt aber nur in diesem Gerät */
+  const lok=f=>typeof f==='function'?function(){ return mit('lokal',()=>f.apply(this,arguments)); }:f;
+  { const f=battleCard; battleCard=lok(function(){ const b=bState(); if(b&&!S._bt98){ S._bt98=1; S.bt54K=b.phase+b.i; S.bt54Open=1; } return f.apply(this,arguments); }); }
+  bRedraw=lok(bRedraw); bSend=lok(bSend); bLike=lok(bLike); bVote=lok(bVote); { const f=commentsP, l=lok(f); commentsP=function(id){ return (id>=1e6?f:l).apply(this,arguments); }; }
+  dropSes=function(){}; doLogout=function(){ go('login'); }; openChat=function(){ go('messages'); };
+
+  const SER=mit(false,()=>Object.fromEntries(NAMEN.map(n=>[n,streakOf(n)]))); S.skMap=Object.assign({},S.skMap,SER,{[ME.name]:STREAK});   // Tage-Serien der Beispiel-Mitglieder
+
+  /* ---------- Hinweis, wenn etwas ein eigenes Konto braucht ---------- */
+  let hinAt=0, knopf=null;
+  const merk=b=>{ if(b&&!b.closest('#dh98')&&!b.disabled) knopf={b,h:b.innerHTML}; };
+  document.addEventListener('click',e=>merk(e.target.closest&&e.target.closest('button')),true); document.addEventListener('submit',e=>merk(e.submitter||e.target.querySelector('button:not([type=button])')),true);
+  const zu=()=>{ const o=$('dh98'); if(o) o.remove(); const m=$('pcMsg'); if(m) m.remove(); document.removeEventListener('keydown',esc98); };
+  const esc98=e=>{ if(e.key==='Escape') APLUS_dh98Zu(); };
+  function hinweis(){ hinAt=Date.now(); if($('dh98')) return;
+    document.body.insertAdjacentHTML('beforeend',`<div id="dh98" onclick="if(event.target===this)APLUS_dh98Zu()"><div class="card" role="dialog" aria-modal="true" aria-labelledby="dh98t"><p class="font-serif" id="dh98t">Das geht mit deinem Konto</p>
+      <p class="text-sm text-muted">In der Demo wird nichts veröffentlicht, verschickt oder gespeichert. Mit deinem eigenen Konto funktioniert es genau so, wie du es hier siehst.</p>
+      <a href="/#vertrag" target="_top" onclick="return APLUS_dh98Los()" class="btn-gold block text-center w-full">Jetzt kostenlos registrieren</a><button type="button" class="btn-ghost w-full" onclick="APLUS_dh98Zu()">Weiter ausprobieren</button></div></div>`);
+    document.addEventListener('keydown',esc98); $('dh98').querySelector('button').focus({preventScroll:true}); }
+  window.APLUS_dh98Zu=()=>{ zu(); if(knopf&&knopf.b.isConnected&&knopf.b.disabled){ knopf.b.disabled=false; knopf.b.innerHTML=knopf.h; } };
+  window.APLUS_dh98Los=()=>{ try{ const v=parent!==window&&parent.document.getElementById('vertrag'); if(v){ zu(); v.scrollIntoView({behavior:'smooth'}); return false; } }catch(e){} return true; };
+  { const a=window.alert.bind(window); window.alert=t=>{ if(Date.now()-hinAt>1500) a(t); }; }
+  document.head.insertAdjacentHTML('beforeend',`<style id="r98css">#dh98{position:fixed;inset:0;z-index:2147483000;background:rgba(4,8,14,.6);display:flex;align-items:center;justify-content:center;padding:20px}#dh98>.card{width:100%;max-width:360px;padding:22px}#dh98t{font-size:23px;line-height:1.2}#dh98 .text-sm{margin:10px 0 18px;line-height:1.55}#dh98 .btn-gold{padding:13px 16px}#dh98 .btn-ghost{margin-top:10px;padding:12px 16px}</style>`);
+  /* Seiten außerhalb der Demo (Kündigen, Widerruf) nicht im Demo-Handy öffnen */
+  document.addEventListener('click',e=>{ const a=e.target.closest&&e.target.closest('a[href^="/kuendigen"],a[href^="/widerrufen"]'); if(a){ e.preventDefault(); e.stopPropagation(); hinweis(); } },true);
+
+  /* ---------- Daten: bisherige Demo-Inhalte im Format der echten App ---------- */
+  const person=n=>({member_id:idVon(n),name:n,rang:n===ME.name?DM.rang:rg(rangVon(n)),avatar_url:AV(n)});
+  const roh=(p,i)=>({id:+p.id,...person(p.a),kategorie:p.k,text:String(p.t||'').replace(/<br\s*\/?>/g,'\n').replace(/<[^>]*>/g,''),media_url:p.img||null,media_typ:p.img?'bild':null,medien:p.imgs?p.imgs.slice(1):null,thumb_url:null,created_at:vor(5+i*9),im_profil:true,highlight:false,vorlage:p.img?null:'papier',likes:+p.l||0,kommentare:(p.cm||[]).length,liked:false,folge:false,mine:p.a===ME.name,streak:p.a===ME.name?STREAK:SER[p.a]||0});
+  const alle=()=>POSTS.filter(p=>!p.ad&&p.vid==null&&p.a&&p.a!=='Salesplace').map(roh), beitraege=mid=>alle().filter(p=>p.member_id===+mid);
+  const FOLGE={}, KOM={}, kom=pid=>KOM[pid]||(KOM[pid]=((POSTS.find(p=>+p.id===+pid)||{}).cm||[]).map((c,i)=>({id:pid*100+i,post_id:pid,...person(c[0]),rang:rg(c[1]),text:c[2],created_at:vor(4-i),mine:c[0]===ME.name,parent_id:null,likes:0,liked:false})));
+  function profil(mid){ const n=nameVon(mid); if(!n||n===ME.name) return n?{...DM,streak:STREAK,punkte_monat:MPKT[1],beitraege:beitraege(ICH).length,medaillen:ME.medals}:null;
+    const [rolle,jahre,land,bio,fo,ge,bad]=DP[n], r=rangVon(n), [pg,pm]=PKT[r]||PKT.Starter;
+    return {id:+mid,name:n,rolle,erfahrung:jahre||null,land,sprachen:'DE'+(jahre>2?', EN':''),bio,rang:rg(r),avatar_url:AV(n),follower:fo+(FOLGE[mid]?1:0),gefolgt:ge,beitraege:beitraege(mid).length,abzeichen:bad,medaillen:MED[n]||[],dabei_seit:'2026-12-01',streak:SER[n]||0,punkte:pg,punkte_monat:pm,folge:!!FOLGE[mid]}; }
+  const kurz=n=>({id:idVon(n),member_id:idVon(n),name:n,rang:n===ME.name?DM.rang:rg(rangVon(n)),rolle:n===ME.name?DM.rolle:DP[n][0],avatar_url:AV(n),folge:!!FOLGE[idVon(n)],ich:n===ME.name});
+
+  let nr=9000; const N=(h,mine,text,gelesen=true)=>({id:++nr,mine,text,created_at:vor(h),gelesen,zurueckgerufen:false,media_pfad:null,media_typ:null});
+  const CH={ m1:{n:'Lena',un:1,l:[N(27,true,'Kleiner Tipp für dein nächstes Closing: Nach dem Preis drei Sekunden nichts sagen.'),N(26.8,false,'Das probiere ich morgen direkt aus.'),N(1.2,false,'Danke für den Tipp mit der Pause!')]},
+    a2:{firma:'Auftraggeber #A-2041',job:'High-Ticket Closer (Remote)',un:0,l:[N(29,false,'Kontakt freigeschaltet ✓ – Lass uns Dienstag telefonieren.'),N(28.5,true,'Sehr gern. Passt dir 10 Uhr?')]},
+    m3:{n:'Jonas',un:1,l:[N(50,false,'Lust auf ein Testgespräch?')]} };
+  const letzte=c=>{ const m=c.l[c.l.length-1]; return m?{text:m.text,typ:m.media_typ,mine:m.mine,zurueck:m.zurueckgerufen}:null; }, am=c=>c.l.length?c.l[c.l.length-1].created_at:new Date().toISOString();
+  const lesen=k=>{ const c=CH[k]; if(!c) return []; c.un=0; return c.l.map(m=>({...m})); };
+  const schreib=(k,t,mp,mt)=>{ const c=CH[k]; if(!c) return {ok:false}; c.l.push(Object.assign(N(0,true,t||'',false),{media_pfad:mp||null,media_typ:mt||null})); return ok(); };
+  cSendMedia=async function(blob,typ){ const k=S.cur, p='demo/'+(++nr); S.surl[p]=URL.createObjectURL(blob); schreib(k,'',p,typ); S.cerr=''; await convLoad(); chatsLoad(); };
+
+  const FO={}; let fnr=100;
+  const forum=cat=>FO[cat]||(FO[cat]=FTHREADS.filter(t=>t.cat===cat).map((t,i)=>({id:++fnr,titel:t.q,text:t.t,kategorie:cat,unterthema:null,...person(t.a),rang:rg(t.r),mine:t.a===ME.name,created_at:vor(6+i*21),antworten:(FANS[cat+'|'+t.q]||[]).map((a,j)=>({id:++fnr,parent_id:null,...person(a.a),rang:rg(a.r),text:a.t,created_at:vor(5+i*21-j),hilfreich:[7,4,3,2][j]||1,ich_hilfreich:false,beste:false,mine:a.a===ME.name}))})));
+  const antwort=id=>{ for(const c in FO) for(const t of FO[c]){ const a=t.antworten.find(x=>x.id===+id); if(a) return {t,a}; } return null; }, frage=id=>{ for(const c in FO){ const t=FO[c].find(x=>x.id===+id); if(t) return t; } return null; };
+  const neuA=(t,text,parent)=>{ t.antworten.push({id:++fnr,parent_id:parent||null,...person(ME.name),text,created_at:new Date().toISOString(),hilfreich:0,ich_hilfreich:false,beste:false,mine:true}); return ok(); };
+
+  const von=n=>({von:idVon(n),von_name:n,von_bild:AV(n)}), MT=[
+    {id:1,typ:'like',text:'Lena hat dir einen Superlike gegeben.',link:'profile',gelesen:false,created_at:vor(.4),...von('Lena')},
+    {id:2,typ:'bewertung',text:'⭐ Du hast eine neue Bewertung bekommen: „Top Closer, sehr strukturiert!“',link:'profile',gelesen:false,created_at:vor(2)},
+    {id:3,typ:'erfolg',text:'Neue Medaille: Kommentator!',link:'profile',gelesen:false,created_at:vor(5)},
+    {id:4,typ:'kommentar',text:'Jonas hat deinen Beitrag kommentiert: „Stark! Womit habt ihr angefangen?“',link:'profile',gelesen:true,created_at:vor(9),...von('Jonas')},
+    {id:5,typ:'bewerbung',text:'Ist der Job „High-Ticket Closer“ zustande gekommen?',link:'jobs',gelesen:true,created_at:vor(26)},
+    {id:6,typ:'folgen',text:'Sofia folgt dir jetzt.',link:'mitglied:'+idVon('Sofia'),gelesen:true,created_at:vor(31),...von('Sofia')}];
+  const NW=[['ausweis',null,null,1],['lebenslauf',null,null,2],['abrechnung','Geprüft für 12 Monate',12,3],['highticket','High-Ticket-Abschluss ab 5.000 €',null,4],['zertifikat','Ausbildungszertifikat',null,5]].map(([art,titel,monate,i])=>({id:700+i,art:art in PROOF_ART||art==='ausweis'||art==='lebenslauf'?art:Object.keys(PROOF_ART).find(k=>new RegExp(art==='highticket'?'High':'ertifikat','i').test(PROOF_ART[k]))||art,titel,monate,status:'bestaetigt',datei_url:art==='ausweis'?null:'demo',sichtbar:true,vorschau_url:null,created_at:'2026-12-0'+(i+1)+'T10:00:00Z',geprueft_at:'2026-12-0'+(i+2)+'T10:00:00Z'}));
+
+  const A={
+    member_ich:()=>({...DM}), chats_laden:()=>({chats:Object.entries(CH).filter(([k])=>k[0]==='m').map(([k,c])=>({id:+k.slice(1),member_id:idVon(c.n),name:c.n,avatar_url:AV(c.n),rang:rg(rangVon(c.n)),letzte:letzte(c),last_at:am(c),ungelesen:c.un})),partner:[]}),
+    kandidat_postfach:()=>Object.entries(CH).filter(([k])=>k[0]==='a').map(([k,c])=>({id:+k.slice(1),firma:c.firma,job:c.job,letzte:letzte(c),last_at:am(c),ungelesen:c.un})),
+    nachrichten_laden:b=>lesen('m'+b.p_chat), kandidat_nachrichten_laden:b=>lesen('a'+b.p_bewerbung), nachricht_senden:b=>schreib('m'+b.p_chat,b.p_text,b.p_media_pfad,b.p_media_typ), kandidat_nachricht_senden:b=>schreib('a'+b.p_bewerbung,b.p_text),
+    nachricht_zurueckrufen:b=>{ for(const k in CH){ const m=CH[k].l.find(x=>x.id===b.p_id); if(m){ m.zurueckgerufen=true; m.media_pfad=null; } } return ok(); },
+    chat_starten:b=>{ const n=nameVon(b.p_member); if(!n) return {ok:false}; let k=Object.keys(CH).find(x=>CH[x].n===n); if(!k){ k='m'+(++nr); CH[k]={n,un:0,l:[]}; } return ok({chat:+k.slice(1)}); },
+    nachrichten_ungelesen:()=>Object.values(CH).reduce((a,c)=>a+c.un,0),
+    mitteilungen_laden:()=>MT.map(x=>({...x})), mitteilungen_gelesen:()=>{ MT.forEach(x=>{ x.gelesen=true; }); return ok(); }, mitteilungen_ungelesen:()=>MT.filter(x=>!x.gelesen).length,
+    feed_laden:b=>b.p_vor?[]:b.p_member?beitraege(b.p_member):alle(), highlights_laden:b=>beitraege(b.p_member).filter(p=>p.media_url).slice(0,3).map(p=>({...p,highlight:true})), profil_laden:b=>profil(b.p_member), post_laden:b=>alle().find(p=>p.id===+b.p_id)||null,
+    kommentare_laden:b=>kom(b.p_post).map(x=>({...x})), kommentar_neu:b=>{ kom(b.p_post).push({id:++nr,post_id:b.p_post,...person(ME.name),text:b.p_text,created_at:new Date().toISOString(),mine:true,parent_id:null,likes:0,liked:false}); return ok(); },
+    kommentar_antwort:b=>{ for(const p in KOM){ if(KOM[p].some(x=>x.id===b.p_kommentar)){ KOM[p].push({id:++nr,post_id:+p,...person(ME.name),text:b.p_text,created_at:new Date().toISOString(),mine:true,parent_id:b.p_kommentar,likes:0,liked:false}); } } return ok(); },
+    folgen_umschalten:b=>{ const i=+b.p_member; FOLGE[i]=!FOLGE[i]; return ok({folge:FOLGE[i]}); },
+    folgen_liste:b=>{ const ich=+b.p_member===ICH, q=String(b.p_q||'').toLowerCase(), p=profil(b.p_member)||{}, l=(ich?NAMEN:[ME.name,...NAMEN].filter(n=>idVon(n)!==+b.p_member)).filter((n,i)=>(b.p_art==='follower'?i%4!==3:i%4!==1)&&(!q||n.toLowerCase().includes(q))); return ok({anzahl:b.p_art==='follower'?p.follower:p.gefolgt,mehr:false,liste:l.map(kurz)}); },
+    mitglieder_suchen:b=>{ const q=String(b.p_q||'').toLowerCase(); return NAMEN.filter(n=>n.toLowerCase().includes(q)).map(kurz); }, meine_kontakte:()=>NAMEN.slice(0,8).map(kurz), kontakt_vorschlaege:()=>ok({liste:[],karten:[],sichtbar:true}),
+    bewertungen_laden:b=>+b.p_member===ICH?{...BEW,meine:null,liste:BEW_L.map(x=>({...x}))}:(x=>x?{anzahl:x[1],schnitt:x[0],meine:null,liste:[5,5,4,5].map((st,i)=>({id:900+i,sterne:st,text:null,at:vor(60+i*130)}))}:{anzahl:0,liste:[]})({Lena:[4.8,9],Tobias:[4.7,11],Stefan:[4.9,7]}[nameVon(b.p_member)]),
+    mein_punktestand:()=>({punkte:MPKT[0],punkte_monat:MPKT[1],naechster:16500,gutschein_punkte:1500,gutscheine:[{id:1,status:'offen',gueltig_bis:new Date(Date.now()+60*864e5).toISOString()}],medaillen:ME.medals,verlauf:[{t:'Kommentator-Medaille',p:50},{t:'Beitrag veröffentlicht',p:10},{t:'Antwort im Forum war hilfreich',p:5}]}),
+    streak_ping:()=>ok({streak:STREAK,heute:900,best:STREAK}), forum_zaehlen:()=>FCATS.flatMap(g=>g[1].map(c=>c[1])).reduce((o,c)=>(o[c]=forum(c).length,o),{}), forum_laden:b=>forum(b.p_kat).map(t=>({...t,antworten:t.antworten.map(a=>({...a}))})),
+    forum_frage_neu:b=>{ const l=forum(b.p_kat), t={id:++fnr,titel:b.p_titel,text:b.p_text||'',kategorie:b.p_kat,unterthema:null,...person(ME.name),mine:true,created_at:new Date().toISOString(),antworten:[]}; l.unshift(t); return ok({id:t.id}); },
+    forum_antwort_neu:b=>{ const t=frage(b.p_frage); return t?neuA(t,b.p_text):{ok:false}; }, forum_antwort_auf:b=>{ const x=antwort(b.p_antwort||b.p_parent); return x?neuA(x.t,b.p_text,x.a.parent_id||x.a.id):{ok:false}; },
+    forum_hilfreich_umschalten:b=>{ const x=antwort(b.p_antwort); if(!x||x.a.mine) return {ok:false}; x.a.ich_hilfreich=!x.a.ich_hilfreich; x.a.hilfreich+=x.a.ich_hilfreich?1:-1; return ok(); }, forum_frage_info:b=>{ const t=frage(b.p_id); return t?{id:t.id,titel:t.titel,kategorie:t.kategorie}:null; }, forum_challenge_fragen:()=>({}),
+    forum_antwort_loeschen:b=>{ const x=antwort(b.p_antwort||b.p_id); if(x) x.t.antworten=x.t.antworten.filter(a=>a!==x.a&&a.parent_id!==x.a.id); return ok(); },
+    meine_nachweise:()=>NW.map(x=>({...x})), blockiert_liste:()=>[], meine_tickets:()=>[], werben_status:()=>({geworben:2,reif:0,offen:2,anforderungen:[]}), partner_code_stand:()=>ok(), mein_geschenk_call:()=>ok(), abzeichen_offen:()=>[], mein_teilen_status:()=>({abzeichen:{},medaillen:{}}), meine_geteilten_medaillen:()=>[], ausbilder_namen:()=>[], verifizierte_ids:()=>[ICH,...NAMEN.filter(n=>DP[n][6].includes('Verified')).map(idVon)],
+    mitgliedschaft:()=>ok({abo:'premium',bewerbungen:1,limit:10,neu_ab:new Date(Date.now()+18*864e5).toISOString(),vertrag:{plan:'premium',preis:9.99,preis_monat:9.99,zahlweise:'monatlich',status:'active',bis:new Date(Date.now()+18*864e5).toISOString()}}),
+    stories_laden:()=>S.st||[], post_supers:()=>[], superlikes_neu:()=>ok({frei:true,neu:[]}), profil_ort:()=>({}), markt_liste:()=>[], meine_angebote:()=>[], meine_bewerbungen:()=>({liste:[]}),
+    profil_speichern:b=>{ const p=b.p_daten||b; if(typeof p.p_bio==='string'||typeof p.bio==='string') DM.bio=ME.bio=p.p_bio??p.bio; return ok(); }, feed_einst_speichern:b=>ok({einst:b.p_einst}) };
+  const STILL=/^(spotlight_festhalten|challenge_gefeiert|forum_unterthema_setzen|push_key|post_meta_setzen|story_gesehen_setzen|story_like|story_superlike|post_like|post_superlike|posts_gesehen|thema_signal|push_prefs_speichern|superlikes_gesehen|abzeichen_gesehen_setzen|feed_gezeigt_setzen|job_abos_speichern|challenge_klick|geschenk_call_gesehen|partner_abzeichen_zeigen)$/;
+  const LESEN=/(_laden|_status|_liste|_offen|_aktuell|_meine|_info|_daten|_extras|_beliebt|_heute|_vorschau|^live_|^partner_liste|^mein_|^meine_|^is_|^analyse_|^forum_z|^gluecksrad_status|^suche_)/;
+  { const _r=rpc; rpc=async function(fn,b){
+      if(fn==='live_kalender'||fn==='partner_liste') return _r.apply(this,arguments);
+      const f=Object.prototype.hasOwnProperty.call(A,fn)&&A[fn]; if(f) return f(b||{});
+      if(STILL.test(fn)) return ok(fn==='post_like'?{liked:!!S.liked[1e6+(+(b||{}).p_post)]}:{});
+      if(!LESEN.test(fn)){ (window.__dh=window.__dh||[]).push(fn); hinweis(); return new Promise(()=>{}); }
+      throw new Error('Demo'); }; }
+  cfPost=sfPost=async function(){ hinweis(); }; applyJob=function(){ hinweis(); };
+  if(typeof APLUS_n88Gross==='function') window.APLUS_n88Gross=hinweis; cvSend=nwSend=awOpen=function(i){ if(i&&'value' in i) i.value=''; hinweis(); }; nwDel=function(){ hinweis(); };
+  if(typeof APLUS_mgPortal==='function') window.APLUS_mgPortal=hinweis; window.APLUS_abKauf=async()=>hinweis(); askPush=function(){ hinweis(); };
+  saveProfilDb=async function(){ return {ok:true}; };
+
+  /* ---------- Profile: jedes Beispiel-Mitglied öffnet die echte Profilseite ---------- */
+  window.APLUS_demoProfil=function(n){ const i=idVon(n); if(!i) return; try{ stopPlayer(); closeSheet(); }catch(e){} closeModal(); if(i===ICH) return go('profile'); S._noRestore=true; S.mpDemo=null; const da=route()==='mitglied'; openProfile(i); if(da) render(); };
+
+  /* ---------- Moments: bisherige Demo-Moments im neuen Betrachter, dazu „Dein Moment“ ---------- */
+  const EM={Marco:'🔥',Lena:'🏆',Amira:'🚀',Jonas:'📞',Sofia:'💎',Tobias:'⭐'}, VL=TPLS.map(t=>t.id);
+  S.st=STORIES.filter(s=>!s.ad).map((s,i)=>({id:idVon(s.n),name:s.n,rang:rg(s.r),avatar_url:AV(s.n),ich:false,ungesehen:true,items:[{id:800+i,text:`${s.t.replace('Rang Elite','Rang Dealmaker')} ${EM[s.n]||''}`.trim(),media_url:null,media_typ:null,vorlage:VL[(i*3+1)%VL.length],farbe:i%6,created_at:new Date(Date.now()-(14+i*41)*6e4).toISOString(),gesehen:false,mein_like:null}]}));
+  stLoad=async function(){};
+  { const sr=storiesReal; storiesReal=function(){ return mit(true,()=>sr.apply(this,arguments)); }; storiesRow=function(){ return storiesReal(); }; }
+  const _so=stOpen; openStory=function(i){ const s=STORIES[i], k=s?S.st.findIndex(g=>g.name===s.n):-1; if(k>=0) _so(k); }; closeStory=function(){ if(S.sv) stClose(); };
+  Object.defineProperty(S,'story',{configurable:true,get:()=>S.sv||null,set(v){ if(!v&&S.sv) stClose(); }});
+
+  /* Rundgang auf der Startseite steuert die Demo hierüber (eval ist durch die Sicherheitsregeln gesperrt) */
+  window.APLUS_tour={thread:t=>{ S.thread=t||null; },auf:i=>openStory(i),zu:()=>closeStory()};
+
+  ptLoad(); skPing(0); S.cl=A.chats_laden(); S.ka=A.kandidat_postfach(); S.unreadMsg=A.nachrichten_ungelesen(); S.fz=null; S.fl={}; S.fdb=null;
+  try{ render(); }catch(e){}
 })();
